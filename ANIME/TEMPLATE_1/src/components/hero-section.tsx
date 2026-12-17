@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import {
   Carousel,
   CarouselApi,
@@ -61,13 +63,14 @@ const HeroSection = (props: IHeroSectionProps) => {
 };
 
 const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
+  const { t } = useSite();
   const bgImage =
     anime.bannerImage ||
     anime.coverImage?.extraLarge ||
     anime.coverImage?.large ||
     "";
   const title =
-    anime.title?.english || anime.title?.romaji || anime.title?.native || "Untitled";
+    anime.title?.english || anime.title?.romaji || anime.title?.native || t.untitled;
 
   return (
     <div
@@ -99,7 +102,7 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
               )}
               {!!anime.averageScore && (
                 <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">
-                  ⭐ {anime.averageScore}% Score
+                  ⭐ {anime.averageScore}% {t.scoreWord}
                 </Badge>
               )}
               {anime.genres?.slice(0, 3).map((g) => (
@@ -114,7 +117,7 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
                 href={`${ROUTES.ANIME_DETAILS}/${anime.id}`}
                 className="h-10 text-md bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand)]"
               >
-                Learn More
+                {t.learnMore}
               </ButtonLink>
             </div>
           </div>

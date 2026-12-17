@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React from "react";
 
 import { cn } from "@/lib/utils";
@@ -29,6 +31,7 @@ const EpisodeCard = ({
   variant = "card",
   ...props
 }: Props) => {
+  const { t } = useSite();
   const searchParams = useSearchParams();
   const epParam = searchParams.get("ep");
   const activeEpNum = epParam ? Number(epParam) : null;
@@ -74,7 +77,7 @@ const EpisodeCard = ({
             !isSelected && hasWatchedEpisode && "bg-card text-muted-foreground",
           ])}
         >
-          {`Episode ${props.episode.number}`}
+          {`${t.episode} ${props.episode.number}`}
         </div>
       </Link>
     );
@@ -94,7 +97,7 @@ const EpisodeCard = ({
           ])}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="shrink-0">{`Episode ${props.episode.number}`}</span>
+            <span className="shrink-0">{`${t.episode} ${props.episode.number}`}</span>
             {props.episode.title && props.episode.title !== `Episode ${props.episode.number}` && (
               <span className="text-xs opacity-75 line-clamp-1 font-normal">
                 - {props.episode.title}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,7 @@ const menuItems: Array<{ title: string; href?: string }> = [
 type NavProps = { name: string; logo: string; listLabel: string };
 
 const NavBar = ({ name, logo, listLabel }: NavProps) => {
+  const { t } = useSite();
   const { y } = useScrollPosition();
   const isHeaderSticky = y > 0;
 
@@ -78,7 +81,7 @@ const NavBar = ({ name, logo, listLabel }: NavProps) => {
           <Link href="/me" prefetch={false} className="shrink-0 font-semibold hover:text-[var(--brand)]">{listLabel}</Link>
         </div>
         <div className="lg:hidden flex items-center gap-5">
-          <MobileMenuSheet trigger={<MenuIcon suppressHydrationWarning aria-label="Menu" />} listLabel={listLabel} />
+          <MobileMenuSheet trigger={<MenuIcon suppressHydrationWarning aria-label={t.menu} />} listLabel={listLabel} />
         </div>
       </Container>
     </div>

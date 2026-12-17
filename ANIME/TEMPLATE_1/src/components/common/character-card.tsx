@@ -1,3 +1,4 @@
+import { useSite } from "@/components/site-context";
 import React from "react";
 import Image from "next/image";
 
@@ -11,6 +12,7 @@ type Props = {
 };
 
 const CharacterCard = ({ ...props }: Props) => {
+  const { t } = useSite();
   return (
     <div
       className={cn([
@@ -22,7 +24,7 @@ const CharacterCard = ({ ...props }: Props) => {
     >
       <Image
         src={props.character.character.poster}
-        alt="image"
+        alt={t.image}
         height={100}
         width={100}
         className="w-full h-full object-cover"

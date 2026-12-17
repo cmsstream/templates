@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React, { useState } from "react";
 import Container from "./container";
 import AnimeCard from "./anime-card";
@@ -14,6 +16,7 @@ type Props = {
 };
 
 const LatestEpisodesAnime = ({ loading: initialLoading }: Props) => {
+  const { t } = useSite();
   const [page, setPage] = useState(1);
   const { data, isLoading, isFetching } = useGetRecentAnime(page, 14);
 
@@ -26,11 +29,11 @@ const LatestEpisodesAnime = ({ loading: initialLoading }: Props) => {
 
   return (
     <Container className="flex flex-col gap-5 py-10 items-center lg:items-start lg:mt-[-10.125rem] z-20">
-      <h5 className="text-2xl font-bold text-foreground">Recent Releases</h5>
+      <h5 className="text-2xl font-bold text-foreground">{t.recentReleases}</h5>
       <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
         {episodesList.map((anime, idx) => {
           const title =
-            anime.title?.english || anime.title?.romaji || anime.title?.native || "Untitled";
+            anime.title?.english || anime.title?.romaji || anime.title?.native || t.untitled;
           const poster =
             anime.coverImage?.extraLarge || anime.coverImage?.large || "";
           const epNum = anime.episodes || 1;

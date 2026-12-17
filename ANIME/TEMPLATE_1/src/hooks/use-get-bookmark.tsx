@@ -1,3 +1,4 @@
+import { useSite } from "@/components/site-context";
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export const getBookmark = (id: string) => readBookmarks().find((b) => b.id === 
 
 function useBookMarks({ animeID, status, page = 1, per_page = 20, populate = true }: Props) {
   const queryClient = useQueryClient();
+  const { t } = useSite();
 
   const { data, isLoading } = useQuery({
     queryKey: [GET_BOOKMARKS_KEY, { animeID, status, page, per_page }],
@@ -91,7 +93,7 @@ function useBookMarks({ animeID, status, page = 1, per_page = 20, populate = tru
       const now = new Date().toISOString();
       const found = list.find((b) => b.animeId === targetAnimeID);
       if (found && found.status === targetStatus) {
-        if (showToast) toast.error("Already in this list");
+        if (showToast) toast.error(t.alreadyInList);
         return found.id;
       }
       const bookmark: Bookmark = found
@@ -101,11 +103,11 @@ function useBookMarks({ animeID, status, page = 1, per_page = 20, populate = tru
             created: now, updated: now, expand: { watchHistory: [] },
           };
       writeBookmarks([bookmark, ...list.filter((b) => b.id !== bookmark.id)]);
-      if (showToast) toast.success(found ? "List changed" : "Added to your list");
+      if (showToast) toast.success(found ? t.listChanged : t.addedToList);
       changed();
       return bookmark.id;
     },
-    [changed],
+    [changed, t],
   );
 
   const syncWatchProgress = useCallback(

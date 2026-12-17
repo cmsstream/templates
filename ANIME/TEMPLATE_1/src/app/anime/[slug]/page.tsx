@@ -1,4 +1,6 @@
 "use client";
+
+import { useSite } from "@/components/site-context";
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 
@@ -29,36 +31,39 @@ import { useGetAnimeDetails } from "@/query/get-anime-details";
 import Loading from "@/app/loading";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
+import type { Words } from "@/lib/text";
 
-const SelectOptions: ISelectOptions[] = [
+const selectOptionsFor = (t: Words): ISelectOptions[] => [
   {
     value: "plan to watch",
-    label: "Plan to Watch",
+    label: t.planToWatch,
     icon: BookmarkCheck,
   },
   {
     value: "watching",
-    label: "Watching",
+    label: t.watching,
     icon: TvMinimalPlay,
   },
   {
     value: "completed",
-    label: "Completed",
+    label: t.completed,
     icon: CheckCheck,
   },
   {
     value: "on hold",
-    label: "On Hold",
+    label: t.onHold,
     icon: Hand,
   },
   {
     value: "dropped",
-    label: "Dropped",
+    label: t.dropped,
     icon: Ban,
   },
 ];
 
 const Page = () => {
+  const { t } = useSite();
+  const SelectOptions = selectOptionsFor(t);
   const { slug } = useParams();
   const { data: anime, isLoading } = useGetAnimeDetails(slug as string);
   const auth = true; // the lists stay in this browser: always available
@@ -101,7 +106,7 @@ const Page = () => {
     } catch (error) {
       console.log(error);
       setSelected(previousSelected);
-      toast.error("Error adding to list", { style: { background: "red" } });
+      toast.error(t.errorAddingToList, { style: { background: "red" } });
     }
   };
 
@@ -144,7 +149,7 @@ const Page = () => {
               <WatchButton />
               {auth && (
                 <Select
-                  placeholder="Add to list"
+                  placeholder={t.addToList}
                   value={selected || normalizeStatus(bookmarks?.[0]?.status)}
                   options={SelectOptions}
                   onChange={handleSelect}
@@ -160,21 +165,21 @@ const Page = () => {
               value="overview"
               className="md:text-2xl text-lg font-semibold"
             >
-              Overview
+              {t.overview}
             </TabsTrigger>
 
             <TabsTrigger
               value="episodes"
               className="md:text-2xl text-lg font-semibold"
             >
-              Episodes
+              {t.episodes}
             </TabsTrigger>
             {anime.anime.info.charactersVoiceActors.length > 0 && (
               <TabsTrigger
                 value="characters"
                 className="md:text-2xl text-lg font-semibold"
               >
-                Characters
+                {t.characters}
               </TabsTrigger>
             )}
             {anime.seasons.length > 0 && (
@@ -182,7 +187,7 @@ const Page = () => {
                 value="relations"
                 className="md:text-2xl text-lg font-semibold"
               >
-                Relations
+                {t.relations}
               </TabsTrigger>
             )}
           </TabsList>
@@ -192,32 +197,32 @@ const Page = () => {
             className="w-full grid md:grid-cols-5 grid-cols-1 gap-x-20 gap-y-5 mt-10"
           >
             <div className="col-span-1 flex flex-col gap-5 w-full">
-              <h3 className="text-xl font-semibold">Details</h3>
+              <h3 className="text-xl font-semibold">{t.details}</h3>
               <div className="grid grid-cols-2 w-full md:text-base text-xs gap-y-2 gap-x-20 md:gap-x-0">
-                <h3>Aired</h3>
+                <h3>{t.aired}</h3>
                 <span>{anime.anime.moreInfo.aired}</span>
 
-                <h3>Rating</h3>
+                <h3>{t.rating}</h3>
                 <span>{anime.anime.info.stats.rating}</span>
 
-                <h3>Genres</h3>
+                <h3>{t.genres}</h3>
                 <span>{anime.anime.moreInfo.genres.join(", ")}</span>
 
-                <h3>Type</h3>
+                <h3>{t.kind}</h3>
                 <span>{anime.anime.info.stats.type}</span>
 
-                <h3>Status</h3>
+                <h3>{t.status}</h3>
                 <span>{anime.anime.moreInfo.status}</span>
 
-                <h3>Season</h3>
+                <h3>{t.season}</h3>
                 <span className="capitalize">{}</span>
 
-                <h3>Studios</h3>
+                <h3>{t.studios}</h3>
                 <span>{anime.anime.moreInfo.studios}</span>
               </div>
             </div>
             <div className="col-span-4 flex flex-col gap-5">
-              <h3 className="text-xl font-semibold">Description</h3>
+              <h3 className="text-xl font-semibold">{t.description}</h3>
               <div className="md:text-base text-xs leading-6 text-muted-foreground">
                 {parse(anime.anime.info.description || "")}
               </div>
@@ -228,7 +233,7 @@ const Page = () => {
             value="relations"
             className="w-full flex flex-col gap-5 "
           >
-            <h3 className="text-xl font-semibold">Relations</h3>
+            <h3 className="text-xl font-semibold">{t.relations}</h3>
             <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
               {anime.seasons.map((relation, idx) => {
                 return (
@@ -255,7 +260,7 @@ const Page = () => {
               value="characters"
               className="w-full flex flex-col gap-5 "
             >
-              <h3 className="text-xl font-semibold">Anime Characters</h3>
+              <h3 className="text-xl font-semibold">{t.animeCharacters}</h3>
               <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
                 {anime.anime.info.charactersVoiceActors.map(
                   (character, idx) => {
@@ -276,7 +281,7 @@ const Page = () => {
         {!!anime.recommendedAnimes.length && (
           <AnimeCarousel
             anime={anime.recommendedAnimes as IAnime[]}
-            title="Recommended"
+            title={t.recommended}
             className="pt-20"
           />
         )}

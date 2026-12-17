@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import Loading from "@/app/loading";
 import parse from "html-react-parser";
 import { ROUTES } from "@/constants/routes";
@@ -31,6 +33,7 @@ type Props = {
 };
 
 const Layout = (props: Props) => {
+  const { t } = useSite();
   const searchParams = useSearchParams();
   const { setAnime, setSelectedEpisode } = useAnimeStore();
   const router = useRouter();
@@ -84,27 +87,27 @@ const Layout = (props: Props) => {
 
   const SelectOptions: ISelectOptions[] = [
     {
-      label: "Watching",
+      label: t.watching,
       value: "watching",
       icon: TvMinimalPlay,
     },
     {
-      label: "Plan to watch",
+      label: t.planToWatch,
       value: "plan to watch",
       icon: BookmarkCheck,
     },
     {
-      label: "On Hold",
+      label: t.onHold,
       value: "on hold",
       icon: Hand,
     },
     {
-      label: "Completed",
+      label: t.completed,
       value: "completed",
       icon: CheckCheck,
     },
     {
-      label: "Dropped",
+      label: t.dropped,
       value: "dropped",
       icon: Ban,
     },
@@ -125,7 +128,7 @@ const Layout = (props: Props) => {
     } catch (error) {
       console.log(error);
       setSelected(previousSelected);
-      toast.error("Error adding to list", { style: { background: "red" } });
+      toast.error(t.errorAddingToList, { style: { background: "red" } });
     }
   };
 
@@ -189,7 +192,7 @@ const Layout = (props: Props) => {
           />
           <div className="flex flex-col gap-2">
             <Select
-              placeholder="Add to list"
+              placeholder={t.addToList}
               value={selected || normalizeStatus(bookmarks?.[0]?.status)}
               options={SelectOptions}
               onChange={handleSelect}
@@ -203,11 +206,11 @@ const Layout = (props: Props) => {
 
 
         <AnimeCarousel
-          title={"Also Watch"}
+          title={t.alsoWatch}
           anime={anime?.relatedAnimes as IAnime[]}
         />
         <AnimeCarousel
-          title={"Recommended"}
+          title={t.recommended}
           anime={anime?.recommendedAnimes as IAnime[]}
         />
       </Container>

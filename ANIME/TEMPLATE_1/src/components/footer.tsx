@@ -12,7 +12,7 @@ const Footer = ({ site, t }: { site: Site; t: Words }) => (
       <a href={`mailto:${site.contact}`} className="hover:text-foreground">{t.contact}</a>
     </nav>
     <p className="text-xs text-muted-foreground">
-      Data: <a href="https://anilist.co" className="underline" rel="noopener" target="_blank">AniList</a>
+      {t.dataFrom} <a href="https://anilist.co" className="underline" rel="noopener" target="_blank">AniList</a>
     </p>
   </footer>
 );

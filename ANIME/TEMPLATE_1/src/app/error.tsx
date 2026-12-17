@@ -6,6 +6,7 @@ import ErrorImage from "@/assets/error.gif";
 import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/common/button-link";
+import { useSite } from "@/components/site-context";
 
 export default function Error({
   error,
@@ -14,6 +15,7 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useSite();
   useEffect(() => {
     // Log the error to an error reporting service
     console.error(error);
@@ -24,16 +26,16 @@ export default function Error({
       <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col space-y-5 items-center justify-center">
         <Image
           src={ErrorImage.src}
-          alt="error"
+          alt={t.errorAlt}
           width={300}
           height={300}
           className=""
         />
-        <p className="font-bold text-2xl">Something went wrong!</p>
+        <p className="font-bold text-2xl">{t.somethingWrong}</p>
         <div className="flex gap-3 items-center">
-          <ButtonLink href={ROUTES.HOME}>Back to Home</ButtonLink>
+          <ButtonLink href={ROUTES.HOME}>{t.backToHome}</ButtonLink>
           <Button onClick={() => reset()} className="" variant={"secondary"}>
-            Reload
+            {t.reload}
           </Button>
         </div>
       </div>

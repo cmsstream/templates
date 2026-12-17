@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React, {
   useEffect,
   useRef,
@@ -69,6 +71,7 @@ function KitsunePlayer({
   onError,
   ...rest // Spread other div attributes like className, id, etc.
 }: ArtPlayerProps): React.JSX.Element {
+  const { t: ui } = useSite();
   const artContainerRef = useRef<HTMLDivElement>(null); // Ref for the mounting div
   const artInstanceRef = useRef<Artplayer | null>(null); // Ref for the ArtPlayer instance
   const hlsInstanceRef = useRef<Hls | null>(null); // Ref for the Hls.js instance
@@ -310,7 +313,7 @@ function KitsunePlayer({
       validSubtitles[0]?.url;
 
     const defaultTrackObj = validSubtitles.find((t) => t.url === defaultTrack);
-    const defaultTrackTitle = defaultTrackObj?.lang || (validSubtitles.length > 0 ? "English" : "Off");
+    const defaultTrackTitle = defaultTrackObj?.lang || (validSubtitles.length > 0 ? ui.english : ui.off);
 
     const defaultTrackProxyUrl = defaultTrack
       ? buildStreamProxyUrl({
@@ -322,7 +325,7 @@ function KitsunePlayer({
 
     const trackOptions: any = validSubtitles.map((track) => ({
       default: track.url === defaultTrack,
-      html: track.lang || "Subtitle",
+      html: track.lang || ui.subtitle,
       url: track.url,
     }));
 
@@ -355,10 +358,10 @@ function KitsunePlayer({
                 <div style="display: flex; align-items: center; gap: 4px; padding: 0 6px;">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
-                    <span class="art-skip-text">Skip</span>
+                    <span class="art-skip-text">${ui.skip}</span>
                 </div>
             `, // Icon + Text (use a class for text if needed)
-      tooltip: "Skip", // Initial tooltip
+      tooltip: ui.skip, // Initial tooltip
       style: {
         display: "none", // Start hidden
         cursor: "pointer",
@@ -449,7 +452,7 @@ function KitsunePlayer({
             videoElement.src = url; // Fallback for Safari native HLS
           } else {
             artPlayerInstance.notice.show =
-              "HLS playback is not supported on your browser.";
+              ui.hlsUnsupported;
           }
         },
       },
@@ -460,16 +463,16 @@ function KitsunePlayer({
             control: true,
             setting: true,
             getName: (level: { height?: number; bitrate?: number }) =>
-              level.height ? `${level.height}P` : "Auto", // Type level
-            title: "Quality",
-            auto: "Auto",
+              level.height ? `${level.height}P` : ui.auto, // Type level
+            title: ui.quality,
+            auto: ui.auto,
           },
           audio: {
             control: true,
             setting: true,
-            getName: (track: { name?: string }) => track.name ?? "Unknown", // Type track
-            title: "Audio",
-            auto: "Auto",
+            getName: (track: { name?: string }) => track.name ?? ui.unknown, // Type track
+            title: ui.audio,
+            auto: ui.auto,
           },
         }),
         artplayerPluginAmbilight({
@@ -485,17 +488,17 @@ function KitsunePlayer({
         // Configure settings panel items
         {
           width: 250,
-          html: "Subtitle",
+          html: ui.subtitle,
           tooltip: defaultTrackTitle,
           selector: [
             {
-              html: "Display",
-              tooltip: subOrDub === "sub" ? "Hide" : "Show", // Initial state based on prop
+              html: ui.display,
+              tooltip: subOrDub === "sub" ? ui.hide : ui.show, // Initial state based on prop
               switch: subOrDub === "sub", // Switch is ON if sub
               onSwitch: function(item) {
                 const showSubtitle = !item.switch; // The new state
                 art.subtitle.show = showSubtitle;
-                item.tooltip = showSubtitle ? "Hide" : "Show";
+                item.tooltip = showSubtitle ? ui.hide : ui.show;
                 console.log(`Subtitle display set to: ${showSubtitle}`);
                 return showSubtitle; // Return the new switch state
               },
@@ -520,9 +523,9 @@ function KitsunePlayer({
                 escape: false,
                 encoding: "utf-8",
               });
-              return item.html ?? "Subtitle";
+              return item.html ?? ui.subtitle;
             }
-            return item.html ?? "Subtitle";
+            return item.html ?? ui.subtitle;
           },
         },
       ],
@@ -531,12 +534,12 @@ function KitsunePlayer({
         ...generateHighlights(
           episodeInfo?.intro?.start,
           episodeInfo?.intro?.end,
-          "Intro",
+          ui.intro,
         ),
         ...generateHighlights(
           episodeInfo?.outro?.start,
           episodeInfo?.outro?.end,
-          "Outro",
+          ui.outro,
         ),
       ],
       poster: animeInfo.image,
@@ -636,10 +639,10 @@ function KitsunePlayer({
             if (manualSkip.style) manualSkip.style.display = "inline-flex";
           }
           // Update text/tooltip
-          const skipText = inIntro ? "Intro" : "Outro";
+          const skipText = inIntro ? ui.skipIntro : ui.skipOutro;
           const textElement = manualSkip.querySelector(".art-skip-text");
-          if (textElement && textElement.textContent !== `Skip ${skipText}`) {
-            textElement.textContent = `Skip ${skipText}`;
+          if (textElement && textElement.textContent !== skipText) {
+            textElement.textContent = skipText;
           }
         } else {
           // Hide the button
@@ -834,7 +837,7 @@ function KitsunePlayer({
               width="60"
               height="60"
               src={loadingImage.src}
-              alt="Loading..."
+              alt={ui.loading}
             />
           </div>
         )}

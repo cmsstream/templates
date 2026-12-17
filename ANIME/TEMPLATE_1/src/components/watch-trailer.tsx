@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React, { useState } from "react";
 import { CirclePlay } from "lucide-react";
 import Button from "./common/custom-button";
@@ -7,6 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { XIcon } from "lucide-react";
 
 const WatchTrailer = ({ videoHref }: { videoHref: string }) => {
+  const { t } = useSite();
   const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   if (!videoHref) return <></>;
@@ -29,7 +32,7 @@ const WatchTrailer = ({ videoHref }: { videoHref: string }) => {
         LeftIcon={CirclePlay}
         onClick={() => setIsVideoOpen((prev) => !prev)}
       >
-        Watch Trailer
+        {t.watchTrailer}
       </Button>
       <AnimatePresence>
         {isVideoOpen && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React, { useEffect, useState } from "react";
 import Container from "./container";
 import AnimeCard from "./anime-card";
@@ -18,6 +20,7 @@ interface WatchedAnime extends IAnime {
 }
 
 const ContinueWatching = (props: Props) => {
+  const { t } = useSite();
   const [anime, setAnime] = useState<WatchedAnime[] | null>(null);
 
   const auth = true; // the lists stay in this browser
@@ -79,7 +82,7 @@ const ContinueWatching = (props: Props) => {
     <Container className="flex flex-col gap-5 py-10 items-center lg:items-start">
       <div className="flex items-center gap-2">
         <History />
-        <h5 className="text-2xl font-bold">Continue Watching</h5>
+        <h5 className="text-2xl font-bold">{t.continueWatching}</h5>
       </div>
       <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
         {anime?.map(

@@ -1,5 +1,7 @@
 "use client"
 
+import { useSite } from "@/components/site-context";
+
 import * as React from "react"
 import { ArrowLeftIcon, ArrowRightIcon } from "@radix-ui/react-icons"
 import useEmblaCarousel, {
@@ -198,6 +200,7 @@ const CarouselPrevious = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<typeof Button>
 >(({ className, variant = "outline", size = "icon", ...props }, ref) => {
+  const { t } = useSite()
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
 
   return (
@@ -217,7 +220,7 @@ const CarouselPrevious = React.forwardRef<
       {...props}
     >
       <ArrowLeftIcon className="h-4 w-4" />
-      <span className="sr-only">Previous slide</span>
+      <SrLabel k="previousSlide" />
     </Button>
   )
 })
@@ -227,6 +230,7 @@ const CarouselNext = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<typeof Button>
 >(({ className, variant = "outline", size = "icon", ...props }, ref) => {
+  const { t } = useSite()
   const { orientation, scrollNext, canScrollNext } = useCarousel()
 
   return (
@@ -246,7 +250,7 @@ const CarouselNext = React.forwardRef<
       {...props}
     >
       <ArrowRightIcon className="h-4 w-4" />
-      <span className="sr-only">Next slide</span>
+      <SrLabel k="nextSlide" />
     </Button>
   )
 })
@@ -259,4 +263,9 @@ export {
   CarouselItem,
   CarouselPrevious,
   CarouselNext,
+}
+
+function SrLabel({ k }: { k: "previousSlide" | "nextSlide" }) {
+  const { t } = useSite()
+  return <span className="sr-only">{t[k]}</span>
 }

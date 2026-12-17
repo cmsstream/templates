@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React from "react";
 import { ROUTES } from "@/constants/routes";
 import AnimeCard from "@/components/anime-card";
@@ -23,8 +25,13 @@ import { SearchAnimeParams } from "@/types/anime";
 import Button from "@/components/common/custom-button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import type { Words } from "@/lib/text";
+
+const localize = (options: { value: string; labelKey: keyof Words }[], t: Words) =>
+  options.map((option) => ({ value: option.value, label: t[option.labelKey] }));
 
 const SearchResults = () => {
+  const { t } = useSite();
   const params = useAnimeSearchParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -116,47 +123,47 @@ const SearchResults = () => {
   return (
     <div className="flex flex-col gap-10 mt-28 lg:mt-36 pb-20 min-h-[75vh]">
       <div className="bg-secondary/50 backdrop-blur-md border border-border rounded-lg p-5 flex flex-col gap-5">
-        <p className="text-lg font-semibold">Filters</p>
+        <p className="text-lg font-semibold">{t.filters}</p>
         <div className="flex flex-wrap gap-3">
           <Select
-            options={types}
-            placeholder="Type"
+            options={localize(types, t)}
+            placeholder={t.kind}
             value={filters.type}
             onChange={(val) => onChange("type", val)}
           />
           <Select
-            options={statuses}
-            placeholder="Status"
+            options={localize(statuses, t)}
+            placeholder={t.status}
             value={filters.status}
             onChange={(val) => onChange("status", val)}
           />
           <Select
             options={ratings}
-            placeholder="Rated"
+            placeholder={t.rated}
             value={filters.rated}
             onChange={(val) => onChange("rated", val)}
           />
           <Select
-            options={seasons}
-            placeholder="Season"
+            options={localize(seasons, t)}
+            placeholder={t.season}
             value={filters.season}
             onChange={(val) => onChange("season", val)}
           />
           <Select
-            options={languages}
-            placeholder="Language"
+            options={localize(languages, t)}
+            placeholder={t.filterLanguage}
             value={filters.language}
             onChange={(val) => onChange("language", val)}
           />
           <Select
-            options={sort}
-            placeholder="Sort"
+            options={localize(sort, t)}
+            placeholder={t.sort}
             value={filters.sort}
             onChange={(val) => onChange("sort", val)}
           />
         </div>
         <div>
-          <p className="text-lg font-semibold mt-4">Genres</p>
+          <p className="text-lg font-semibold mt-4">{t.genres}</p>
           <ToggleGroup
             type="multiple"
             className="flex flex-wrap justify-start gap-2 mt-4"
@@ -178,7 +185,7 @@ const SearchResults = () => {
                     : "text-muted-foreground",
                 )}
               >
-                {genre.label}
+                {t[genre.labelKey]}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -189,7 +196,7 @@ const SearchResults = () => {
             className="w-[6.25rem] hover:bg-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]"
             onClick={applyFilters}
           >
-            Filter
+            {t.filter}
           </Button>
           <Button
             size="sm"
@@ -197,16 +204,16 @@ const SearchResults = () => {
             onClick={resetFilters}
             variant="link"
           >
-            Reset
+            {t.reset}
           </Button>
         </div>
       </div>
       <div className="text-2xl font-semibold">
         {displayPhrase === "" ? (
-          "Filter Results"
+          t.filterResults
         ) : (
           <>
-            Search Results for{" "}
+            {t.searchResultsFor}{" "}
             <span className="font-[800]">&quot;{params.q}&quot;</span>
           </>
         )}

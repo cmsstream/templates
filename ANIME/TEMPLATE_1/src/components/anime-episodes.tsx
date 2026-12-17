@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "./ui/input";
@@ -21,6 +23,7 @@ type Props = {
 };
 
 const AnimeEpisodes = ({ animeId }: Props) => {
+  const { t } = useSite();
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [allEpisodes, setAllEpisodes] = useState<Episode[]>([]);
   const [ranges, setRanges] = useState<string[]>([]);
@@ -89,14 +92,14 @@ const AnimeEpisodes = ({ animeId }: Props) => {
   return (
     <>
       <div className="flex w-full items-center justify-between">
-        <h3 className="text-xl font-semibold">Episodes</h3>
+        <h3 className="text-xl font-semibold">{t.episodes}</h3>
         <div className="flex items-center gap-2">
           {ranges.length > 0 && (
             <Select onValueChange={handleRangeChange} value={selectedRange}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue
                   className="text-foreground"
-                  placeholder="Select Range"
+                  placeholder={t.selectRange}
                 />
               </SelectTrigger>
               <SelectContent>
@@ -113,7 +116,7 @@ const AnimeEpisodes = ({ animeId }: Props) => {
           <div className="relative max-w-[21.875rem] ">
             <Search className="absolute inset-y-0 left-2 m-auto h-4 w-4" />
             <Input
-              placeholder="Search for episode..."
+              placeholder={t.searchForEpisode}
               className=" w-full pl-8 text-foreground border-border"
               onChange={handleSearch}
             />
@@ -131,7 +134,7 @@ const AnimeEpisodes = ({ animeId }: Props) => {
         ))}
         {!episodes.length && !isLoading && (
           <div className="lg:col-span-5 col-span-2 sm:col-span-3 md:col-span-4 xl:col-span-6 2xl:col-span-7 flex items-center justify-center py-10 bg-card rounded-md">
-            No Episodes
+            {t.noEpisodes}
           </div>
         )}
         {isLoading &&

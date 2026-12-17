@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import React from "react";
 import Container from "./container";
 import AnimeCard from "./anime-card";
@@ -28,6 +30,7 @@ const AnimeSections = ({
   hasNextPage = false,
   onPageChange,
 }: Props) => {
+  const { t } = useSite();
   if (loading || !animeList?.length) return <LoadingSkeleton />;
   return (
     <Container className="flex flex-col gap-5 py-10 items-center lg:items-start ">
@@ -35,7 +38,7 @@ const AnimeSections = ({
       <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
         {animeList.map((anime, idx) => {
           const title =
-            anime.title?.english || anime.title?.romaji || anime.title?.native || "Untitled";
+            anime.title?.english || anime.title?.romaji || anime.title?.native || t.untitled;
           const poster =
             anime.coverImage?.extraLarge || anime.coverImage?.large || "";
 

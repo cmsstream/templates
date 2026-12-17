@@ -1,16 +1,21 @@
-export const types = [
-  { value: "all", label: "All" },
-  { value: "movie", label: "Movie" },
-  { value: "tv", label: "Tv" },
-  { value: "ova", label: "Ova" },
-  { value: "special", label: "Special" },
-  { value: "music", label: "Music" },
+import type { Words } from "@/lib/text";
+
+/** The option values go to the API unchanged; the labels come from the texts of the chosen version. */
+type FilterOption = { value: string; labelKey: keyof Words };
+
+export const types: FilterOption[] = [
+  { value: "all", labelKey: "typeAll" },
+  { value: "movie", labelKey: "typeMovie" },
+  { value: "tv", labelKey: "typeTv" },
+  { value: "ova", labelKey: "typeOva" },
+  { value: "special", labelKey: "typeSpecial" },
+  { value: "music", labelKey: "typeMusic" },
 ];
 
-export const statuses = [
-  { value: "finished-airing", label: "Finished Airing" },
-  { value: "currently-airing", label: "Currently Airing" },
-  { value: "not-yet-aired", label: "Not Yet Aired" },
+export const statuses: FilterOption[] = [
+  { value: "finished-airing", labelKey: "statusFinished" },
+  { value: "currently-airing", labelKey: "statusAiring" },
+  { value: "not-yet-aired", labelKey: "statusNotYet" },
 ];
 
 export const ratings = [
@@ -22,69 +27,69 @@ export const ratings = [
   { value: "rx", label: "Rx" },
 ];
 
-export const seasons = [
-  { value: "winter", label: "Winter" },
-  { value: "spring", label: "Spring" },
-  { value: "summer", label: "Summer" },
-  { value: "fall", label: "Fall" },
+export const seasons: FilterOption[] = [
+  { value: "winter", labelKey: "seasonWinter" },
+  { value: "spring", labelKey: "seasonSpring" },
+  { value: "summer", labelKey: "seasonSummer" },
+  { value: "fall", labelKey: "seasonFall" },
 ];
 
-export const languages = [
-  { value: "sub", label: "Sub" },
-  { value: "dub", label: "Dub" },
-  { value: "sub-&-dub", label: "Sub & Dub" },
+export const languages: FilterOption[] = [
+  { value: "sub", labelKey: "langSub" },
+  { value: "dub", labelKey: "langDub" },
+  { value: "sub-&-dub", labelKey: "langSubDub" },
 ];
 
-export const sort = [
-  { value: "default", label: "Default" },
-  { value: "recently-added", label: "Recently Added" },
-  { value: "recently-updated", label: "Recently Updated" },
-  { value: "score", label: "Score" },
-  { value: "name-a-z", label: "Name A-Z" },
-  { value: "released-date", label: "Released Date" },
-  { value: "most-watched", label: "Most Watched" },
+export const sort: FilterOption[] = [
+  { value: "default", labelKey: "sortDefault" },
+  { value: "recently-added", labelKey: "sortRecentlyAdded" },
+  { value: "recently-updated", labelKey: "sortRecentlyUpdated" },
+  { value: "score", labelKey: "sortScore" },
+  { value: "name-a-z", labelKey: "sortNameAZ" },
+  { value: "released-date", labelKey: "sortReleasedDate" },
+  { value: "most-watched", labelKey: "sortMostWatched" },
 ];
 
-export const genres = [
-  { value: "action", label: "Action" },
-  { value: "adventure", label: "Adventure" },
-  { value: "cars", label: "Cars" },
-  { value: "comedy", label: "Comedy" },
-  { value: "dementia", label: "Dementia" },
-  { value: "demons", label: "Demons" },
-  { value: "drama", label: "Drama" },
-  { value: "ecchi", label: "Ecchi" },
-  { value: "fantasy", label: "Fantasy" },
-  { value: "game", label: "Game" },
-  { value: "harem", label: "Harem" },
-  { value: "historical", label: "Historical" },
-  { value: "horror", label: "Horror" },
-  { value: "isekai", label: "Isekai" },
-  { value: "josei", label: "Josei" },
-  { value: "kids", label: "Kids" },
-  { value: "magic", label: "Magic" },
-  { value: "martial-arts", label: "Martial Arts" },
-  { value: "mecha", label: "Mecha" },
-  { value: "military", label: "Military" },
-  { value: "music", label: "Music" },
-  { value: "mystery", label: "Mystery" },
-  { value: "parody", label: "Parody" },
-  { value: "police", label: "Police" },
-  { value: "psychological", label: "Psychological" },
-  { value: "romance", label: "Romance" },
-  { value: "samurai", label: "Samurai" },
-  { value: "school", label: "School" },
-  { value: "sci-fi", label: "Sci Fi" },
-  { value: "seinen", label: "Seinen" },
-  { value: "shoujo", label: "Shoujo" },
-  { value: "shoujo ai", label: "Shoujo Ai" },
-  { value: "shounen", label: "Shounen" },
-  { value: "shounen ai", label: "Shounen Ai" },
-  { value: "slice-of-life", label: "Slice Of Life" },
-  { value: "space", label: "Space" },
-  { value: "sports", label: "Sports" },
-  { value: "super-power", label: "Super Power" },
-  { value: "supernatural", label: "Supernatural" },
-  { value: "thriller", label: "Thriller" },
-  { value: "vampire", label: "Vampire" },
+export const genres: FilterOption[] = [
+  { value: "action", labelKey: "genreAction" },
+  { value: "adventure", labelKey: "genreAdventure" },
+  { value: "cars", labelKey: "genreCars" },
+  { value: "comedy", labelKey: "genreComedy" },
+  { value: "dementia", labelKey: "genreDementia" },
+  { value: "demons", labelKey: "genreDemons" },
+  { value: "drama", labelKey: "genreDrama" },
+  { value: "ecchi", labelKey: "genreEcchi" },
+  { value: "fantasy", labelKey: "genreFantasy" },
+  { value: "game", labelKey: "genreGame" },
+  { value: "harem", labelKey: "genreHarem" },
+  { value: "historical", labelKey: "genreHistorical" },
+  { value: "horror", labelKey: "genreHorror" },
+  { value: "isekai", labelKey: "genreIsekai" },
+  { value: "josei", labelKey: "genreJosei" },
+  { value: "kids", labelKey: "genreKids" },
+  { value: "magic", labelKey: "genreMagic" },
+  { value: "martial-arts", labelKey: "genreMartialArts" },
+  { value: "mecha", labelKey: "genreMecha" },
+  { value: "military", labelKey: "genreMilitary" },
+  { value: "music", labelKey: "genreMusic" },
+  { value: "mystery", labelKey: "genreMystery" },
+  { value: "parody", labelKey: "genreParody" },
+  { value: "police", labelKey: "genrePolice" },
+  { value: "psychological", labelKey: "genrePsychological" },
+  { value: "romance", labelKey: "genreRomance" },
+  { value: "samurai", labelKey: "genreSamurai" },
+  { value: "school", labelKey: "genreSchool" },
+  { value: "sci-fi", labelKey: "genreSciFi" },
+  { value: "seinen", labelKey: "genreSeinen" },
+  { value: "shoujo", labelKey: "genreShoujo" },
+  { value: "shoujo ai", labelKey: "genreShoujoAi" },
+  { value: "shounen", labelKey: "genreShounen" },
+  { value: "shounen ai", labelKey: "genreShounenAi" },
+  { value: "slice-of-life", labelKey: "genreSliceOfLife" },
+  { value: "space", labelKey: "genreSpace" },
+  { value: "sports", labelKey: "genreSports" },
+  { value: "super-power", labelKey: "genreSuperPower" },
+  { value: "supernatural", labelKey: "genreSupernatural" },
+  { value: "thriller", labelKey: "genreThriller" },
+  { value: "vampire", labelKey: "genreVampire" },
 ];

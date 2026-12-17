@@ -1,3 +1,4 @@
+import { useSite } from "@/components/site-context";
 import Container from "./container";
 import React, { useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
@@ -10,6 +11,11 @@ import { Badge } from "./ui/badge";
 import { Clock, Play } from "lucide-react";
 
 function AnimeSchedule() {
+  const { t, language } = useSite();
+  const dayLabels: Record<string, string> = {
+    sunday: t.sunday, monday: t.monday, tuesday: t.tuesday, wednesday: t.wednesday,
+    thursday: t.thursday, friday: t.friday, saturday: t.saturday,
+  };
   const currentDate = new Date();
   const baseDays = [
     "sunday",
@@ -51,8 +57,8 @@ function AnimeSchedule() {
   return (
     <Container className="flex flex-col gap-6 py-10 items-start">
       <div className="flex flex-col gap-1">
-        <h5 className="text-2xl md:text-3xl font-bold text-foreground">Estimated Schedule</h5>
-        <p className="text-sm text-muted-foreground">Track upcoming episode releases for this week</p>
+        <h5 className="text-2xl md:text-3xl font-bold text-foreground">{t.estimatedSchedule}</h5>
+        <p className="text-sm text-muted-foreground">{t.scheduleHelp}</p>
       </div>
 
       <Tabs
@@ -76,10 +82,10 @@ function AnimeSchedule() {
               >
                 <div className="flex flex-col items-start">
                   <span className="font-bold text-sm uppercase tracking-wider">
-                    {day}
+                    {dayLabels[day]}
                   </span>
                   <span className="text-[11px] opacity-75">
-                    {dateObj.toLocaleDateString("en-US", {
+                    {dateObj.toLocaleDateString(language, {
                       month: "short",
                       day: "numeric",
                     })}
@@ -87,7 +93,7 @@ function AnimeSchedule() {
                 </div>
                 {isToday && (
                   <Badge className="bg-secondary text-foreground border border-border text-[10px] ml-2">
-                    Today
+                    {t.today}
                   </Badge>
                 )}
               </TabsTrigger>
@@ -107,7 +113,7 @@ function AnimeSchedule() {
                     {data?.scheduledAnimes.map((anime, idx) => {
                       const timeFormatted = new Date(
                         anime.airingTimestamp,
-                      ).toLocaleTimeString("en-US", {
+                      ).toLocaleTimeString(language, {
                         hour: "numeric",
                         minute: "2-digit",
                         hour12: true,
@@ -149,14 +155,14 @@ function AnimeSchedule() {
 
                             <div className="flex items-center justify-between gap-2 mt-2">
                               <Badge className="bg-[var(--brand)]/20 text-[var(--brand)] border border-[var(--brand)]/40 text-[10px] px-2 py-0.5">
-                                Ep {anime.episode}
+                                {t.epShort} {anime.episode}
                               </Badge>
                               <Link href={`${ROUTES.ANIME_DETAILS}/${anime.id}`}>
                                 <Button
                                   size="sm"
                                   className="h-7 text-xs bg-secondary hover:bg-[var(--brand)] text-[var(--brand-ink)] px-2.5 rounded-lg flex items-center gap-1 transition"
                                 >
-                                  <Play className="h-3 w-3 fill-current" /> Details
+                                  <Play className="h-3 w-3 fill-current" /> {t.details}
                                 </Button>
                               </Link>
                             </div>

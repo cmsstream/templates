@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/site-context";
+
 import ContinueWatching from "@/components/continue-watching";
 import FeaturedCollection from "@/components/featured-collection";
 import { useGetSpotlightAnime } from "@/query/get-spotlight-anime";
@@ -21,6 +23,7 @@ import React, { useState, useMemo } from "react";
 
 
 export default function Home() {
+  const { t } = useSite();
   const [trendingPage, setTrendingPage] = useState(1);
   const [upcomingPage, setUpcomingPage] = useState(1);
 
@@ -68,22 +71,22 @@ export default function Home() {
         loading={isLoadingPopular || isLoadingRecent}
         featuredAnime={[
           {
-            title: "Most Favorite Anime",
+            title: t.mostFavorite,
             anime: featuredFavoriteList,
           },
           {
-            title: "Most Popular Anime",
+            title: t.mostPopular,
             anime: featuredPopularList,
           },
           {
-            title: "Recent Completed Anime",
+            title: t.recentCompleted,
             anime: featuredRecentList,
           },
         ]}
       />
 
       <AnimeSections
-        title="Trending Anime"
+        title={t.trendingAnime}
         animeList={trendingList}
         loading={isLoadingTrending}
         page={trendingPage}
@@ -95,7 +98,7 @@ export default function Home() {
       <AnimeSchedule />
 
       <AnimeSections
-        title="Upcoming Animes"
+        title={t.upcomingAnime}
         animeList={upcomingList}
         loading={isLoadingUpcoming}
         page={upcomingPage}

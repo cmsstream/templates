@@ -1,3 +1,4 @@
+import { useSite } from "@/components/site-context";
 import React, { useState, useRef, useEffect } from "react";
 import { Input } from "./ui/input";
 import { SearchIcon, SlidersHorizontal } from "lucide-react";
@@ -18,6 +19,7 @@ const SearchBar = ({
   className?: string;
   onAnimeClick?: () => void;
 }) => {
+  const { t } = useSite();
   const [searchValue, setSearchValue] = useState<string>("");
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const debouncedValue = useDebounce(searchValue, 300);
@@ -67,7 +69,7 @@ const SearchBar = ({
       <SearchIcon suppressHydrationWarning className="absolute inset-y-0 left-2 m-auto h-4 w-4" />
       <Input
         className="w-full h-10 pl-8 text-foreground border-border"
-        placeholder="Enter your keywords to search..."
+        placeholder={t.searchPlaceholder}
         onChange={(e) => setSearchValue(e.target.value)}
         onFocus={() => setIsFocused(true)}
         value={searchValue}
@@ -80,7 +82,7 @@ const SearchBar = ({
           router.push(ROUTES.SEARCH + '?q=""');
         }}
       >
-        <Tooltip side="bottom" content="Filter">
+        <Tooltip side="bottom" content={t.filter}>
           <SlidersHorizontal suppressHydrationWarning className="h-4 w-4" />
         </Tooltip>
       </Button>
@@ -102,7 +104,7 @@ const SearchBar = ({
               })}
 
             {!isLoading && searchResults && searchResults.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">No anime found</p>
+              <p className="text-sm text-muted-foreground py-4 text-center">{t.noAnimeFound}</p>
             )}
 
             {searchResults?.map((anime) => (
@@ -140,7 +142,7 @@ const SearchBar = ({
               onClick={handleAnimeClick}
             >
               <Button className="w-full bg-[var(--brand)] text-[var(--brand-ink)]">
-                Show More
+                {t.showMore}
               </Button>
             </Link>
           </div>
@@ -165,7 +167,7 @@ const SearchBar = ({
               })}
 
             {!isLoading && searchResults && searchResults.length === 0 && (
-              <p className="text-sm text-muted-foreground py-3 text-center">No anime found</p>
+              <p className="text-sm text-muted-foreground py-3 text-center">{t.noAnimeFound}</p>
             )}
 
             {searchResults?.slice(0, 5).map((anime) => (
@@ -199,7 +201,7 @@ const SearchBar = ({
               onClick={handleAnimeClick}
             >
               <Button size="sm" className="w-full bg-[var(--brand)] text-[var(--brand-ink)]">
-                Show More
+                {t.showMore}
               </Button>
             </Link>
           </div>

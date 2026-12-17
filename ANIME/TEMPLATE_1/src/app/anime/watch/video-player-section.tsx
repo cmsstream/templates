@@ -68,7 +68,7 @@ const VideoPlayerSection = () => {
   const servers = useMemo(() => {
     if (!episodeData) return [];
     return [
-      ...episodeData.sources.map((s, i) => ({ kind: "video" as const, index: i, name: s.server || `Server ${i + 1}` })),
+      ...episodeData.sources.map((s, i) => ({ kind: "video" as const, index: i, name: s.server || `${t.server} ${i + 1}` })),
       ...episodeData.embeds.map((e, i) => ({ kind: "embed" as const, index: i, name: e.server })),
     ];
   }, [episodeData]);
@@ -169,7 +169,7 @@ const VideoPlayerSection = () => {
               {["", ...languages].map((code) => (
                 <Button key={code || "all"} size="sm" aria-pressed={code === language} onClick={() => chooseLanguage(code)}
                   className={`uppercase font-bold text-xs px-3 ${code === language ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary"}`}>
-                  {code || "Auto"}
+                  {code || t.auto}
                 </Button>
               ))}
             </div>
@@ -179,7 +179,7 @@ const VideoPlayerSection = () => {
           <label className="flex flex-row items-center gap-2 text-sm shrink-0">
             <Switch checked={autoSkip} id="auto-skip"
               onCheckedChange={(value) => { setAutoSkip(value); localStorage.setItem("autoSkip", JSON.stringify(value)); }} />
-            Auto Skip
+            {t.autoSkip}
           </label>
         )}
       </div>
@@ -187,9 +187,9 @@ const VideoPlayerSection = () => {
       {nextAiring && nextAiring.timeUntilAiring > 0 && (
         <Alert className="border-border bg-card text-foreground rounded-xl">
           <AlertCircle className="h-4 w-4 text-[var(--brand)]" />
-          <AlertTitle className="font-bold">Episode {nextAiring.episode} Airing Soon</AlertTitle>
+          <AlertTitle className="font-bold">{t.episodeAiring.replace("{n}", String(nextAiring.episode))}</AlertTitle>
           <AlertDescription className="text-xs text-muted-foreground mt-1">
-            Next episode airs in {days > 0 ? `${days}d ` : ""}{hours}h.
+            {t.airsIn.replace("{time}", `${days > 0 ? `${days}d ` : ""}${hours}h`)}
           </AlertDescription>
         </Alert>
       )}

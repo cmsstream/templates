@@ -1,3 +1,4 @@
+import { useSite } from "@/components/site-context";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -28,6 +29,7 @@ const AnimeCard = ({
   variant = "sm",
   ...props
 }: Props) => {
+  const { t } = useSite();
   const safeCurrent =
     typeof props.watchDetail?.current === "number"
       ? props.watchDetail.current
@@ -69,7 +71,7 @@ const AnimeCard = ({
               {props.watchDetail && (
                 <>
                   <p className="text-xs text-white/75">
-                    Episode {props.watchDetail.episodeNumber} -{" "}
+                    {t.episode} {props.watchDetail.episodeNumber} -{" "}
                     {formatSecondsToMMSS(props.watchDetail.current)} /{" "}
                     {formatSecondsToMMSS(props.watchDetail.timestamp)}
                   </p>
@@ -79,7 +81,7 @@ const AnimeCard = ({
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 {props.episodeCard && !!props.episodes && (
                   <Badge className="bg-[var(--brand)] text-[var(--brand-ink)] text-[10px] px-1.5 py-0.5">
-                    Ep {props.episodes}
+                    {t.epShort} {props.episodes}
                   </Badge>
                 )}
                 {props.format && (
