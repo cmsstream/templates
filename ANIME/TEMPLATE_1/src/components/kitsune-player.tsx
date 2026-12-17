@@ -415,6 +415,8 @@ function KitsunePlayer({
     const finalOptions: Option = {
       container: artContainerRef.current,
       url: uri,
+      // The saved position belongs to one episode, not to one address (two episodes can share an address).
+      id: `${animeInfo.id}-${serversData.episodeNo}`,
       type: firstSource?.type === "mp4" ? "mp4" : "m3u8",
       customType: {
         m3u8: (
@@ -436,6 +438,7 @@ function KitsunePlayer({
                 if (onError) onError();
               }
             });
+            (artPlayerInstance as Artplayer & { hls?: Hls }).hls = hls; // the quality/audio plugin reads art.hls
             hlsInstanceRef.current = hls; // Store ref
             currentHlsInstanceForCleanup = hls; // Store for cleanup
             // Make sure HLS instance is destroyed when ArtPlayer instance is destroyed
