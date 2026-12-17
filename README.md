@@ -60,16 +60,20 @@ PROJECT/REFERENCE/            clones of projects in other frameworks (Vue, Svelt
 | 18+ | Age check before the content; no title about minors |
 
 ## Compatibility profiles (templates written for an aggregator API)
-A template that calls an aggregator API keeps its code. Add the kit route
-`src/app/api/aggregator/[...path]/route.ts` (`export { aggregator as GET, aggregator as POST } from "@/kit/aggregator";`)
-and change only its base address. The CMS answers in the same format, with licensed sources only.
+A template that calls an aggregator API needs **no code change**:
+1. Its `.env.example` has the API address, for example `NEXT_PUBLIC_ANIFY_URL=https://api.anify.tv`.
+   CMS → Templates → "Read templates from GitHub" finds it (or `template.json`: `"compat": {"anify": "MY_VARIABLE"}`).
+2. When a template server deploys, the CMS writes the replica address in this variable:
+   `https://<cms>/api/compat/t/<token of the server>/anify`. The template calls it as before.
+3. The replica answers in the same format, with licensed sources only. The server page shows the variables.
 
-| Profile | Old base address | New base address | Routes |
-|---|---|---|---|
-| anify | `https://api.anify.tv` | `/api/aggregator/anify` | `/episodes`, `/sources` (`/info`, `/recent`: not yet) |
-| kitsune | `NEXT_PUBLIC_LOCAL_PROXY_URL` | `/api/aggregator/kitsune` | `/episodes/{id}`, `/watch/...` |
+| Profile | Found by | Routes |
+|---|---|---|
+| anify | an address that contains "anify" | `/episodes`, `/sources` (`/info`, `/recent`: not yet) |
+| kitsune | a variable that ends with `LOCAL_PROXY_URL` | `/episodes/{id}`, `/watch/...` |
 
-Write the profile in `template.json`: `"compat": ["anify"]`. Contracts: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
+Limit: an address written directly in the code (not in a variable) needs one change by a developer.
+Contracts: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
 
 ## Sources: licensed only
 - A template never calls a streaming site, a scraper or an aggregator (Consumet, aniwatch-api, embed players...).
