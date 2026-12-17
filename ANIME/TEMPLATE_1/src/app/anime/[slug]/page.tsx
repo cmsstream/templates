@@ -11,6 +11,7 @@ import AnimeCard from "@/components/anime-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import WatchButton from "@/components/watch-button";
+import AnimeReviews from "@/components/anime-reviews";
 import { useFavorites } from "@/kit/favorites";
 import { IAnime } from "@/types/anime";
 import AnimeCarousel from "@/components/anime-carousel";
@@ -239,6 +240,7 @@ const Page = () => {
               <div className="md:text-base text-xs leading-6 text-muted-foreground">
                 {parse(anime.anime.info.description || "")}
               </div>
+              <AnimeReviews animeId={String(anime.anime.info.id)} />
             </div>
           </TabsContent>
 

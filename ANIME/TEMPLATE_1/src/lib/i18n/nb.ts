@@ -65,4 +65,6 @@ export const nb: Words = {
   addFavorite: "Legg til i favoritter",
   removeFavorite: "Fjern fra favoritter",
   emptyFavorites: "Du har ingen favoritter. Åpne en tittel og trykk på hjertet.",
+  reviews: "Anmeldelser",
+  readOnAniList: "Les på AniList",
 };

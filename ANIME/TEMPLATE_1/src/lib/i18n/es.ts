@@ -65,4 +65,6 @@ export const es: Words = {
   addFavorite: "Añadir a favoritos",
   removeFavorite: "Quitar de favoritos",
   emptyFavorites: "No tienes favoritos. Abre un título y pulsa el corazón.",
+  reviews: "Reseñas",
+  readOnAniList: "Leer en AniList",
 };

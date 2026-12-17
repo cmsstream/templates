@@ -65,4 +65,6 @@ export const ru: Words = {
   addFavorite: "Добавить в избранное",
   removeFavorite: "Удалить из избранного",
   emptyFavorites: "В избранном пусто. Откройте тайтл и нажмите на сердечко.",
+  reviews: "Отзывы",
+  readOnAniList: "Читать на AniList",
 };

@@ -65,4 +65,6 @@ export const fi: Words = {
   addFavorite: "Lisää suosikkeihin",
   removeFavorite: "Poista suosikeista",
   emptyFavorites: "Sinulla ei ole suosikkeja. Avaa nimike ja paina sydäntä.",
+  reviews: "Arvostelut",
+  readOnAniList: "Lue AniListissä",
 };

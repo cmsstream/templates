@@ -700,3 +700,29 @@ export async function fetchWatchSources(
     outro,
   };
 }
+
+export type AniListReview = {
+  id: number;
+  summary: string;
+  score: number;
+  rating: number;
+  ratingAmount: number;
+  siteUrl: string;
+  createdAt: number;
+  user: { name: string; avatar: { medium: string | null } | null } | null;
+};
+
+/** The best reviews of AniList users for one title (read only; the visitor opens AniList to read all). */
+export async function fetchReviews(id: number): Promise<{ id: number; title: boolean; reviews: AniListReview[] }> {
+  const query = `
+    query ($id: Int) {
+      Media(id: $id, type: ANIME) {
+        reviews(sort: [RATING_DESC], perPage: 6) {
+          nodes { id summary score rating ratingAmount siteUrl createdAt user { name avatar { medium } } }
+        }
+      }
+    }
+  `;
+  const data = await anilistQuery(query, { id }, DETAIL_TTL_MS);
+  return { id, title: true, reviews: data?.Media?.reviews?.nodes ?? [] };
+}

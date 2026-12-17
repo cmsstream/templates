@@ -65,4 +65,6 @@ export const nl: Words = {
   addFavorite: "Toevoegen aan favorieten",
   removeFavorite: "Verwijderen uit favorieten",
   emptyFavorites: "Je hebt geen favorieten. Open een titel en tik op het hartje.",
+  reviews: "Recensies",
+  readOnAniList: "Lezen op AniList",
 };
