@@ -2,8 +2,16 @@
    Design tokens. The CMS sets --brand and --brand-ink on <html> (seo.ts themeStyle).
    A template uses these variables; it never uses fixed brand colors. */
 :root {
-  --brand: var(--brand);
+  /* From the CMS (Website → Look). */
+  --brand: #e9376b;
   --brand-ink: #ffffff;
+  --kit-bg: #0b0b0f;
+  --kit-surface: #17171d;
+  --kit-text: #f4f4f5;
+  /* Made from the colors above: a template uses these too, never fixed colors. */
+  --kit-muted: color-mix(in srgb, var(--kit-text) 68%, var(--kit-bg));
+  --kit-border: color-mix(in srgb, var(--kit-text) 14%, var(--kit-surface));
+  --kit-surface-2: color-mix(in srgb, var(--kit-text) 9%, var(--kit-surface));
   --kit-radius: 0.75rem;
   --kit-gap: 1rem;
 }

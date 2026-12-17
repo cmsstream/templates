@@ -19,7 +19,7 @@ import { VideoAd } from "@/kit/video-ad";
 const KitsunePlayer = dynamic(() => import("@/components/kitsune-player"), { ssr: false });
 
 const frame =
-  "relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-slate-800";
+  "relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border";
 
 /** The player of one episode. The videos come from the CMS (licensed sources only). */
 const VideoPlayerSection = () => {
@@ -85,7 +85,7 @@ const VideoPlayerSection = () => {
   }
 
   if (!activeEpisodeId || isLoadingEpisodes || isLoadingData) {
-    return <div className={`${frame} animate-pulse bg-slate-800`} />;
+    return <div className={`${frame} animate-pulse bg-secondary`} />;
   }
 
   const nextAiring = allEpisodesData?.nextAiringEpisode;
@@ -97,14 +97,14 @@ const VideoPlayerSection = () => {
     screen = (
       <div className={`${frame} grid place-items-center p-6 text-center`}>
         <div className="flex flex-col items-center gap-3 max-w-md">
-          <AlertCircle className="h-8 w-8 text-amber-400" aria-hidden />
+          <AlertCircle className="h-8 w-8 text-[var(--brand)]" aria-hidden />
           <p className="font-semibold">{t.noVideo}</p>
           {episodeData?.links.map((link) => (
             <a key={link.url} href={link.url} target="_blank" rel="noopener" className="kit-button gap-2">
               {t.openService} <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
           ))}
-          <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-gray-300">{t.report}</Link>
+          <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-muted-foreground">{t.report}</Link>
         </div>
       </div>
     );
@@ -147,17 +147,17 @@ const VideoPlayerSection = () => {
   return (
     <div className="flex flex-col gap-3 w-full">
       {screen}
-      {episodeData?.test && <p className="text-xs text-amber-300">{t.testVideo}</p>}
+      {episodeData?.test && <p className="text-xs text-muted-foreground">{t.testVideo}</p>}
       <AdPlace label={t.ad} ads={ads} place="player" />
 
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full p-5 bg-[#0f172a] border border-slate-800 rounded-xl">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full p-5 bg-card border border-border rounded-xl">
         <div className="flex flex-col gap-3 w-full md:w-auto">
           {servers.length > 1 && (
             <div className="flex flex-wrap items-center gap-2.5">
               <Server className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />
               {servers.map((s, i) => (
                 <Button key={`${s.kind}-${s.index}`} size="sm" aria-pressed={i === server} onClick={() => setServer(i)}
-                  className={`font-bold text-xs px-3 ${i === server ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-slate-800/80 text-gray-300 hover:bg-slate-700 hover:text-white"}`}>
+                  className={`font-bold text-xs px-3 ${i === server ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
                   {s.name}
                 </Button>
               ))}
@@ -168,7 +168,7 @@ const VideoPlayerSection = () => {
               <Languages className="text-[var(--brand)] h-4 w-4 shrink-0" aria-label={t.language} />
               {["", ...languages].map((code) => (
                 <Button key={code || "all"} size="sm" aria-pressed={code === language} onClick={() => chooseLanguage(code)}
-                  className={`uppercase font-bold text-xs px-3 ${code === language ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-slate-800/80 text-gray-300 hover:bg-slate-700"}`}>
+                  className={`uppercase font-bold text-xs px-3 ${code === language ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary"}`}>
                   {code || "Auto"}
                 </Button>
               ))}
@@ -185,10 +185,10 @@ const VideoPlayerSection = () => {
       </div>
 
       {nextAiring && nextAiring.timeUntilAiring > 0 && (
-        <Alert className="border-indigo-800/80 bg-indigo-950/40 text-indigo-200 rounded-xl">
-          <AlertCircle className="h-4 w-4 text-indigo-400" />
+        <Alert className="border-border bg-card text-foreground rounded-xl">
+          <AlertCircle className="h-4 w-4 text-[var(--brand)]" />
           <AlertTitle className="font-bold">Episode {nextAiring.episode} Airing Soon</AlertTitle>
-          <AlertDescription className="text-xs text-indigo-200/80 mt-1">
+          <AlertDescription className="text-xs text-muted-foreground mt-1">
             Next episode airs in {days > 0 ? `${days}d ` : ""}{hours}h.
           </AlertDescription>
         </Alert>

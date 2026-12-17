@@ -45,13 +45,13 @@ const HeroSection = (props: IHeroSectionProps) => {
           onClick={() => {
             api?.scrollPrev();
           }}
-          className="rounded-full bg-transparent border border-white h-10 w-10 hover:bg-slate-500"
+          className="rounded-full bg-transparent border border-border h-10 w-10 hover:bg-secondary"
         >
           <ArrowLeft className="text-white shrink-0" />
         </Button>
         <Button
           onClick={() => api?.scrollNext()}
-          className="rounded-full bg-transparent border border-white h-10 w-10 hover:bg-slate-500"
+          className="rounded-full bg-transparent border border-border h-10 w-10 hover:bg-secondary"
         >
           <ArrowRight className="text-white shrink-0" />
         </Button>
@@ -75,8 +75,8 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
       style={{ backgroundImage: `url(${bgImage})` }}
     >
       {/* Gradient Overlay */}
-      <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-r from-slate-900 via-slate-900/80 to-transparent z-10"></div>
-      <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent z-10"></div>
+      <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-r rtl:bg-gradient-to-l from-black/85 via-black/50 to-transparent z-10"></div>
+      <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-t from-background via-background/40 to-transparent z-10"></div>
 
       {/* Content Section */}
       <div className="w-full h-[calc(100%-5.25rem)] relative z-20">
@@ -93,7 +93,7 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
                 </Badge>
               )}
               {anime.seasonYear && (
-                <Badge variant="outline" className="text-gray-300 border-gray-600">
+                <Badge variant="outline" className="text-muted-foreground border-border">
                   {anime.season ? `${anime.season} ` : ""}{anime.seasonYear}
                 </Badge>
               )}
@@ -103,7 +103,7 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
                 </Badge>
               )}
               {anime.genres?.slice(0, 3).map((g) => (
-                <span key={g} className="text-gray-400 text-xs">
+                <span key={g} className="text-muted-foreground text-xs">
                   • {g}
                 </span>
               ))}
@@ -130,18 +130,18 @@ const LoadingSkeleton = () => {
       <div className="w-full h-[calc(100%-5.25rem)] mt-[5.25rem] relative z-20">
         <Container className="w-full h-full flex flex-col justify-end md:justify-center pb-10">
           <div className="space-y-2 lg:w-[40vw]">
-            <div className="h-16 animate-pulse bg-slate-700 w-[75%]"></div>
-            <div className="h-40 animate-pulse w-full bg-slate-700"></div>
+            <div className="h-16 animate-pulse bg-secondary w-[75%]"></div>
+            <div className="h-40 animate-pulse w-full bg-secondary"></div>
             <div className="flex items-center gap-5">
-              <span className="h-10 w-[7.5rem] animate-pulse bg-slate-700"></span>
-              <span className="h-10 w-[7.5rem] animate-pulse bg-slate-700"></span>
+              <span className="h-10 w-[7.5rem] animate-pulse bg-secondary"></span>
+              <span className="h-10 w-[7.5rem] animate-pulse bg-secondary"></span>
             </div>
           </div>
         </Container>
       </div>
       <div className="absolute hidden md:flex items-center gap-5 right-10 bottom-32 z-50 isolate">
-        <span className="h-10 w-10 rounded-full animate-pulse bg-slate-700"></span>
-        <span className="h-10 w-10 rounded-full animate-pulse bg-slate-700"></span>
+        <span className="h-10 w-10 rounded-full animate-pulse bg-secondary"></span>
+        <span className="h-10 w-10 rounded-full animate-pulse bg-secondary"></span>
       </div>
     </div>
   );

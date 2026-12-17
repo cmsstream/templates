@@ -563,7 +563,7 @@ function KitsunePlayer({
       playsInline: true,
       autoPlayback: true,
       airplay: true,
-      theme: "#F5316F",
+      theme: getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#F5316F", // the main color of the website
       moreVideoAttr: { crossOrigin: "anonymous" },
       subtitle: subtitleConfig,
       icons: {

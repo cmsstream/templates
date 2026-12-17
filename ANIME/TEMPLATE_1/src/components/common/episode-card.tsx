@@ -71,7 +71,7 @@ const EpisodeCard = ({
           className={cn([
             "h-[5.25rem] rounded-lg cursor-pointer w-full flex items-center justify-center bg-secondary md:text-base text-xs font-semibold transition-all",
             isSelected && "bg-[var(--brand)] text-[var(--brand-ink)] shadow-md font-bold",
-            !isSelected && hasWatchedEpisode && "bg-slate-900 text-gray-400",
+            !isSelected && hasWatchedEpisode && "bg-card text-muted-foreground",
           ])}
         >
           {`Episode ${props.episode.number}`}
@@ -89,8 +89,8 @@ const EpisodeCard = ({
             isSelected
               ? "bg-[var(--brand)] text-[var(--brand-ink)] font-bold shadow-md ring-1 ring-[var(--brand)]/50"
               : hasWatchedEpisode
-                ? "bg-slate-900/80 text-gray-400 hover:bg-slate-800"
-                : "bg-secondary/40 text-gray-300 hover:bg-secondary/70 hover:text-white",
+                ? "bg-card/80 text-muted-foreground hover:bg-secondary"
+                : "bg-secondary/40 text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
           ])}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -103,10 +103,10 @@ const EpisodeCard = ({
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {(props.episode.hasSub ?? (props.subOrDub && props.episode.number <= props.subOrDub.sub)) && (
-              <Captions className={`h-4 w-4 ${isSelected ? "text-white" : "text-gray-400"}`} />
+              <Captions className={`h-4 w-4 ${isSelected ? "text-[var(--brand-ink)]" : "text-muted-foreground"}`} />
             )}
             {(props.episode.hasDub ?? (props.subOrDub && props.episode.number <= props.subOrDub.dub)) && (
-              <Mic className={`h-4 w-4 ${isSelected ? "text-white" : "text-gray-400"}`} />
+              <Mic className={`h-4 w-4 ${isSelected ? "text-[var(--brand-ink)]" : "text-muted-foreground"}`} />
             )}
           </div>
         </div>

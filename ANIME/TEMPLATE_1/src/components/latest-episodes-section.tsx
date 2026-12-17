@@ -26,7 +26,7 @@ const LatestEpisodesAnime = ({ loading: initialLoading }: Props) => {
 
   return (
     <Container className="flex flex-col gap-5 py-10 items-center lg:items-start lg:mt-[-10.125rem] z-20">
-      <h5 className="text-2xl font-bold text-white">Recent Releases</h5>
+      <h5 className="text-2xl font-bold text-foreground">Recent Releases</h5>
       <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
         {episodesList.map((anime, idx) => {
           const title =
@@ -56,16 +56,16 @@ const LatestEpisodesAnime = ({ loading: initialLoading }: Props) => {
         <Button
           onClick={() => setPage((p) => Math.max(p - 1, 1))}
           disabled={page <= 1}
-          className="rounded-full bg-slate-800 border border-slate-700 h-9 w-9 p-0 hover:bg-slate-700 disabled:opacity-40"
+          className="rounded-full bg-secondary border border-border h-9 w-9 p-0 hover:bg-secondary disabled:opacity-40"
         >
-          <ArrowLeft className="text-white h-4 w-4" />
+          <ArrowLeft className="text-foreground h-4 w-4" />
         </Button>
         <Button
           onClick={() => setPage((p) => p + 1)}
           disabled={!hasNextPage}
-          className="rounded-full bg-slate-800 border border-slate-700 h-9 w-9 p-0 hover:bg-slate-700 disabled:opacity-40"
+          className="rounded-full bg-secondary border border-border h-9 w-9 p-0 hover:bg-secondary disabled:opacity-40"
         >
-          <ArrowRight className="text-white h-4 w-4" />
+          <ArrowRight className="text-foreground h-4 w-4" />
         </Button>
       </div>
     </Container>
@@ -75,13 +75,13 @@ const LatestEpisodesAnime = ({ loading: initialLoading }: Props) => {
 const LoadingSkeleton = () => {
   return (
     <Container className="flex flex-col gap-5 py-10 items-center lg:items-start lg:mt-[-10.125rem] z-20 ">
-      <div className="h-10 w-[15.625rem] animate-pulse bg-slate-700"></div>
+      <div className="h-10 w-[15.625rem] animate-pulse bg-secondary"></div>
       <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
         {[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1].map((_, idx) => {
           return (
             <div
               key={idx}
-              className="rounded-xl h-[15.625rem] min-w-[10.625rem] max-w-[12.625rem] md:h-[18.75rem] md:max-w-[12.5rem] animate-pulse bg-slate-700"
+              className="rounded-xl h-[15.625rem] min-w-[10.625rem] max-w-[12.625rem] md:h-[18.75rem] md:max-w-[12.5rem] animate-pulse bg-secondary"
             ></div>
           );
         })}

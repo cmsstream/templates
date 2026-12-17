@@ -8,11 +8,14 @@ export type Ad = {
   device: "all" | "phone" | "computer"; countries: string[]; per_day: number; gap: number; code: string; url: string;
   width: number; height: number; location: "head" | "body"; skip: number; file: { name: string; content: string } | null;
 };
+export type Theme = {
+  brand: string; background: string; surface: string; text: string; spacing: "compact" | "normal" | "relaxed";
+};
 export type Verification = { kind: "meta" | "file"; name: string; content: string };
 export type Site = {
   host: string; name: string; category: string; age_group: "all" | "18"; language: "en" | "fr" | "ar";
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
-  legal: string; shows_ads: boolean; ads?: Ad[]; verify?: Verification[];
+  legal: string; shows_ads: boolean; theme?: Theme; ads?: Ad[]; verify?: Verification[];
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
 };
 export type Title = {

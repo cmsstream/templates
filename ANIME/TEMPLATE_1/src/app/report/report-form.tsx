@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useSite } from "@/components/site-context";
 
-const field = "w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]";
+const field = "w-full rounded-lg bg-card border border-border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]";
 
 /** A report goes to the CMS: broken video, copyright complaint, or a different question. */
 export default function ReportForm({ title }: { title: number | null }) {
@@ -24,9 +24,9 @@ export default function ReportForm({ title }: { title: number | null }) {
   return (
     <form onSubmit={send} className="flex flex-col gap-5 max-w-xl">
       <h1 className="text-2xl md:text-3xl font-bold">{t.report}</h1>
-      <p className="text-gray-300">{t.reportHelp}</p>
+      <p className="text-muted-foreground">{t.reportHelp}</p>
       {(state === "bad" || state === "many") && (
-        <p role="alert" className="rounded-lg border border-red-800 bg-red-950/50 px-3 py-2 text-red-200">
+        <p role="alert" className="rounded-lg border border-red-600 bg-red-600/10 px-3 py-2 text-foreground">
           {state === "many" ? t.too_many_attempts : t.failed}
         </p>
       )}

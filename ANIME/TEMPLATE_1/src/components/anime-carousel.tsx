@@ -33,15 +33,15 @@ const AnimeCarousel = (props: Props) => {
             onClick={() => {
               api?.scrollPrev();
             }}
-            className="rounded-full bg-transparent border border-white h-10 w-10 hover:bg-slate-500"
+            className="rounded-full bg-transparent border border-border h-10 w-10 hover:bg-secondary"
           >
-            <ArrowLeft className="text-white shrink-0" />
+            <ArrowLeft className="text-foreground shrink-0" />
           </Button>
           <Button
             onClick={() => api?.scrollNext()}
-            className="rounded-full bg-transparent border border-white h-10 w-10 hover:bg-slate-500"
+            className="rounded-full bg-transparent border border-border h-10 w-10 hover:bg-secondary"
           >
-            <ArrowRight className="text-white shrink-0" />
+            <ArrowRight className="text-foreground shrink-0" />
           </Button>
         </div>
       </div>

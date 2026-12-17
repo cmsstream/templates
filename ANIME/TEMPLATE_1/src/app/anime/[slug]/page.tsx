@@ -124,7 +124,7 @@ const Page = () => {
         <WatchTrailer
           videoHref={anime.anime.info.promotionalVideos[0]?.source}
         />
-        <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-r from-slate-900 to-transparent"></div>
+        <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-r from-background to-transparent"></div>
       </div>
       <Container className="z-50 md:space-y-10 pb-20">
         <div className="flex md:mt-[-9.375rem] mt-[-6.25rem] md:flex-row flex-col md:items-end md:gap-20 gap-10 ">
@@ -218,7 +218,7 @@ const Page = () => {
             </div>
             <div className="col-span-4 flex flex-col gap-5">
               <h3 className="text-xl font-semibold">Description</h3>
-              <div className="md:text-base text-xs leading-6 text-gray-300">
+              <div className="md:text-base text-xs leading-6 text-muted-foreground">
                 {parse(anime.anime.info.description || "")}
               </div>
             </div>

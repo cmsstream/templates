@@ -63,12 +63,12 @@ const AnimeCard = ({
         />
         {displayDetails && (
           <>
-            <div className="absolute inset-0 m-auto h-full w-full bg-gradient-to-t from-accent to-transparent"></div>
+            <div className="absolute inset-0 m-auto h-full w-full bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
             <div className="absolute bottom-0 flex flex-col gap-1 px-4 pb-3 w-full">
               <h5 className="line-clamp-1 font-bold text-sm text-white">{props.title}</h5>
               {props.watchDetail && (
                 <>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-white/75">
                     Episode {props.watchDetail.episodeNumber} -{" "}
                     {formatSecondsToMMSS(props.watchDetail.current)} /{" "}
                     {formatSecondsToMMSS(props.watchDetail.timestamp)}
@@ -83,7 +83,7 @@ const AnimeCard = ({
                   </Badge>
                 )}
                 {props.format && (
-                  <Badge variant="outline" className="text-gray-300 border-gray-600 text-[10px] px-1.5 py-0.5">
+                  <Badge variant="outline" className="text-white/80 border-white/30 text-[10px] px-1.5 py-0.5">
                     {props.format}
                   </Badge>
                 )}

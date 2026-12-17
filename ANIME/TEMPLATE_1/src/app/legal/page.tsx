@@ -13,7 +13,7 @@ export default async function Legal() {
   return (
     <Container className="pt-28 pb-16 min-h-[70vh] flex flex-col gap-4 max-w-3xl">
       <h1 className="text-2xl md:text-3xl font-bold">{t.legal}</h1>
-      {site.legal && <p className="whitespace-pre-line text-gray-300 leading-relaxed" dir="auto">{site.legal}</p>}
+      {site.legal && <p className="whitespace-pre-line text-muted-foreground leading-relaxed" dir="auto">{site.legal}</p>}
       <p>{t.contact}: <a className="underline" href={`mailto:${site.contact}`}>{site.contact}</a></p>
     </Container>
   );

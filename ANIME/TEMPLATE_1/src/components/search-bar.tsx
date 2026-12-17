@@ -66,7 +66,7 @@ const SearchBar = ({
     <div ref={containerRef} className={cn(["relative w-full min-h-fit", className])}>
       <SearchIcon suppressHydrationWarning className="absolute inset-y-0 left-2 m-auto h-4 w-4" />
       <Input
-        className="w-full h-10 pl-8 text-white border-white"
+        className="w-full h-10 pl-8 text-foreground border-border"
         placeholder="Enter your keywords to search..."
         onChange={(e) => setSearchValue(e.target.value)}
         onFocus={() => setIsFocused(true)}
@@ -75,7 +75,7 @@ const SearchBar = ({
       />
       <Button
         variant="secondary"
-        className="absolute text-white right-2 top-1/2 -translate-y-1/2 h-2/3"
+        className="absolute text-foreground right-2 top-1/2 -translate-y-1/2 h-2/3"
         onClick={() => {
           router.push(ROUTES.SEARCH + '?q=""');
         }}
@@ -86,7 +86,7 @@ const SearchBar = ({
       </Button>
       {isFocused && searchValue && (
         <div
-          className="absolute w-full max-h-[40vh] hidden lg:flex overflow-y-auto flex-col gap-5 px-5 py-5 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-white/10"
+          className="absolute w-full max-h-[40vh] hidden lg:flex overflow-y-auto flex-col gap-5 px-5 py-5 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-border"
         >
           <div className="grid grid-cols-1 gap-2">
             {(isLoading || (!searchResults && !!debouncedValue)) &&
@@ -94,7 +94,7 @@ const SearchBar = ({
                 return (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 rounded-md p-2 bg-slate-700 animate-pulse"
+                    className="flex items-center gap-2 rounded-md p-2 bg-secondary animate-pulse"
                   >
                     <div className="min-h-[6.25rem] min-w-[5rem] overflow-hidden rounded-md"></div>
                   </div>
@@ -102,13 +102,13 @@ const SearchBar = ({
               })}
 
             {!isLoading && searchResults && searchResults.length === 0 && (
-              <p className="text-sm text-gray-400 py-4 text-center">No anime found</p>
+              <p className="text-sm text-muted-foreground py-4 text-center">No anime found</p>
             )}
 
             {searchResults?.map((anime) => (
               <Link key={anime.id} href={ROUTES.ANIME_DETAILS + "/" + anime.id}>
                 <div
-                  className="flex items-start gap-4 hover:bg-[#121212] rounded-md p-2 cursor-pointer"
+                  className="flex items-start gap-4 hover:bg-card rounded-md p-2 cursor-pointer"
                   onClick={handleAnimeClick}
                 >
                   <div className="h-[6.25rem] w-[5rem] overflow-hidden rounded-md flex-shrink-0">
@@ -126,7 +126,7 @@ const SearchBar = ({
                     </h3>
                     <div>
                       <div className="text-sm">{anime.type}</div>
-                      <p className="text-xs text-gray-300">
+                      <p className="text-xs text-muted-foreground">
                         {anime.moreInfo?.join(", ")}
                       </p>
                     </div>
@@ -149,7 +149,7 @@ const SearchBar = ({
 
       {isFocused && searchValue && (
         <div
-          className="absolute w-full h-fit max-h-[50vh] overflow-y-auto lg:hidden flex flex-col gap-2 px-2 py-2 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-white/10"
+          className="absolute w-full h-fit max-h-[50vh] overflow-y-auto lg:hidden flex flex-col gap-2 px-2 py-2 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-border"
         >
           <div className="flex flex-col gap-1">
             {(isLoading || (!searchResults && !!debouncedValue)) &&
@@ -157,7 +157,7 @@ const SearchBar = ({
                 return (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 rounded-md p-2 bg-slate-700 animate-pulse"
+                    className="flex items-center gap-2 rounded-md p-2 bg-secondary animate-pulse"
                   >
                     <div className="min-h-[2.25rem] min-w-[1.875rem] overflow-hidden rounded-md"></div>
                   </div>
@@ -165,13 +165,13 @@ const SearchBar = ({
               })}
 
             {!isLoading && searchResults && searchResults.length === 0 && (
-              <p className="text-sm text-gray-400 py-3 text-center">No anime found</p>
+              <p className="text-sm text-muted-foreground py-3 text-center">No anime found</p>
             )}
 
             {searchResults?.slice(0, 5).map((anime) => (
               <Link key={anime.id} href={ROUTES.ANIME_DETAILS + "/" + anime.id}>
                 <div
-                  className="flex items-center gap-2 hover:bg-[#121212] rounded-md p-1 cursor-pointer"
+                  className="flex items-center gap-2 hover:bg-card rounded-md p-1 cursor-pointer"
                   onClick={handleAnimeClick}
                 >
                   <div className="h-[2.5rem] w-[1.875rem] overflow-hidden rounded-md flex-shrink-0">
@@ -186,7 +186,7 @@ const SearchBar = ({
                   <div className="flex flex-col gap-1 text-sm overflow-hidden">
                     <h3 className="truncate">{anime.name || anime.jname}</h3>
                     <div>
-                      <div className="text-xs text-gray-400">{anime.type}</div>
+                      <div className="text-xs text-muted-foreground">{anime.type}</div>
                     </div>
                   </div>
                 </div>

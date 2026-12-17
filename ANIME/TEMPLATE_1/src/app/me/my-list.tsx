@@ -13,13 +13,13 @@ export default function MyList() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold">{t.account}</h1>
-        <p className="text-sm text-gray-400 mt-2 max-w-prose">{t.localNote}</p>
+        <p className="text-sm text-muted-foreground mt-2 max-w-prose">{t.localNote}</p>
       </div>
       <ContinueWatching loading={isLoading} />
       <section aria-labelledby="saved" className="flex flex-col gap-4">
         <h2 id="saved" className="text-xl font-semibold">{t.savedTitles}</h2>
         {!bookmarks?.length ? (
-          <p className="text-gray-400">{t.emptySaved}</p>
+          <p className="text-muted-foreground">{t.emptySaved}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {bookmarks.map((b) => (

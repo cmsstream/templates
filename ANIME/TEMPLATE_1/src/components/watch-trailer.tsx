@@ -49,11 +49,11 @@ const WatchTrailer = ({ videoHref }: { videoHref: string }) => {
             >
               <motion.button
                 onClick={() => setIsVideoOpen(false)}
-                className="absolute -top-12 right-0 text-white text-xl bg-neutral-900/80 ring-1 backdrop-blur-md rounded-full p-2 hover:bg-neutral-800"
+                className="absolute -top-12 right-0 text-white text-xl bg-card/80 ring-1 backdrop-blur-md rounded-full p-2 hover:bg-card"
               >
                 <XIcon className="size-5" />
               </motion.button>
-              <div className="size-full border-2 border-white/20 rounded-2xl overflow-hidden isolate z-[1] relative shadow-2xl">
+              <div className="size-full border-2 border-border rounded-2xl overflow-hidden isolate z-[1] relative shadow-2xl">
                 <iframe
                   src={embedUrl}
                   className="size-full rounded-2xl"

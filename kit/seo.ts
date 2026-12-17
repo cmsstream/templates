@@ -41,6 +41,19 @@ export const robots = (site: Site): MetadataRoute.Robots => ({
   sitemap: `https://${site.host}/sitemap.xml`,
 });
 
-/** The theme of the website from the CMS, as CSS variables (see theme.css). */
-export const themeStyle = (site: Site) =>
-  ({ "--brand": site.color, "--brand-ink": inkOn(site.color) }) as React.CSSProperties;
+const SPACING = { compact: "0.22rem", normal: "0.25rem", relaxed: "0.29rem" };
+
+/** The theme of the website from the CMS, as CSS variables (see theme.css). Put it on <html style>. */
+export function themeStyle(site: Site) {
+  const theme = site.theme;
+  return {
+    "--brand": site.color,
+    "--brand-ink": inkOn(site.color),
+    ...(theme && {
+      "--kit-bg": theme.background,
+      "--kit-surface": theme.surface,
+      "--kit-text": theme.text,
+      "--spacing": SPACING[theme.spacing] ?? SPACING.normal, // Tailwind 4: all p-*, m-*, gap-* use it
+    }),
+  } as React.CSSProperties;
+}

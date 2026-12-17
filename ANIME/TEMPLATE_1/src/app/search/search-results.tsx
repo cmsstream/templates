@@ -115,7 +115,7 @@ const SearchResults = () => {
 
   return (
     <div className="flex flex-col gap-10 mt-28 lg:mt-36 pb-20 min-h-[75vh]">
-      <div className="bg-slate-800/50 backdrop-blur-md border border-white/10 rounded-lg p-5 flex flex-col gap-5">
+      <div className="bg-secondary/50 backdrop-blur-md border border-border rounded-lg p-5 flex flex-col gap-5">
         <p className="text-lg font-semibold">Filters</p>
         <div className="flex flex-wrap gap-3">
           <Select
@@ -171,11 +171,11 @@ const SearchResults = () => {
                 key={genre.value}
                 size="sm"
                 className={cn(
-                  "border border-slate-700 hover:border-[var(--brand)] hover:text-[var(--brand)] hover:bg-transparent",
-                  "data-[state=on]:border-[var(--brand)] data-[state=on]:text-white data-[state=on]:bg-[var(--brand)]",
+                  "border border-border hover:border-[var(--brand)] hover:text-[var(--brand)] hover:bg-transparent",
+                  "data-[state=on]:border-[var(--brand)] data-[state=on]:text-[var(--brand-ink)] data-[state=on]:bg-[var(--brand)]",
                   filters.genres?.split(",").includes(genre.value)
                     ? "bg-[var(--brand)] text-[var(--brand-ink)]"
-                    : "text-slate-300",
+                    : "text-muted-foreground",
                 )}
               >
                 {genre.label}
@@ -217,7 +217,7 @@ const SearchResults = () => {
             return (
               <div
                 key={idx}
-                className="rounded-xl h-[15.625rem] min-w-[10.625rem] max-w-[12.625rem] md:h-[18.75rem] md:max-w-[12.5rem] animate-pulse bg-slate-700"
+                className="rounded-xl h-[15.625rem] min-w-[10.625rem] max-w-[12.625rem] md:h-[18.75rem] md:max-w-[12.5rem] animate-pulse bg-secondary"
               ></div>
             );
           })}

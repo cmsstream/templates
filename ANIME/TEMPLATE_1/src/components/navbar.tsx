@@ -43,8 +43,8 @@ const NavBar = ({ name, logo, listLabel }: NavProps) => {
         "fixed top-0 left-0 right-0 h-fit w-full z-[100] transition-all duration-300",
         "backdrop-blur-xl backdrop-saturate-150 border-b",
         isHeaderSticky
-          ? "bg-slate-950/65 border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]"
-          : "bg-slate-950/35 border-white/5",
+          ? "bg-background/80 border-border shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]"
+          : "bg-background/40 border-border",
       ])}
     >
       <Container className="flex items-center justify-between py-2 gap-20 ">
@@ -59,7 +59,7 @@ const NavBar = ({ name, logo, listLabel }: NavProps) => {
           <h1
             className={cn([
               nightTokyo.className,
-              "text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-gray-200 to-[var(--brand)] tracking-widest",
+              "text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-[var(--brand)] tracking-widest",
             ])}
           >
             {name}
