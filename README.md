@@ -73,6 +73,9 @@ A template that calls an aggregator API needs **no code change**:
 | kitsune | a variable that ends with `LOCAL_PROXY_URL` | `/episodes/{id}`, `/watch/...` |
 | consumet | an address or name with "consumet" | `/meta/anilist/`: search, `trending`, `popular`, `info`, `data`, `episodes`, `watch` |
 | aniwatch | an address with "aniwatch"/"hianime", or a name with ANIWATCH/ZORO | `/api/v2/hianime/`: `home`, `search`, `search/suggestion`, `anime/{id}`, `anime/{id}/episodes`, `episode/servers`, `episode/sources` |
+| miruro | an address or name with "miruro" | `search`, `suggestions`, `spotlight`, `trending`, `popular`, `upcoming`, `recent`, `info/{id}`, `episodes/{id}`, `watch/...`, `sources` |
+| anivexa | an address or name with "anivexa" | `/`, `map/{id}`, `episodes/{id}` (also filtered by provider names), `watch/...` |
+| kuhi | an address with "anime-scraper"/"kuhi", or a name with KUHI | `/anime/`: the miruro list routes, `info/{id}`, `episodes/{id}`, `extract/{id or title}`, `providers/status` |
 
 Limit: an address written directly in the code (not in a variable) needs one change by a developer.
 Contracts: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
