@@ -59,4 +59,10 @@ export const pt: Words = {
   genreSports: "Esportes", genreSuperPower: "Superpoderes", genreSupernatural: "Sobrenatural", genreThriller: "Suspense",
   genreVampire: "Vampiros",
   previousShort: "Anterior", nextShort: "Próximo", morePages: "Mais páginas", previousSlide: "Slide anterior", nextSlide: "Próximo slide", close: "Fechar",
+  lightMode: "Modo claro",
+  darkMode: "Modo escuro",
+  favorites: "Favoritos",
+  addFavorite: "Adicionar aos favoritos",
+  removeFavorite: "Remover dos favoritos",
+  emptyFavorites: "Você não tem favoritos. Abra um título e toque no coração.",
 };

@@ -59,4 +59,10 @@ export const fi: Words = {
   genreSports: "Urheilu", genreSuperPower: "Supervoimat", genreSupernatural: "Yliluonnollinen", genreThriller: "Trilleri",
   genreVampire: "Vampyyrit",
   previousShort: "Edellinen", nextShort: "Seuraava", morePages: "Lisää sivuja", previousSlide: "Edellinen dia", nextSlide: "Seuraava dia", close: "Sulje",
+  lightMode: "Vaalea tila",
+  darkMode: "Tumma tila",
+  favorites: "Suosikit",
+  addFavorite: "Lisää suosikkeihin",
+  removeFavorite: "Poista suosikeista",
+  emptyFavorites: "Sinulla ei ole suosikkeja. Avaa nimike ja paina sydäntä.",
 };

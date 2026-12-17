@@ -59,4 +59,10 @@ export const ru: Words = {
   genreSports: "Спорт", genreSuperPower: "Суперсилы", genreSupernatural: "Сверхъестественное", genreThriller: "Триллер",
   genreVampire: "Вампиры",
   previousShort: "Назад", nextShort: "Вперёд", morePages: "Другие страницы", previousSlide: "Предыдущий слайд", nextSlide: "Следующий слайд", close: "Закрыть",
+  lightMode: "Светлая тема",
+  darkMode: "Тёмная тема",
+  favorites: "Избранное",
+  addFavorite: "Добавить в избранное",
+  removeFavorite: "Удалить из избранного",
+  emptyFavorites: "В избранном пусто. Откройте тайтл и нажмите на сердечко.",
 };

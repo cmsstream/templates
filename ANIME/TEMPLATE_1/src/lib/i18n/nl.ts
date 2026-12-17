@@ -59,4 +59,10 @@ export const nl: Words = {
   genreSports: "Sport", genreSuperPower: "Superkrachten", genreSupernatural: "Bovennatuurlijk", genreThriller: "Thriller",
   genreVampire: "Vampiers",
   previousShort: "Vorige", nextShort: "Volgende", morePages: "Meer pagina's", previousSlide: "Vorige dia", nextSlide: "Volgende dia", close: "Sluiten",
+  lightMode: "Lichte modus",
+  darkMode: "Donkere modus",
+  favorites: "Favorieten",
+  addFavorite: "Toevoegen aan favorieten",
+  removeFavorite: "Verwijderen uit favorieten",
+  emptyFavorites: "Je hebt geen favorieten. Open een titel en tik op het hartje.",
 };

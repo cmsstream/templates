@@ -59,4 +59,10 @@ export const pl: Words = {
   genreSports: "Sportowe", genreSuperPower: "Supermoce", genreSupernatural: "Nadprzyrodzone", genreThriller: "Thriller",
   genreVampire: "Wampiry",
   previousShort: "Poprzedni", nextShort: "Następny", morePages: "Więcej stron", previousSlide: "Poprzedni slajd", nextSlide: "Następny slajd", close: "Zamknij",
+  lightMode: "Tryb jasny",
+  darkMode: "Tryb ciemny",
+  favorites: "Ulubione",
+  addFavorite: "Dodaj do ulubionych",
+  removeFavorite: "Usuń z ulubionych",
+  emptyFavorites: "Nie masz ulubionych. Otwórz tytuł i kliknij serce.",
 };

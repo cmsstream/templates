@@ -11,6 +11,7 @@ import AnimeCard from "@/components/anime-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import WatchButton from "@/components/watch-button";
+import { useFavorites } from "@/kit/favorites";
 import { IAnime } from "@/types/anime";
 import AnimeCarousel from "@/components/anime-carousel";
 import AnimeEpisodes from "@/components/anime-episodes";
@@ -66,6 +67,7 @@ const Page = () => {
   const SelectOptions = selectOptionsFor(t);
   const { slug } = useParams();
   const { data: anime, isLoading } = useGetAnimeDetails(slug as string);
+  const { toggle: toggleFavorite, has: isFavorite } = useFavorites();
   const auth = true; // the lists stay in this browser: always available
   const { bookmarks, createOrUpdateBookMark } = useBookMarks({
     animeID: slug as string,
@@ -156,6 +158,17 @@ const Page = () => {
                   placeholderIcon={Heart}
                 />
               )}
+              <button
+                type="button"
+                onClick={() => toggleFavorite({ id: String(anime.anime.info.id), title: anime.anime.info.name, poster: anime.anime.info.poster })}
+                aria-pressed={isFavorite(String(anime.anime.info.id))}
+                aria-label={isFavorite(String(anime.anime.info.id)) ? t.removeFavorite : t.addFavorite}
+                title={isFavorite(String(anime.anime.info.id)) ? t.removeFavorite : t.addFavorite}
+                className="inline-grid place-items-center h-11 w-11 shrink-0 rounded-full border border-border hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
+              >
+                <Heart className="h-5 w-5" fill={isFavorite(String(anime.anime.info.id)) ? "var(--brand)" : "none"}
+                  stroke={isFavorite(String(anime.anime.info.id)) ? "var(--brand)" : "currentColor"} aria-hidden />
+              </button>
             </div>
           </div>
         </div>

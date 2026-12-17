@@ -59,4 +59,10 @@ export const es: Words = {
   genreSports: "Deportes", genreSuperPower: "Superpoderes", genreSupernatural: "Sobrenatural", genreThriller: "Suspenso",
   genreVampire: "Vampiros",
   previousShort: "Anterior", nextShort: "Siguiente", morePages: "Más páginas", previousSlide: "Diapositiva anterior", nextSlide: "Diapositiva siguiente", close: "Cerrar",
+  lightMode: "Modo claro",
+  darkMode: "Modo oscuro",
+  favorites: "Favoritos",
+  addFavorite: "Añadir a favoritos",
+  removeFavorite: "Quitar de favoritos",
+  emptyFavorites: "No tienes favoritos. Abre un título y pulsa el corazón.",
 };

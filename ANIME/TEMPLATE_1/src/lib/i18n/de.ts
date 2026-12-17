@@ -59,4 +59,10 @@ export const de: Words = {
   genreSports: "Sport", genreSuperPower: "Superkräfte", genreSupernatural: "Übernatürlich", genreThriller: "Thriller",
   genreVampire: "Vampire",
   previousShort: "Zurück", nextShort: "Weiter", morePages: "Weitere Seiten", previousSlide: "Vorherige Folie", nextSlide: "Nächste Folie", close: "Schließen",
+  lightMode: "Heller Modus",
+  darkMode: "Dunkler Modus",
+  favorites: "Favoriten",
+  addFavorite: "Zu Favoriten hinzufügen",
+  removeFavorite: "Aus Favoriten entfernen",
+  emptyFavorites: "Du hast keine Favoriten. Öffne einen Titel und tippe auf das Herz.",
 };

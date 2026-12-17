@@ -13,6 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import React, { ReactNode, useState } from "react";
 
 import SearchBar from "./search-bar";
+import { ModeToggle } from "@/kit/mode";
 import { MenuIcon, X } from "lucide-react";
 import useScrollPosition from "@/hooks/use-scroll-position";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -33,9 +34,9 @@ const menuItems: Array<{ title: string; href?: string }> = [
   // },
 ];
 
-type NavProps = { name: string; logo: string; listLabel: string };
+type NavProps = { name: string; logo: string; listLabel: string; mainIsDark: boolean };
 
-const NavBar = ({ name, logo, listLabel }: NavProps) => {
+const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
   const { t } = useSite();
   const { y } = useScrollPosition();
   const isHeaderSticky = y > 0;
@@ -79,9 +80,11 @@ const NavBar = ({ name, logo, listLabel }: NavProps) => {
         </div>
         <div className="w-1/3 hidden lg:flex items-center gap-5">
           <SearchBar />
+          <ModeToggle t={t} mainIsDark={mainIsDark} />
           <Link href="/me" prefetch={false} className="shrink-0 font-semibold hover:text-[var(--brand)]">{listLabel}</Link>
         </div>
         <div className="lg:hidden flex items-center gap-5">
+          <ModeToggle t={t} mainIsDark={mainIsDark} />
           <MobileMenuSheet trigger={<MenuIcon suppressHydrationWarning aria-label={t.menu} />} listLabel={listLabel} />
         </div>
       </Container>

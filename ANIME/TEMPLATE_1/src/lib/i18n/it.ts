@@ -59,4 +59,10 @@ export const it: Words = {
   genreSports: "Sport", genreSuperPower: "Superpoteri", genreSupernatural: "Soprannaturale", genreThriller: "Thriller",
   genreVampire: "Vampiri",
   previousShort: "Precedente", nextShort: "Successivo", morePages: "Altre pagine", previousSlide: "Slide precedente", nextSlide: "Slide successiva", close: "Chiudi",
+  lightMode: "Modalità chiara",
+  darkMode: "Modalità scura",
+  favorites: "Preferiti",
+  addFavorite: "Aggiungi ai preferiti",
+  removeFavorite: "Rimuovi dai preferiti",
+  emptyFavorites: "Non hai preferiti. Apri un titolo e premi il cuore.",
 };

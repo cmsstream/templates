@@ -59,4 +59,10 @@ export const tr: Words = {
   genreSports: "Spor", genreSuperPower: "Süper güçler", genreSupernatural: "Doğaüstü", genreThriller: "Gerilim",
   genreVampire: "Vampir",
   previousShort: "Önceki", nextShort: "Sonraki", morePages: "Diğer sayfalar", previousSlide: "Önceki slayt", nextSlide: "Sonraki slayt", close: "Kapat",
+  lightMode: "Açık mod",
+  darkMode: "Koyu mod",
+  favorites: "Favoriler",
+  addFavorite: "Favorilere ekle",
+  removeFavorite: "Favorilerden çıkar",
+  emptyFavorites: "Favorin yok. Bir yapım aç ve kalbe dokun.",
 };

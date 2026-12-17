@@ -59,4 +59,10 @@ export const sv: Words = {
   genreSports: "Sport", genreSuperPower: "Superkrafter", genreSupernatural: "Övernaturligt", genreThriller: "Thriller",
   genreVampire: "Vampyrer",
   previousShort: "Föregående", nextShort: "Nästa", morePages: "Fler sidor", previousSlide: "Föregående bild", nextSlide: "Nästa bild", close: "Stäng",
+  lightMode: "Ljust läge",
+  darkMode: "Mörkt läge",
+  favorites: "Favoriter",
+  addFavorite: "Lägg till i favoriter",
+  removeFavorite: "Ta bort från favoriter",
+  emptyFavorites: "Du har inga favoriter. Öppna en titel och tryck på hjärtat.",
 };

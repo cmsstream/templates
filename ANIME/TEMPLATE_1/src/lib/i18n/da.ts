@@ -59,4 +59,10 @@ export const da: Words = {
   genreSports: "Sport", genreSuperPower: "Superkræfter", genreSupernatural: "Overnaturligt", genreThriller: "Thriller",
   genreVampire: "Vampyrer",
   previousShort: "Forrige", nextShort: "Næste", morePages: "Flere sider", previousSlide: "Forrige slide", nextSlide: "Næste slide", close: "Luk",
+  lightMode: "Lyst tema",
+  darkMode: "Mørkt tema",
+  favorites: "Favoritter",
+  addFavorite: "Føj til favoritter",
+  removeFavorite: "Fjern fra favoritter",
+  emptyFavorites: "Du har ingen favoritter. Åbn en titel, og tryk på hjertet.",
 };

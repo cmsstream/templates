@@ -57,6 +57,12 @@ const en = {
   genreSports: "Sports", genreSuperPower: "Super Power", genreSupernatural: "Supernatural", genreThriller: "Thriller",
   genreVampire: "Vampire",
   previousShort: "Previous", nextShort: "Next", morePages: "More pages", previousSlide: "Previous slide", nextSlide: "Next slide", close: "Close",
+  lightMode: "Light mode",
+  darkMode: "Dark mode",
+  favorites: "Favorites",
+  addFavorite: "Add to favorites",
+  removeFavorite: "Remove from favorites",
+  emptyFavorites: "You have no favorites. Open a title and press the heart.",
 };
 export type Words = typeof en;
 const fr: Words = {
@@ -118,6 +124,12 @@ const fr: Words = {
   genreSports: "Sport", genreSuperPower: "Super pouvoirs", genreSupernatural: "Surnaturel", genreThriller: "Thriller",
   genreVampire: "Vampires",
   previousShort: "Précédent", nextShort: "Suivant", morePages: "Plus de pages", previousSlide: "Diapositive précédente", nextSlide: "Diapositive suivante", close: "Fermer",
+  lightMode: "Mode clair",
+  darkMode: "Mode sombre",
+  favorites: "Favoris",
+  addFavorite: "Ajouter aux favoris",
+  removeFavorite: "Retirer des favoris",
+  emptyFavorites: "Vous n'avez aucun favori. Ouvrez un titre et appuyez sur le cœur.",
 };
 const ar: Words = {
   search: "بحث", searchFor: "ابحث عن عنوان", find: "ابحث", popular: "الأكثر شعبية الآن", results: "نتائج البحث عن",
@@ -178,6 +190,12 @@ const ar: Words = {
   genreSports: "رياضة", genreSuperPower: "قوى خارقة", genreSupernatural: "خارق للطبيعة", genreThriller: "إثارة",
   genreVampire: "مصاصو دماء",
   previousShort: "السابق", nextShort: "التالي", morePages: "صفحات أخرى", previousSlide: "الشريحة السابقة", nextSlide: "الشريحة التالية", close: "إغلاق",
+  lightMode: "الوضع الفاتح",
+  darkMode: "الوضع الداكن",
+  favorites: "المفضلة",
+  addFavorite: "أضف إلى المفضلة",
+  removeFavorite: "أزل من المفضلة",
+  emptyFavorites: "لا توجد عناوين في المفضلة. افتح عنوانًا واضغط على القلب.",
 };
 import { de } from "./i18n/de";
 import { nl } from "./i18n/nl";
