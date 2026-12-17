@@ -80,6 +80,13 @@ A template that calls an aggregator API needs **no code change**:
 Limit: an address written directly in the code (not in a variable) needs one change by a developer.
 Contracts: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
 
+## Template adapter (several replicas, one clean list)
+- CMS → Template servers → "Replicas": choose named replicas for this version. The server page shows
+  "Available replicas for this version" (the ones found in the template, then the chosen ones).
+- The CMS writes them in `CMS_REPLICAS`. `kit/replicas.ts` asks each one in its own format (`replicaStreams`),
+  then `cleanStreams` keeps https videos, removes duplicate addresses, merges subtitles and names each server once.
+- TEMPLATE_1 uses it in `src/app/api/watch/[id]/[number]/route.ts` (CMS streams first, then the replicas).
+
 ## Sources: licensed only
 - A template never calls a streaming site, a scraper or an aggregator (Consumet, aniwatch-api, embed players...).
 - In code taken from a project, replace each such address with `[LICENCED_API_URL]`, then call the CMS instead.
