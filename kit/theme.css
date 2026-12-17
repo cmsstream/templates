@@ -1,0 +1,30 @@
+/* KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
+   Design tokens. The CMS sets --brand and --brand-ink on <html> (seo.ts themeStyle).
+   A template uses these variables; it never uses fixed brand colors. */
+:root {
+  --brand: #e9376b;
+  --brand-ink: #ffffff;
+  --kit-radius: 0.75rem;
+  --kit-gap: 1rem;
+}
+
+.kit-ads { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--kit-gap); margin: var(--kit-gap) auto; max-width: 100%; }
+.kit-ads small { display: block; font-size: 0.7rem; opacity: 0.6; margin-bottom: 0.25rem; }
+
+.kit-button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem;
+  border: 0; border-radius: var(--kit-radius); background: var(--brand); color: var(--brand-ink); font-weight: 600; cursor: pointer;
+}
+.kit-button:disabled { opacity: 0.6; cursor: default; }
+.kit-button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.kit-quiet { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+
+.kit-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1.5rem; background: rgb(0 0 0 / 0.92); color: #fff; }
+.kit-gate > div { max-width: 28rem; text-align: center; }
+.kit-gate h1 { font-size: 1.5rem; margin-bottom: 0.75rem; }
+.kit-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.25rem; }
+
+.kit-video-ad { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.kit-video-ad video { width: 100%; height: 100%; }
+.kit-video-ad-label { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 0.25rem; background: rgb(0 0 0 / 0.7); color: #fff; font-size: 0.75rem; }
+.kit-video-ad .kit-button { position: absolute; right: 0.75rem; bottom: 0.75rem; }

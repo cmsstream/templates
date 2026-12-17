@@ -30,6 +30,14 @@ PROJECT/REFERENCE/            clones of projects in other frameworks (Vue, Svelt
                               Read only, never deployed, not in git. We rebuild their UI in our framework.
 ```
 
+## How the CMS uses this repository
+- CMS → Templates → **Read templates from GitHub**: each folder `CATEGORY/TEMPLATE_N/` with a `template.json` is a template.
+- CMS → Template servers → Add: select a template. On save, the CMS copies it to **`VERSION/[SERVER_NAME]/`**
+  and Railway builds that folder. One template server = one Railway service = one folder.
+- A change (Update all programs, or Deploy) replaces the same folder. No version numbers.
+- Do not edit `VERSION/` by hand: the next update replaces it.
+- The name, logo, color and ads of each website are not in the copy: the CMS sends them live.
+
 ## How to add a template
 1. TypeScript/React project: copy it (without `.git`) into `CATEGORY/TEMPLATE_N/`.
    Other framework: clone it into `PROJECT/REFERENCE/`, then rebuild its pages, navigation and look in our framework.
