@@ -12,7 +12,7 @@ import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import { getSite } from "@/kit/cms";
 import { siteMetadata, themeStyle } from "@/kit/seo";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 import { SiteProvider } from "@/components/site-context";
 
 const geistSans = localFont({
@@ -31,7 +31,7 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const site = await getSite();
-  const t = words[site.language];
+  const t = wordsFor(site.language);
   return (
     <html lang={site.language} dir={site.language === "ar" ? "rtl" : "ltr"} style={themeStyle(site)} suppressHydrationWarning>
       <body className={`${geistSans.className} antialiased max-w-[100vw] overflow-x-hidden`}>

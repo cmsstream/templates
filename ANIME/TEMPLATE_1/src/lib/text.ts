@@ -179,4 +179,20 @@ const ar: Words = {
   genreVampire: "مصاصو دماء",
   previousShort: "السابق", nextShort: "التالي", morePages: "صفحات أخرى", previousSlide: "الشريحة السابقة", nextSlide: "الشريحة التالية", close: "إغلاق",
 };
-export const words = { en, fr, ar };
+import { de } from "./i18n/de";
+import { nl } from "./i18n/nl";
+import { sv } from "./i18n/sv";
+import { da } from "./i18n/da";
+import { nb } from "./i18n/nb";
+import { fi } from "./i18n/fi";
+import { es } from "./i18n/es";
+import { pt } from "./i18n/pt";
+import { it } from "./i18n/it";
+import { ru } from "./i18n/ru";
+import { pl } from "./i18n/pl";
+import { tr } from "./i18n/tr";
+
+export const words: Record<string, Words> = { en, fr, ar, de, nl, sv, da, nb, fi, es, pt, it, ru, pl, tr };
+
+/** The texts of a language. A language that this template does not have shows English. */
+export const wordsFor = (language: string): Words => words[language] ?? en;

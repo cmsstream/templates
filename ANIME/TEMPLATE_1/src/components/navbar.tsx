@@ -61,7 +61,8 @@ const NavBar = ({ name, logo, listLabel }: NavProps) => {
           )}
           <h1
             className={cn([
-              nightTokyo.className,
+              // The decorative font has only basic Latin letters: other names use the main font.
+              /^[\x20-\x7E]*$/.test(name) && nightTokyo.className,
               "text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-[var(--brand)] tracking-widest",
             ])}
           >

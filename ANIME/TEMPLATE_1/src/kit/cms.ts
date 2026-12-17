@@ -13,7 +13,7 @@ export type Theme = {
 };
 export type Verification = { kind: "meta" | "file"; name: string; content: string };
 export type Site = {
-  host: string; name: string; category: string; age_group: "all" | "18"; language: "en" | "fr" | "ar";
+  host: string; name: string; category: string; age_group: "all" | "18"; language: string; // en, fr, ar, de, nl, sv, da, nb, fi, es, pt, it, ru, pl, tr
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
   legal: string; shows_ads: boolean; theme?: Theme; ads?: Ad[]; verify?: Verification[];
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;

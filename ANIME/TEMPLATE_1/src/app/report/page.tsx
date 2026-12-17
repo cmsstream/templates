@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Container from "@/components/container";
 import ReportForm from "./report-form";
 import { getSite } from "@/kit/cms";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: words[(await getSite()).language].report, robots: { index: false } };
+  return { title: wordsFor((await getSite()).language).report, robots: { index: false } };
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ title?: string }> }) {
