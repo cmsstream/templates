@@ -71,6 +71,8 @@ A template that calls an aggregator API needs **no code change**:
 |---|---|---|
 | anify | an address that contains "anify" | `/episodes`, `/sources` (`/info`, `/recent`: not yet) |
 | kitsune | a variable that ends with `LOCAL_PROXY_URL` | `/episodes/{id}`, `/watch/...` |
+| consumet | an address or name with "consumet" | `/meta/anilist/`: search, `trending`, `popular`, `info`, `data`, `episodes`, `watch` |
+| aniwatch | an address with "aniwatch"/"hianime", or a name with ANIWATCH/ZORO | `/api/v2/hianime/`: `home`, `search`, `search/suggestion`, `anime/{id}`, `anime/{id}/episodes`, `episode/servers`, `episode/sources` |
 
 Limit: an address written directly in the code (not in a variable) needs one change by a developer.
 Contracts: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.

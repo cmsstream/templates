@@ -8,7 +8,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { hostOf } from "./cms";
 
-const PROFILES = new Set(["anify", "kitsune"]);
+const PROFILES = new Set(["anify", "kitsune", "consumet", "aniwatch"]);
 
 export async function aggregator(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const path = (await context.params).path ?? [];
