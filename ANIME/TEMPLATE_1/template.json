@@ -1,19 +1,44 @@
 {
   "name": "Anime 1 (Kitsune)",
   "category": "anime",
-  "age_groups": ["all"],
+  "age_groups": [
+    "all"
+  ],
   "framework": "Next.js 16, React 19, Tailwind 4",
   "upstream": "https://github.com/Dovakiin0/Kitsune",
   "upstream_commit": "c7fa855",
   "license": "MIT",
-  "needs": ["anilist"],
-  "pages": ["/", "/search", "/anime/{anilistId}", "/anime/watch?anime={anilistId}&ep={n}", "/me", "/report", "/legal"],
-  "ad_places": ["header", "player", "footer", "page", "episode_click", "video_click", "video_start"],
+  "needs": [
+    "anilist"
+  ],
+  "pages": [
+    "/",
+    "/search",
+    "/anime/{anilistId}",
+    "/anime/watch?anime={anilistId}&ep={n}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "player",
+    "footer",
+    "page",
+    "episode_click",
+    "video_click",
+    "video_start"
+  ],
   "removed": [
     "12 piracy scrapers and their extractors (src/lib/providers)",
     "HLS proxy, local Companion proxy",
     "Fallback player of megaplay.buzz (banned)",
     "PocketBase accounts, profiles and comments (the lists stay in the browser)",
     "Google Analytics of the original project"
+  ],
+  "compat": [
+    "cms",
+    "anify",
+    "kitsune"
   ]
 }
