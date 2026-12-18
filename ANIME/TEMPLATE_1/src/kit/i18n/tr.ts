@@ -67,4 +67,5 @@ export const tr: Words = {
   emptyFavorites: "Favorin yok. Bir yapım aç ve kalbe dokun.",
   reviews: "İncelemeler",
   readOnAniList: "AniList'te oku",
+  home: "Ana sayfa",
 };

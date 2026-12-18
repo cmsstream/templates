@@ -67,4 +67,5 @@ export const sv: Words = {
   emptyFavorites: "Du har inga favoriter. Öppna en titel och tryck på hjärtat.",
   reviews: "Recensioner",
   readOnAniList: "Läs på AniList",
+  home: "Hem",
 };

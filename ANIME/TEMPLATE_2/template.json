@@ -1,0 +1,50 @@
+{
+  "name": "Anime 2 (Anistream)",
+  "category": "anime",
+  "description": "Side menu and a split hero (text left, picture right). A card grid with tabs beside a ranking with large numbers. Works with the 20 styles.",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "upstream": "https://github.com/photonrays/Anistream",
+  "upstream_commit": "97c17f7",
+  "license": "MIT",
+  "needs": [
+    "anilist"
+  ],
+  "pages": [
+    "/",
+    "/search",
+    "/anime/{anilistId}",
+    "/anime/watch?anime={anilistId}&ep={n}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "player",
+    "footer",
+    "page",
+    "episode_click",
+    "video_click",
+    "video_start"
+  ],
+  "removed": [
+    "The aniwatch and consumet scrapers (services/aniwatch, services/consumet)",
+    "Prisma, next-auth and the accounts (the lists stay in the browser)",
+    "NextUI and react-slick: the look is rebuilt with Tailwind 4 and the kit",
+    "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
+  ],
+  "replicas": [
+    "anify",
+    "kitsune",
+    "consumet",
+    "aniwatch",
+    "miruro",
+    "anivexa",
+    "kuhi"
+  ],
+  "static": true,
+  "worker": "cms-tpl-anime-template-2"
+}

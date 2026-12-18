@@ -67,4 +67,5 @@ export const nl: Words = {
   emptyFavorites: "Je hebt geen favorieten. Open een titel en tik op het hartje.",
   reviews: "Recensies",
   readOnAniList: "Lezen op AniList",
+  home: "Home",
 };

@@ -68,6 +68,7 @@ const en = {
   emptyFavorites: "You have no favorites. Open a title and press the heart.",
   reviews: "Reviews",
   readOnAniList: "Read on AniList",
+  home: "Home",
 };
 export type Words = typeof en;
 const fr: Words = {
@@ -137,6 +138,7 @@ const fr: Words = {
   emptyFavorites: "Vous n'avez aucun favori. Ouvrez un titre et appuyez sur le cœur.",
   reviews: "Critiques",
   readOnAniList: "Lire sur AniList",
+  home: "Accueil",
 };
 const ar: Words = {
   search: "بحث", searchFor: "ابحث عن عنوان", find: "ابحث", popular: "الأكثر شعبية الآن", results: "نتائج البحث عن",
@@ -205,6 +207,7 @@ const ar: Words = {
   emptyFavorites: "لا توجد عناوين في المفضلة. افتح عنوانًا واضغط على القلب.",
   reviews: "المراجعات",
   readOnAniList: "اقرأ على AniList",
+  home: "الرئيسية",
 };
 import { de } from "./i18n/de";
 import { nl } from "./i18n/nl";

@@ -57,6 +57,16 @@ and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robo
       16:10, no style) and a short `description` in template.json.
 - [ ] Repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CMS_URL (the admin adds them).
 
+## Port method (TEMPLATE_2, 2026-12-18)
+
+The fast and safe way for TEMPLATE_3 to TEMPLATE_5: copy TEMPLATE_1 (data, CMS video sources, player, the two
+builds, the kit), then rebuild only the look of the upstream project with Tailwind 4 and the kit classes. Do not keep
+the upstream scrapers, accounts or UI library. Files that carry the look: `components/navbar.tsx`, `footer.tsx`,
+`hero-section.tsx`, `anime-card.tsx`, `app/page.tsx` (keep the `KIT_LAYOUTS` branch), `app/anime/watch/layout.tsx`
+(change only the JSX), `app/anime/[slug]/page.tsx`. Then template.json (name, description, upstream, `worker`),
+LICENSE (both copyrights), README, preview.webp. `.kit-button` is the brand button of the kit: neutral buttons use only
+`rounded-[var(--kit-radius)]`. In a carousel, give the slide a fixed height (the carousel gives it none).
+
 ## D. Home sections and layouts (not started)
 
 - The home page uses the section components of the kit: hero, row, grid, bento, masonry, ranking, schedule.

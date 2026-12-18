@@ -1,0 +1,221 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { AlertCircle, Captions, ExternalLink, Languages, Mic, Server } from "lucide-react";
+
+import { useAnimeStore } from "@/store/anime-store";
+import { useGetEpisodeData } from "@/query/get-episode-data";
+import { useGetAllEpisodes } from "@/query/get-all-episodes";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useSite } from "@/components/site-context";
+import { AdPlace, useVideoAd } from "@/kit/ads";
+import { VideoAd } from "@/kit/video-ad";
+
+const KitsunePlayer = dynamic(() => import("@/components/kitsune-player"), { ssr: false });
+
+const frame =
+  "relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border";
+
+/** The player of one episode. The videos come from the CMS (licensed sources only). */
+const VideoPlayerSection = () => {
+  const { ads, t } = useSite();
+  const searchParams = useSearchParams();
+  const animeIdParam = searchParams.get("anime") || "";
+  const epParam = searchParams.get("ep");
+  const episodeIdParam = searchParams.get("episode") || "";
+  const { selectedEpisode, setSelectedEpisode, anime } = useAnimeStore();
+
+  const { data: allEpisodesData, isLoading: isLoadingEpisodes } = useGetAllEpisodes(animeIdParam);
+  const targetEpByNumber =
+    epParam && allEpisodesData?.episodes ? allEpisodesData.episodes.find((e) => e.number === Number(epParam)) : null;
+  const activeEpisodeId =
+    selectedEpisode || targetEpByNumber?.episodeId || episodeIdParam || allEpisodesData?.episodes?.[0]?.episodeId || "";
+
+  useEffect(() => {
+    if (targetEpByNumber?.episodeId && selectedEpisode !== targetEpByNumber.episodeId) {
+      setSelectedEpisode(targetEpByNumber.episodeId);
+    }
+    // only when the address changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetEpByNumber?.episodeId]);
+
+  const [language, setLanguage] = useState("");
+  const [audio, setAudio] = useState<"sub" | "dub">("sub");
+  const [server, setServer] = useState(0);
+  const [autoSkip, setAutoSkip] = useState(true);
+  const [adDone, setAdDone] = useState(false);
+  const videoAd = useVideoAd(ads);
+
+  useEffect(() => {
+    setLanguage(localStorage.getItem("preferredLanguage") || "");
+    if (localStorage.getItem("preferredAudio") === "dub") setAudio("dub");
+    const storedSkip = localStorage.getItem("autoSkip");
+    if (storedSkip !== null) setAutoSkip(storedSkip === "true");
+  }, []);
+  useEffect(() => {
+    setServer(0);
+    setAdDone(false);
+  }, [activeEpisodeId, audio]);
+
+  // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
+  const watchId = activeEpisodeId.replace(/\/(sub|dub)\//, `/${audio}/`);
+  const { data: episodeData, isLoading: isLoadingData, isError } = useGetEpisodeData(watchId, language);
+  const currentEpNumber =
+    allEpisodesData?.episodes?.find((e) => e.episodeId === activeEpisodeId)?.number || Number(epParam) || 1;
+
+  // The servers: the videos first, then the official players.
+  const servers = useMemo(() => {
+    if (!episodeData) return [];
+    return [
+      ...episodeData.sources.map((s, i) => ({ kind: "video" as const, index: i, name: s.server || `${t.server} ${i + 1}` })),
+      ...episodeData.embeds.map((e, i) => ({ kind: "embed" as const, index: i, name: e.server })),
+    ];
+  }, [episodeData]);
+  const languages = useMemo(
+    () =>
+      [...new Set([...(episodeData?.sources ?? []), ...(episodeData?.embeds ?? [])].map((s) => s.language || ""))].filter(Boolean),
+    [episodeData],
+  );
+  const chosen = servers[server] ?? servers[0];
+  const serverList = servers.map((s, i) => ({ serverId: i + 1, serverName: s.name }));
+
+  function chooseAudio(value: "sub" | "dub") {
+    setAudio(value);
+    localStorage.setItem("preferredAudio", value);
+  }
+
+  function chooseLanguage(value: string) {
+    setLanguage(value);
+    localStorage.setItem("preferredLanguage", value);
+  }
+
+  if (!activeEpisodeId || isLoadingEpisodes || isLoadingData) {
+    return <div className={`${frame} animate-pulse bg-secondary`} />;
+  }
+
+  const nextAiring = allEpisodesData?.nextAiringEpisode;
+  const days = nextAiring ? Math.floor(nextAiring.timeUntilAiring / 86400) : 0;
+  const hours = nextAiring ? Math.floor((nextAiring.timeUntilAiring % 86400) / 3600) : 0;
+
+  let screen: React.ReactNode;
+  if (!episodeData || isError || !chosen) {
+    screen = (
+      <div className={`${frame} grid place-items-center p-6 text-center`}>
+        <div className="flex flex-col items-center gap-3 max-w-md">
+          <AlertCircle className="h-8 w-8 text-[var(--brand)]" aria-hidden />
+          <p className="font-semibold">{t.noVideo}</p>
+          {episodeData?.links.map((link) => (
+            <a key={link.url} href={link.url} target="_blank" rel="noopener" className="kit-button gap-2">
+              {t.openService} <ExternalLink className="h-4 w-4" aria-hidden />
+            </a>
+          ))}
+          <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-muted-foreground">{t.report}</Link>
+        </div>
+      </div>
+    );
+  } else if (videoAd && !adDone && chosen.kind === "video") {
+    screen = <div className={frame}><VideoAd t={t} ad={videoAd} onDone={() => setAdDone(true)} /></div>;
+  } else if (chosen.kind === "embed") {
+    const embed = episodeData.embeds[chosen.index];
+    screen = (
+      <div className={frame} data-ad-click="video">
+        <iframe key={embed.url} src={embed.url} title={anime?.anime?.info?.name || t.watch} allowFullScreen
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerPolicy="origin"
+          className="w-full h-full border-0" />
+      </div>
+    );
+  } else {
+    const first = episodeData.sources[chosen.index];
+    const info = { ...episodeData, sources: [first, ...episodeData.sources.filter((s) => s !== first)] };
+    screen = (
+      <div data-ad-click="video">
+        <KitsunePlayer
+          key={`${watchId}-${first.url}`}
+          episodeInfo={info}
+          serversData={{
+            episodeId: activeEpisodeId, episodeNo: String(currentEpNumber),
+            sub: audio === "sub" ? serverList : [], dub: audio === "dub" ? serverList : [], raw: [],
+          }}
+          animeInfo={{
+            id: String(animeIdParam || anime?.anime?.info?.id || "0"),
+            title: anime?.anime?.info?.name || "Anime",
+            image: anime?.anime?.info?.poster || "",
+          }}
+          subOrDub={audio}
+          autoSkip={autoSkip}
+          onError={() => server + 1 < servers.length && setServer(server + 1)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3 w-full">
+      {screen}
+      {episodeData?.test && <p className="text-xs text-muted-foreground">{t.testVideo}</p>}
+      <AdPlace label={t.ad} ads={ads} place="player" />
+
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full p-5 bg-card border border-border rounded-xl">
+        <div className="flex flex-col gap-3 w-full md:w-auto">
+          <div role="group" aria-label={`${t.langSub} / ${t.langDub}`} className="flex flex-wrap items-center gap-2.5">
+            {audio === "sub"
+              ? <Captions className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />
+              : <Mic className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />}
+            {(["sub", "dub"] as const).map((value) => (
+              <Button key={value} size="sm" aria-pressed={value === audio} onClick={() => chooseAudio(value)}
+                className={`font-bold text-xs px-3 ${value === audio ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                {value === "sub" ? t.langSub : t.langDub}
+              </Button>
+            ))}
+          </div>
+          {servers.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Server className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />
+              {servers.map((s, i) => (
+                <Button key={`${s.kind}-${s.index}`} size="sm" aria-pressed={i === server} onClick={() => setServer(i)}
+                  className={`font-bold text-xs px-3 ${i === server ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                  {s.name}
+                </Button>
+              ))}
+            </div>
+          )}
+          {languages.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Languages className="text-[var(--brand)] h-4 w-4 shrink-0" aria-label={t.language} />
+              {["", ...languages].map((code) => (
+                <Button key={code || "all"} size="sm" aria-pressed={code === language} onClick={() => chooseLanguage(code)}
+                  className={`uppercase font-bold text-xs px-3 ${code === language ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary"}`}>
+                  {code || t.auto}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+        {chosen?.kind === "video" && (
+          <label className="flex flex-row items-center gap-2 text-sm shrink-0">
+            <Switch checked={autoSkip} id="auto-skip"
+              onCheckedChange={(value) => { setAutoSkip(value); localStorage.setItem("autoSkip", JSON.stringify(value)); }} />
+            {t.autoSkip}
+          </label>
+        )}
+      </div>
+
+      {nextAiring && nextAiring.timeUntilAiring > 0 && (
+        <Alert className="border-border bg-card text-foreground rounded-xl">
+          <AlertCircle className="h-4 w-4 text-[var(--brand)]" />
+          <AlertTitle className="font-bold">{t.episodeAiring.replace("{n}", String(nextAiring.episode))}</AlertTitle>
+          <AlertDescription className="text-xs text-muted-foreground mt-1">
+            {t.airsIn.replace("{time}", `${days > 0 ? `${days}d ` : ""}${hours}h`)}
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
+  );
+};
+
+export default VideoPlayerSection;
