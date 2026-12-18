@@ -1,0 +1,48 @@
+{
+  "name": "Anime 5 (anirohi)",
+  "category": "anime",
+  "description": "Quiet and typographic: a thin bar with a command palette search, a hero made of large titles, dense poster grids, the poster on the right of the detail page. Works with the 20 styles.",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "upstream": "https://github.com/noelrohi/anirohi",
+  "upstream_commit": "5d4a74a",
+  "license": "MIT",
+  "needs": [
+    "anilist"
+  ],
+  "pages": [
+    "/",
+    "/search",
+    "/anime/{anilistId}",
+    "/anime/watch?anime={anilistId}&ep={n}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "player",
+    "footer",
+    "page",
+    "episode_click",
+    "video_click",
+    "video_start"
+  ],
+  "removed": [
+    "The aniwatch scraper and the video proxy of the original project",
+    "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
+  ],
+  "replicas": [
+    "anify",
+    "kitsune",
+    "consumet",
+    "aniwatch",
+    "miruro",
+    "anivexa",
+    "kuhi"
+  ],
+  "static": true,
+  "worker": "cms-tpl-anime-template-5"
+}
