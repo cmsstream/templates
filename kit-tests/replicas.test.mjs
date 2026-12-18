@@ -172,6 +172,33 @@ test("kitsune: HLS and subtitles play through /proxy of the replica with the Ref
   assert.deepEqual([hls.server, mp4.server], ["Reanime · HD-2", "Reanime"]); // no server name: the provider only
 });
 
+test("protected replica: the API calls send the key, the proxy links are signed and expire", async () => {
+  const { createHmac } = await import("node:crypto");
+  const base = "https://gate.example/api";
+  const key = "test-key";
+  routes[`${base}/episodes/22`] = {
+    providers: { reanime: { episodes: { sub: [{ id: "watch/reanime/22/sub/reanime-1", number: 1 }] } } },
+  };
+  routes[`${base}/watch/reanime/22/sub/reanime-1`] = {
+    streams: [{ url: "https://v.example/m.m3u8", type: "hls", referer: "https://r.example/",
+      subtitles: [{ url: "https://s.example/en.vtt", label: "English" }] }],
+  };
+  const sent = [];
+  const plain = globalThis.fetch;
+  globalThis.fetch = async (address, init) => { sent.push(init?.headers?.Authorization); return plain(address, init); };
+  const answer = await replicaEpisode({ anilistId: 22, episode: 1 }, [{ name: "G", format: "kitsune", url: base, key }]);
+  globalThis.fetch = plain;
+  assert.deepEqual([...new Set(sent)], [`Bearer ${key}`]);
+  const [hls] = cleanStreams(answer.streams);
+  for (const link of [hls.url, hls.subtitles[0].url]) {
+    const address = new URL(link);
+    const [signed, sig] = (address.pathname + address.search).split("&sig=");
+    assert.equal(sig, createHmac("sha256", key).update(signed).digest("base64url"));
+    const exp = Number(address.searchParams.get("exp"));
+    assert.ok(exp > Date.now() / 1000 + 5 * 3600 && exp < Date.now() / 1000 + 7 * 3600); // about 6 hours
+  }
+});
+
 test("watch formats: when the first providers give no stream, the next providers are asked", async () => {
   const base = "https://fallback.example";
   const names = ["a", "b", "c", "d"];
