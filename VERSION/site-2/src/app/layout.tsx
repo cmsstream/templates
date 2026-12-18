@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
+import { WebAnalytics } from "@/kit/analytics";
 import { getSite } from "@/kit/cms";
 import { mainIsDark, siteMetadata, themeStyle } from "@/kit/seo";
 import { MODE_SCRIPT } from "@/kit/mode";
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </ThemeProvider>
         <ClickAds ads={site.ads} />
         <PageScripts ads={site.ads} />
+        <WebAnalytics site={site} />
         <Toaster />
       </body>
     </html>
