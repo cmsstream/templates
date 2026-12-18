@@ -85,7 +85,7 @@ A template written for an aggregator or catalog API needs **no code change**. On
 | kitsune, miruro, anivexa | `/episodes/{anilistId}` (providers under `providers`, or at the top level) → `GET /{episode id}` (`watch/{p}/{id}/{sub\|dub}/{p}-{n}`) |
 | kuhi | `/anime/extract/{anilistId}?e={n}&type={sub\|dub}` |
 
-- A maximum of 3 providers (or servers) for each replica. Episode lists and ID mappings stay 10 minutes in memory.
+- A maximum of 3 providers (or servers) for each replica. Each call waits 30 seconds maximum. Episode lists and ID mappings stay 10 minutes in memory.
 - A replica that fails gives nothing; the others still answer. `cleanStreams` keeps https videos only.
 - The player plays each address directly (no proxy). Our servers must give addresses that play without special headers.
 - Tests: `node --test kit-tests/` (uses the TypeScript package of `ANIME/TEMPLATE_1`; run `npm install` there first).

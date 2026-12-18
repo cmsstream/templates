@@ -33,7 +33,7 @@ type Raw = Record<string, unknown>;
 type Ask = ((path: string, seconds?: number) => Promise<unknown>) & { note: (text: string) => void };
 type Format = (ask: Ask, q: Required<Omit<EpisodeQuestion, "titles">> & Pick<EpisodeQuestion, "titles">, origin: string) => Promise<EpisodeAnswer>;
 
-const TIMEOUT = 8_000;
+const TIMEOUT = 30_000; // each call to a replica: after 30 seconds the template stops waiting
 const MAX_PROVIDERS = 3; // for each replica: the first providers that have the episode
 const LIST_SECONDS = 600; // episode lists and ID mappings stay 10 minutes in memory
 const EMPTY: EpisodeAnswer = { streams: [], intro: null, outro: null };
