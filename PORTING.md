@@ -55,7 +55,8 @@ and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robo
       Layout "standard" keeps the home page of the template.
 - [x] Template picker of the CMS: `preview.webp` in the template folder (a screenshot of the home page, 800x500,
       16:10, no style) and a short `description` in template.json.
-- [ ] Repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CMS_URL (the admin adds them).
+- [x] Deploy: the Action puts a package of each template on a GitHub release (no secret). The CMS deploys it to the
+      Cloudflare account that the admin selects on the website (Resources → Cloudflare: API token + account ID).
 
 ## Port method (TEMPLATE_2, 2026-12-18)
 

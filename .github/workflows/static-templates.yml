@@ -1,9 +1,7 @@
-# ADR-002: build each static template and deploy its Cloudflare Worker when a template, the kit or the Worker changes.
-# A template is static when its template.json has "static": true.
-# Secrets of this repository (Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN   a token with "Workers Scripts: Edit" (account)
-#   CLOUDFLARE_ACCOUNT_ID  the account of the domains of the websites
-# Variable: CMS_URL (https://…, the CMS). Without the secrets the build runs (a test) and the deploy is skipped.
+# ADR-002: build each static template when a template, the kit or the Worker changes, and put its package on a GitHub
+# release named after its Worker (for example cms-tpl-anime-template-1). A template is static when its template.json has
+# "static": true. The CMS deploys the package to the Cloudflare account that the admin selects for each website
+# (Resources → Cloudflare). This Action needs no Cloudflare secret.
 name: static templates
 
 on:
@@ -12,6 +10,9 @@ on:
     paths: ["ANIME/**", "MANGA-MANHWA-WEBSTOON/**", "COMICS/**", "MOVIES-TV/**", "ADULT/**", "ANIME-ADULT/**",
             "MANGA-MANHWA-WEBSTOON-ADULT/**", "COMICS-ADULT/**", "kit/**", "worker/**", ".github/workflows/static-templates.yml"]
   workflow_dispatch:
+
+permissions:
+  contents: write  # the release with the package of each template
 
 jobs:
   find:
@@ -45,18 +46,25 @@ jobs:
           node --test kit-tests/*.test.mjs worker-tests/*.test.mjs
       - name: Build
         working-directory: ${{ matrix.template }}
-        env: { CMS_URL: "${{ vars.CMS_URL }}", NEXT_TELEMETRY_DISABLED: "1" }
+        env: { CMS_URL: "${{ vars.CMS_URL || 'https://cms-production-40f6a924.up.railway.app' }}", NEXT_TELEMETRY_DISABLED: "1" }
         run: |
           npm ci
           npm run build:static
-      - name: Deploy the Worker
+      - name: Package for the CMS
         env:
-          CMS_URL: ${{ vars.CMS_URL }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::No Cloudflare secrets: the Worker is not deployed (the build passed)."
-            exit 0
-          fi
-          node worker/deploy.mjs "${{ matrix.template }}"
+          set -e
+          name=$(node -e "console.log(require('./'+process.argv[1]+'/template.json').worker)" "${{ matrix.template }}")
+          rm -rf pkg && mkdir -p pkg/assets
+          cp -r "${{ matrix.template }}/out/." pkg/assets/
+          npx --yes esbuild@0.25.0 worker/src/index.ts --bundle --format=esm --platform=neutral --outfile=pkg/worker.js
+          cat > pkg/config.json <<'JSON'
+          {"compatibility_date": "2026-12-01",
+           "assets": {"html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": ["/*", "!/_next/*"]}}
+          JSON
+          (cd pkg && zip -qr "../$name.zip" .)
+          gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --title "$name" \
+            --notes "Build of ${{ matrix.template }} for the CMS (Save and publish deploys it to Cloudflare)."
+          gh release upload "$name" "$name.zip" --clobber
+          echo "::notice::Package $name.zip ($(du -h "$name.zip" | cut -f1)) is on the release $name."

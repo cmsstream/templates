@@ -14,7 +14,9 @@ The CMS sends the domain of each website of the template to this Worker (Cloudfl
 | `/_anilist` | AniList through one cache for all visitors (only for the pages of the same domain). |
 
 Tests: `node --test worker-tests/` (fake Cloudflare, CMS and AniList; no network).
-Deploy: GitHub Action `.github/workflows/static-templates.yml`, or by hand: see `deploy.mjs`.
+Deploy: the GitHub Action `.github/workflows/static-templates.yml` makes a package of each template (a GitHub release
+named after the Worker). "Save and publish" in the CMS deploys it to the Cloudflare account of the website
+(Resources → Cloudflare). By hand, with Wrangler: see `deploy.mjs`.
 
 Known limit: a link to a title page makes a full page load (the data of `/anime/_` is for another ID); the page is fast
 from the Worker cache.
