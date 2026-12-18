@@ -5,7 +5,8 @@
 //   2. replicaEpisode() asks each replica like the real client of its format: first the episode list, to find the
 //      real provider and episode ID, then the sources of that episode (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
 //   3. cleanStreams() keeps https videos only, removes duplicate addresses, merges subtitles, names each server once.
-// Server code only: the browser never sees the addresses of our servers.
+// Server code only: the browser never sees the addresses of our servers, except the /proxy of a Kitsune replica
+// (the video hosts ask for their Referer, so the browser plays HLS and subtitles through it).
 // Logs: each call goes to the server log (Railway → Logs) with its full address, status and time, and into
 // EpisodeAnswer.trace without the address (the page can show it in the browser console). REPLICA_LOG=off stops
 // the server log.
@@ -30,7 +31,7 @@ export type TraceEntry = { replica: string; format: string; path?: string; statu
 export type EpisodeAnswer = { streams: (CleanStream | null)[]; intro: Skip | null; outro: Skip | null; trace?: TraceEntry[] };
 
 type Raw = Record<string, unknown>;
-type Ask = ((path: string, seconds?: number) => Promise<unknown>) & { note: (text: string) => void };
+type Ask = ((path: string, seconds?: number) => Promise<unknown>) & { note: (text: string) => void; root: string };
 type Format = (ask: Ask, q: Required<Omit<EpisodeQuestion, "titles">> & Pick<EpisodeQuestion, "titles">, origin: string) => Promise<EpisodeAnswer>;
 
 const TIMEOUT = 30_000; // each call to a replica: after 30 seconds the template stops waiting
@@ -216,26 +217,52 @@ function providerEpisodes(body: Raw, audio: Audio, n: number) {
     .filter((p) => p.episode && text(p.episode.id).includes("watch/"));
 }
 
-/** Kitsune, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}. */
-const watchPath: Format = async (ask, q, origin) => {
-  const providers = providerEpisodes(object(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS)), q.audio, q.episode)
-    .slice(0, MAX_PROVIDERS);
-  ask.note(providers.length ? `providers with ${q.audio} episode ${q.episode}: ${providers.map((p) => p.provider).join(", ")}`
+/** Kitsune, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}.
+ * MAX_PROVIDERS at the same time; when none of them gives a stream, the next ones. `proxy`: see proxied(). */
+const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
+  const all = providerEpisodes(object(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS)), q.audio, q.episode);
+  ask.note(all.length ? `providers with ${q.audio} episode ${q.episode}: ${all.map((p) => p.provider).join(", ")}`
     : `no provider has ${q.audio} episode ${q.episode} in /episodes/${q.anilistId}`);
-  const answers = await Promise.allSettled(providers.map(async ({ provider, episode }) => {
-    const path = text(episode!.id).replace(/^\/+/, "");
-    const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
-    return watchAnswer(body, `${origin} ${provider}`, q.audio);
-  }));
-  return merge(answers);
+  let answer: EpisodeAnswer = EMPTY;
+  for (let i = 0; i < all.length && !answer.streams.some(Boolean); i += MAX_PROVIDERS) {
+    answer = merge(await Promise.allSettled(all.slice(i, i + MAX_PROVIDERS).map(async ({ provider, episode }) => {
+      const path = text(episode!.id).replace(/^\/+/, "");
+      const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
+      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? `${ask.root}/proxy` : "");
+    })));
+  }
+  return answer;
 };
+const watchPath = watchPathVia(false);
 
-function watchAnswer(body: Raw, origin: string, audio: Audio): EpisodeAnswer {
+/** Kitsune /proxy?url=&referer=&headers=&playlist_key=: it sends the Referer, decrypts the Flix manifests (playlist_key)
+ * and rewrites each line of the m3u8 to itself. It reads the whole answer in memory and has no Range: not for MP4. */
+function proxied(proxy: string, url: string, headers: Record<string, string>, playlistKey = "") {
+  const params = new URLSearchParams({ url });
+  const rest = { ...headers };
+  const referer = rest.Referer || rest.referer;
+  delete rest.Referer;
+  delete rest.referer;
+  if (referer) params.set("referer", referer);
+  if (Object.keys(rest).length) params.set("headers", JSON.stringify(rest));
+  if (playlistKey) params.set("playlist_key", playlistKey);
+  return `${proxy}?${params}`;
+}
+
+function watchAnswer(body: Raw, origin: string, audio: Audio, proxy = ""): EpisodeAnswer {
   const headers = headersOf(body.headers);
   const top = tracks(body.subtitles);
   const streams = [...list(body.streams)]
     .sort((a, b) => Number(a.priority ?? 0) - Number(b.priority ?? 0))
-    .map((s) => stream(origin, audio, s.url, kind(text(s.url), s.type), s, [...tracks(s.subtitles), ...top], headers));
+    .map((s) => {
+      const found = stream(origin, audio, s.url, kind(text(s.url), s.type), s, [...tracks(s.subtitles), ...top], headers);
+      if (!proxy || !found || found.type !== "hls") return found;
+      return {
+        ...found, headers: {},
+        url: proxied(proxy, found.url, found.headers, text(s.playlist_key)),
+        subtitles: found.subtitles.map((t) => ({ ...t, url: proxied(proxy, t.url, found.headers) })),
+      };
+    });
   const first = list(body.streams)[0] ?? {};
   return { streams, intro: skip(body.intro) ?? skip(first.intro), outro: skip(body.outro) ?? skip(first.outro) };
 }
@@ -247,7 +274,7 @@ const kuhi: Format = async (ask, q, origin) => {
 };
 
 const FORMATS: Record<string, Format> = {
-  anify, consumet, aniwatch, kuhi, kitsune: watchPath, miruro: watchPath, anivexa: watchPath,
+  anify, consumet, aniwatch, kuhi, kitsune: watchPathVia(true), miruro: watchPath, anivexa: watchPath,
 };
 
 /** The video formats that this kit can read. */
@@ -305,6 +332,7 @@ function asker(replica: Replica, trace: TraceEntry[]): Ask {
     return value;
   };
   return Object.assign(ask, {
+    root,
     note: (text: string) => say({ ...who, note: text }, text),
   });
 }
