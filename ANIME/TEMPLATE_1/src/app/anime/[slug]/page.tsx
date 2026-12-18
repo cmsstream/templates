@@ -174,7 +174,7 @@ const Page = () => {
           </div>
         </div>
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="flex items-center justify-start w-fit text-2xl h-fit">
+          <TabsList className="flex h-fit w-fit max-w-full items-center justify-start overflow-x-auto text-2xl">
             <TabsTrigger
               value="overview"
               className="md:text-2xl text-lg font-semibold"

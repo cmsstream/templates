@@ -66,6 +66,9 @@ the upstream scrapers, accounts or UI library. Files that carry the look: `compo
 (change only the JSX), `app/anime/[slug]/page.tsx`. Then template.json (name, description, upstream, `worker`),
 LICENSE (both copyrights), README, preview.webp. `.kit-button` is the brand button of the kit: neutral buttons use only
 `rounded-[var(--kit-radius)]`. In a carousel, give the slide a fixed height (the carousel gives it none).
+Each template must look very different (navigation, hero, card, home arrangement, detail and watch layout), not only
+in colors. Layout traps found: `mx-auto` on a flex column item shrinks it to its content (add `w-full`); a sideways
+scrolling row needs `[contain:paint]`, or Chrome adds its hidden cards to the page width.
 
 ## D. Home sections and layouts (not started)
 

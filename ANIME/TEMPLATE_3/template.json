@@ -1,0 +1,49 @@
+{
+  "name": "Anime 3 (AniMovie)",
+  "category": "anime",
+  "description": "Floating pill menu with a bottom tab bar on phones. A poster stage hero, ticket cards with a watch button, sideways rows and a genre shelf. Works with the 20 styles.",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "upstream": "https://github.com/Parthakashyap/AniMovie",
+  "upstream_commit": "fe920b4",
+  "license": "MIT",
+  "needs": [
+    "anilist"
+  ],
+  "pages": [
+    "/",
+    "/search",
+    "/anime/{anilistId}",
+    "/anime/watch?anime={anilistId}&ep={n}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "player",
+    "footer",
+    "page",
+    "episode_click",
+    "video_click",
+    "video_start"
+  ],
+  "removed": [
+    "TMDB movies and TV, manga pages (our websites are anime only)",
+    "Genkit AI and Vercel Analytics of the original project",
+    "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
+  ],
+  "replicas": [
+    "anify",
+    "kitsune",
+    "consumet",
+    "aniwatch",
+    "miruro",
+    "anivexa",
+    "kuhi"
+  ],
+  "static": true,
+  "worker": "cms-tpl-anime-template-3"
+}
