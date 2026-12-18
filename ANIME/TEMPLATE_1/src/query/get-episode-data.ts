@@ -5,7 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 
 type WatchAnswer = {
   cmsId?: number;
-  streams: { url: string; type: string; server: string; language: string; test: boolean; subtitles: { language: string; url: string }[] }[];
+  streams: {
+    url: string; type: string; server: string; language: string; test: boolean; referer?: string;
+    subtitles: { language: string; url: string }[];
+  }[];
   embeds: { url: string; server: string; language: string }[];
   links: { url: string; server: string; language: string }[];
   intro: { start: number; end: number };
@@ -19,15 +22,17 @@ export type EpisodeData = IEpisodeSource & {
   test: boolean;
 };
 
-/** episodeId: "watch/cms/{anilistId}/sub/{number}". */
+/** episodeId: "watch/cms/{anilistId}/{sub|dub}/{number}". */
 export const parseEpisodeId = (episodeId: string) => {
   const parts = episodeId.replace(/^\//, "").split("/");
-  return { anilistId: Number(parts[2]) || 0, number: Number(parts[4]) || 0 };
+  return { anilistId: Number(parts[2]) || 0, audio: parts[3] === "dub" ? "dub" : "sub", number: Number(parts[4]) || 0 };
 };
 
 const getEpisodeData = async (episodeId: string, language: string): Promise<EpisodeData> => {
-  const { anilistId, number } = parseEpisodeId(episodeId);
-  const { data } = await api.get<WatchAnswer>(`/watch/${anilistId}/${number}`, { params: language ? { language } : {} });
+  const { anilistId, audio, number } = parseEpisodeId(episodeId);
+  const { data } = await api.get<WatchAnswer>(`/watch/${anilistId}/${number}`, {
+    params: { audio, ...(language ? { language } : {}) },
+  });
   const seen = new Set<string>();
   const subtitles = data.streams
     .flatMap((s) => s.subtitles)
@@ -38,7 +43,7 @@ const getEpisodeData = async (episodeId: string, language: string): Promise<Epis
     subtitles,
     intro: data.intro,
     outro: data.outro,
-    sources: data.streams.map((s) => ({ url: s.url, type: s.type, server: s.server, language: s.language })),
+    sources: data.streams.map((s) => ({ url: s.url, type: s.type, server: s.server, language: s.language, referer: s.referer })),
     anilistID: anilistId,
     malID: 0,
     cmsId: data.cmsId ?? 0,

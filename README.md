@@ -73,8 +73,22 @@ A template written for an aggregator or catalog API needs **no code change**. On
    in the variable of step 1, in `CMS_API_<FORMAT>`, and in `CMS_REPLICAS` (JSON: name, format, url).
 4. A call that must not show our address in the browser goes through `/api/aggregator/<format>/...` (`kit/aggregator.ts`).
 5. A new format (manga, comics, movies, adult): add it in CMS → API formats, then add its API links. No CMS code change.
-   `kit/replicas.ts` reads the video answers of: `anify`, `kitsune`, `consumet`, `aniwatch`, `miruro`, `anivexa`, `kuhi`.
+   `kit/replicas.ts` reads the videos of: `anify`, `kitsune`, `consumet`, `aniwatch`, `miruro`, `anivexa`, `kuhi`.
    A new video format needs one reader there.
+
+### How kit/replicas.ts asks each format (like its real client)
+| Format | Calls |
+|---|---|
+| anify | `/episodes/{anilistId}` → for each provider with the episode: `/sources?id&episodeNumber&providerId&watchId&subType` |
+| consumet | `/meta/anilist/episodes/{anilistId}` (`?dub=true` for dub) → `/meta/anilist/watch/{episodeId}` |
+| aniwatch | `/api/v2/hianime/search?q={title}` → `/anime/{id}` (same `anilistId`) → `/anime/{id}/episodes` → `/episode/servers` → `/episode/sources` |
+| kitsune, miruro, anivexa | `/episodes/{anilistId}` (providers under `providers`, or at the top level) → `GET /{episode id}` (`watch/{p}/{id}/{sub\|dub}/{p}-{n}`) |
+| kuhi | `/anime/extract/{anilistId}?e={n}&type={sub\|dub}` |
+
+- A maximum of 3 providers (or servers) for each replica. Episode lists and ID mappings stay 10 minutes in memory.
+- A replica that fails gives nothing; the others still answer. `cleanStreams` keeps https videos only.
+- The player plays each address directly (no proxy). Our servers must give addresses that play without special headers.
+- Tests: `node --test kit-tests/` (uses the TypeScript package of `ANIME/TEMPLATE_1`; run `npm install` there first).
 
 Contracts of the formats: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
 

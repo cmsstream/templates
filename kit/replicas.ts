@@ -2,19 +2,36 @@
 // Template adapter: the replicas (our servers) of this website → one clean list of video options.
 //   1. The CMS writes the API links of this website in CMS_REPLICAS (name, format, url). template.json "replicas"
 //      lists the formats that this template can read.
-//   2. replicaStreams() asks each replica in its own format (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
+//   2. replicaEpisode() asks each replica like the real client of its format: first the episode list, to find the
+//      real provider and episode ID, then the sources of that episode (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
 //   3. cleanStreams() keeps https videos only, removes duplicate addresses, merges subtitles, names each server once.
 // Server code only: the browser never sees the addresses of our servers.
 
+export type Audio = "sub" | "dub";
 export type CleanTrack = { url: string; language: string; label: string };
 export type CleanStream = {
-  url: string; type: "hls" | "mp4" | "embed"; quality: string; server: string; language: string;
-  subtitles: CleanTrack[]; origin: string;
+  url: string; type: "hls" | "mp4" | "embed"; quality: string; server: string; language: string; audio: Audio;
+  subtitles: CleanTrack[]; origin: string; headers: Record<string, string>;
 };
+export type Skip = { start: number; end: number };
 export type Replica = { name: string; format: string; url: string };
+export type EpisodeQuestion = {
+  anilistId: number;
+  episode: number;
+  audio?: Audio;
+  /** The names of the title. Only the formats with their own IDs (aniwatch) need them. */
+  titles?: () => Promise<string[]>;
+};
+export type EpisodeAnswer = { streams: (CleanStream | null)[]; intro: Skip | null; outro: Skip | null };
 
 type Raw = Record<string, unknown>;
+type Ask = (path: string, seconds?: number) => Promise<unknown>;
+type Format = (ask: Ask, q: Required<Omit<EpisodeQuestion, "titles">> & Pick<EpisodeQuestion, "titles">, origin: string) => Promise<EpisodeAnswer>;
+
 const TIMEOUT = 8_000;
+const MAX_PROVIDERS = 3; // for each replica: the first providers that have the episode
+const LIST_SECONDS = 600; // episode lists and ID mappings stay 10 minutes in memory
+const EMPTY: EpisodeAnswer = { streams: [], intro: null, outro: null };
 
 export function replicasFromEnv(): Replica[] {
   try {
@@ -25,16 +42,21 @@ export function replicasFromEnv(): Replica[] {
   }
 }
 
+// --- Small readers -------------------------------------------------------------------------------------------------
+
 const text = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value));
 const list = (value: unknown): Raw[] => (Array.isArray(value) ? value.filter((v) => v && typeof v === "object") : []);
+const object = (value: unknown): Raw => (value && typeof value === "object" && !Array.isArray(value) ? (value as Raw) : {});
+const sameNumber = (value: unknown, n: number) => Number(value) === n;
 
 function kind(url: string, type?: unknown, isM3U8?: unknown): CleanStream["type"] | null {
   const t = text(type).toLowerCase();
   if (t === "embed") return "embed";
   if (t === "mp4") return "mp4";
+  if (t === "dash" || /\.mpd(\?|$)/i.test(url)) return null; // not playable here
   if (t === "hls" || t === "m3u8" || isM3U8 === true || /\.m3u8(\?|$)/i.test(url)) return "hls";
   if (/\.mp4(\?|$)/i.test(url)) return "mp4";
-  return null; // dash and unknown types are not playable here
+  return null;
 }
 
 function tracks(items: unknown): CleanTrack[] {
@@ -47,54 +69,217 @@ function tracks(items: unknown): CleanTrack[] {
     .filter((t) => t.url);
 }
 
-function stream(origin: string, url: unknown, type: CleanStream["type"] | null, extra: Raw, subtitles: CleanTrack[]): CleanStream | null {
+function headersOf(...values: unknown[]): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const value of values) {
+    for (const [key, item] of Object.entries(object(value))) if (typeof item === "string" && item) found[key] = item;
+  }
+  return found;
+}
+
+function skip(value: unknown): Skip | null {
+  const s = object(value);
+  const start = Number(s.start), end = Number(s.end);
+  return Number.isFinite(start) && Number.isFinite(end) && end > start ? { start, end } : null;
+}
+
+function stream(origin: string, audio: Audio, url: unknown, type: CleanStream["type"] | null, extra: Raw,
+                subtitles: CleanTrack[], headers: Record<string, string>): CleanStream | null {
   const address = text(url);
-  if (!address || !type) return null;
+  if (!address || !type || extra.isActive === false) return null;
+  const referer = text(extra.referer);
   return {
     url: address, type, quality: text(extra.quality), server: text(extra.server) || origin,
-    language: text(extra.language), subtitles, origin,
+    language: text(extra.language), audio, subtitles, origin,
+    headers: { ...headers, ...headersOf(extra.headers), ...(referer ? { Referer: referer } : {}) },
   };
 }
 
-/** The request path and the reader of each format. */
-const FORMATS: Record<string, { path: (a: number, n: number) => string; read: (body: Raw, origin: string) => (CleanStream | null)[] }> = {
-  anify: {
-    path: (a, n) => `/sources?id=${a}&episodeNumber=${n}&providerId=cms&watchId=${a}-${n}&subType=sub`,
-    read: (b, o) => list(b.sources).map((s) => stream(o, s.url, kind(text(s.url)), s, tracks(b.subtitles))),
-  },
-  kitsune: {
-    path: (a, n) => `/watch/cms/${a}/sub/cms-${n}`,
-    read: (b, o) => list(b.streams).map((s) => stream(o, s.url, kind(text(s.url), s.type), s, tracks(b.subtitles))),
-  },
-  consumet: {
-    path: (a, n) => `/meta/anilist/watch/${a}-episode-${n}`,
-    read: (b, o) => [
-      ...list(b.sources).map((s) => stream(o, s.url, kind(text(s.url), undefined, s.isM3U8), s, tracks(b.subtitles))),
-      b.embedURL ? stream(o, b.embedURL, "embed", {}, []) : null,
-    ],
-  },
-  aniwatch: {
-    path: (a, n) => `/api/v2/hianime/episode/sources?animeEpisodeId=anilist-${a}?ep=${n}&server=hd-1&category=sub`,
-    read: (b, o) => {
-      const data = (b.data ?? {}) as Raw;
-      return list(data.sources).map((s) => stream(o, s.url, kind(text(s.url), s.type), s, tracks(data.tracks)));
-    },
-  },
-  miruro: {
-    path: (a, n) => `/watch/cms/${a}/sub/cms-${n}`,
-    read: (b, o) => list(b.streams).map((s) => stream(o, s.url, kind(text(s.url), s.type), s, tracks(b.subtitles))),
-  },
-  anivexa: {
-    path: (a, n) => `/watch/cms/${a}/sub/cms-${n}`,
-    read: (b, o) => list(b.streams).map((s) =>
-      stream(o, s.url, kind(text(s.url), s.type), s, [...tracks(s.subtitles), ...tracks(b.subtitles)])),
-  },
-  kuhi: {
-    path: (a, n) => `/anime/extract/${a}?e=${n}&type=sub`,
-    read: (b, o) => list(b.streams).map((s) =>
-      stream(o, s.url, kind(text(s.url), s.type), s, [...tracks(s.subtitles), ...tracks(b.subtitles)])),
-  },
+// --- The formats ---------------------------------------------------------------------------------------------------
+
+/** Anify: /episodes/{id} → [{providerId, episodes[{id, number}]}] → /sources with the real providerId and watchId. */
+const anify: Format = async (ask, q, origin) => {
+  const providers = list(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS))
+    .map((p) => ({ provider: text(p.providerId), episode: list(p.episodes).find((e) => sameNumber(e.number, q.episode)) }))
+    .filter((p) => p.provider && p.episode && text(p.episode.id))
+    .slice(0, MAX_PROVIDERS);
+  const answers = await Promise.allSettled(providers.map(async ({ provider, episode }) => {
+    const query = new URLSearchParams({
+      id: String(q.anilistId), episodeNumber: String(q.episode), providerId: provider,
+      watchId: text(episode!.id), subType: q.audio,
+    });
+    const body = object(await ask(`/sources?${query}`));
+    const headers = headersOf(body.headers);
+    // Anify gives no type: an address without .mp4 is HLS.
+    const streams = list(body.sources).map((s) =>
+      stream(`${origin} ${provider}`, q.audio, s.url, kind(text(s.url)) ?? "hls", s, tracks(body.subtitles), headers));
+    return { streams, intro: skip(body.intro), outro: skip(body.outro) };
+  }));
+  return merge(answers);
 };
+
+/** Consumet /meta/anilist: /episodes/{id} → [{id, number}] → /watch/{episodeId}. */
+const consumet: Format = async (ask, q, origin) => {
+  const dub = q.audio === "dub" ? "?dub=true" : "";
+  const episode = list(await ask(`/meta/anilist/episodes/${q.anilistId}${dub}`, LIST_SECONDS))
+    .find((e) => sameNumber(e.number, q.episode));
+  if (!episode || !text(episode.id)) return EMPTY;
+  const body = object(await ask(`/meta/anilist/watch/${encodeURIComponent(text(episode.id))}`));
+  const headers = headersOf(body.headers);
+  return {
+    streams: [
+      ...list(body.sources).map((s) =>
+        stream(origin, q.audio, s.url, kind(text(s.url), undefined, s.isM3U8), s, tracks(body.subtitles), headers)),
+      body.embedURL ? stream(origin, q.audio, body.embedURL, "embed", {}, [], {}) : null,
+    ],
+    intro: skip(body.intro),
+    outro: skip(body.outro),
+  };
+};
+
+/** aniwatch-api v2 (HiAnime): its own anime IDs. Search the title, confirm the AniList ID, then
+ * /anime/{id}/episodes → /episode/servers → /episode/sources for each server of the audio. */
+const aniwatch: Format = async (ask, q, origin) => {
+  const animeId = await aniwatchId(ask, q.anilistId, q.titles);
+  if (!animeId) return EMPTY;
+  const data = object(object(await ask(`/api/v2/hianime/anime/${encodeURIComponent(animeId)}/episodes`, LIST_SECONDS)).data);
+  const episode = list(data.episodes).find((e) => sameNumber(e.number, q.episode));
+  const episodeId = text(episode?.episodeId);
+  if (!episodeId) return EMPTY;
+  const id = encodeURIComponent(episodeId); // "{animeId}?ep={n}": the "?" is part of the value
+  const servers = list(object(object(await ask(`/api/v2/hianime/episode/servers?animeEpisodeId=${id}`)).data)[q.audio])
+    .map((s) => text(s.serverName))
+    .filter(Boolean)
+    .slice(0, MAX_PROVIDERS);
+  const answers = await Promise.allSettled(servers.map(async (server) => {
+    const body = object(object(await ask(
+      `/api/v2/hianime/episode/sources?animeEpisodeId=${id}&server=${encodeURIComponent(server)}&category=${q.audio}`,
+    )).data);
+    const headers = headersOf(body.headers);
+    const streams = list(body.sources).map((s) =>
+      stream(`${origin} ${server}`, q.audio, s.url, kind(text(s.url), s.type), s, tracks(body.tracks), headers));
+    return { streams, intro: skip(body.intro), outro: skip(body.outro) };
+  }));
+  return merge(answers);
+};
+
+async function aniwatchId(ask: Ask, anilistId: number, titles?: () => Promise<string[]>) {
+  const key = `aniwatch-id:${anilistId}`;
+  const saved = memory.get(key);
+  if (saved && saved.until > Date.now()) return saved.value as string;
+  for (const title of (await titles?.().catch(() => [])) ?? []) {
+    if (!title) continue;
+    const found = list(object(object(await ask(`/api/v2/hianime/search?q=${encodeURIComponent(title)}`)).data).animes)
+      .slice(0, 5);
+    for (const anime of found) {
+      const info = object(object(object(object(await ask(
+        `/api/v2/hianime/anime/${encodeURIComponent(text(anime.id))}`, LIST_SECONDS,
+      )).data).anime).info);
+      if (sameNumber(info.anilistId, anilistId)) {
+        memory.set(key, { value: text(anime.id), until: Date.now() + LIST_SECONDS * 1000 });
+        return text(anime.id);
+      }
+    }
+  }
+  return "";
+}
+
+/** The provider entries of an episodes answer: under "providers" (Kitsune, Miruro, Kuhi) or at the top level (Anivexa). */
+function providerEpisodes(body: Raw, audio: Audio, n: number) {
+  const wrapped = object(body.providers);
+  const entries = Object.keys(wrapped).length
+    ? Object.entries(wrapped)
+    : Object.entries(body).filter(([key]) => !["page", "type", "mappings", "_unknownProviders"].includes(key));
+  return entries
+    .map(([provider, value]) => ({
+      provider,
+      episode: list(object(object(value).episodes)[audio]).find((e) => sameNumber(e.number, n)),
+    }))
+    .filter((p) => p.episode && text(p.episode.id).includes("watch/"));
+}
+
+/** Kitsune, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}. */
+const watchPath: Format = async (ask, q, origin) => {
+  const providers = providerEpisodes(object(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS)), q.audio, q.episode)
+    .slice(0, MAX_PROVIDERS);
+  const answers = await Promise.allSettled(providers.map(async ({ provider, episode }) => {
+    const path = text(episode!.id).replace(/^\/+/, "");
+    const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
+    return watchAnswer(body, `${origin} ${provider}`, q.audio);
+  }));
+  return merge(answers);
+};
+
+function watchAnswer(body: Raw, origin: string, audio: Audio): EpisodeAnswer {
+  const headers = headersOf(body.headers);
+  const top = tracks(body.subtitles);
+  const streams = [...list(body.streams)]
+    .sort((a, b) => Number(a.priority ?? 0) - Number(b.priority ?? 0))
+    .map((s) => stream(origin, audio, s.url, kind(text(s.url), s.type), s, [...tracks(s.subtitles), ...top], headers));
+  const first = list(body.streams)[0] ?? {};
+  return { streams, intro: skip(body.intro) ?? skip(first.intro), outro: skip(body.outro) ?? skip(first.outro) };
+}
+
+/** Kuhi API: /anime/extract/{id}?e={n}&type={sub|dub}. The server chooses the provider. */
+const kuhi: Format = async (ask, q, origin) => {
+  const body = object(await ask(`/anime/extract/${q.anilistId}?e=${q.episode}&type=${q.audio}`));
+  return watchAnswer(body, text(body.provider) ? `${origin} ${text(body.provider)}` : origin, q.audio);
+};
+
+const FORMATS: Record<string, Format> = {
+  anify, consumet, aniwatch, kuhi, kitsune: watchPath, miruro: watchPath, anivexa: watchPath,
+};
+
+/** The video formats that this kit can read. */
+export const READABLE_FORMATS = Object.keys(FORMATS);
+
+// --- Asking ------------------------------------------------------------------------------------------------------
+
+const memory = new Map<string, { value: unknown; until: number }>();
+
+function asker(base: string): Ask {
+  const root = base.replace(/\/+$/, "");
+  return async (path, seconds) => {
+    const address = root + path;
+    const saved = seconds ? memory.get(address) : undefined;
+    if (saved && saved.until > Date.now()) return saved.value;
+    const response = await fetch(address, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) throw new Error(`${response.status} ${address}`);
+    const value = await response.json();
+    if (seconds) {
+      if (memory.size > 2000) memory.clear();
+      memory.set(address, { value, until: Date.now() + seconds * 1000 });
+    }
+    return value;
+  };
+}
+
+function merge(answers: PromiseSettledResult<EpisodeAnswer>[]): EpisodeAnswer {
+  const done = answers.flatMap((a) => (a.status === "fulfilled" ? [a.value] : []));
+  return {
+    streams: done.flatMap((a) => a.streams),
+    intro: done.map((a) => a.intro).find(Boolean) ?? null,
+    outro: done.map((a) => a.outro).find(Boolean) ?? null,
+  };
+}
+
+/** One episode from all the replicas of this website (not cleaned yet: see cleanStreams). A replica that fails
+ * gives nothing; the others still answer. */
+export async function replicaEpisode(question: EpisodeQuestion, replicas = replicasFromEnv()): Promise<EpisodeAnswer> {
+  const q = { ...question, audio: question.audio ?? "sub" };
+  const answers = await Promise.allSettled(
+    replicas.map((replica) => {
+      const format = FORMATS[replica.format];
+      return format ? format(asker(replica.url), q, replica.name) : Promise.resolve(EMPTY);
+    }),
+  );
+  return merge(answers);
+}
+
+/** Only the streams (the older call). */
+export async function replicaStreams(anilistId: number, episode: number, replicas = replicasFromEnv()) {
+  return (await replicaEpisode({ anilistId, episode }, replicas)).streams;
+}
 
 /** One clean list: https only, one option for each address, subtitles merged, each server name once. */
 export function cleanStreams(items: (CleanStream | null)[]): CleanStream[] {
@@ -121,20 +306,4 @@ export function cleanStreams(items: (CleanStream | null)[]): CleanStream[] {
       subtitles: s.subtitles.filter((t) => t.url.startsWith("https://")),
     };
   });
-}
-
-/** The streams of one episode from all the available replicas of this version (not yet cleaned). */
-export async function replicaStreams(anilistId: number, episode: number, replicas = replicasFromEnv()) {
-  const answers = await Promise.allSettled(
-    replicas.map(async (replica) => {
-      const format = FORMATS[replica.format];
-      if (!format) return [];
-      const response = await fetch(replica.url.replace(/\/+$/, "") + format.path(anilistId, episode), {
-        cache: "no-store", signal: AbortSignal.timeout(TIMEOUT),
-      });
-      if (!response.ok) return [];
-      return format.read((await response.json()) as Raw, replica.name);
-    }),
-  );
-  return answers.flatMap((a) => (a.status === "fulfilled" ? a.value : []));
 }
