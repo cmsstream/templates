@@ -1,0 +1,49 @@
+{
+  "name": "Anime 4 (ani-fire)",
+  "category": "anime",
+  "description": "Icon rail at the left, a spotlight hero with a story-like progress bar, a ranked strip with vertical titles, 16:9 episode tiles and short lists. Works with the 20 styles.",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "upstream": "https://github.com/Zeddxx/ani-fire",
+  "upstream_commit": "77df528",
+  "license": "MIT",
+  "needs": [
+    "anilist"
+  ],
+  "pages": [
+    "/",
+    "/search",
+    "/anime/{anilistId}",
+    "/anime/watch?anime={anilistId}&ep={n}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "player",
+    "footer",
+    "page",
+    "episode_click",
+    "video_click",
+    "video_start"
+  ],
+  "removed": [
+    "The aniwatch API of the original project (scraper)",
+    "Prisma, next-auth and the accounts (the lists stay in the browser)",
+    "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
+  ],
+  "replicas": [
+    "anify",
+    "kitsune",
+    "consumet",
+    "aniwatch",
+    "miruro",
+    "anivexa",
+    "kuhi"
+  ],
+  "static": true,
+  "worker": "cms-tpl-anime-template-4"
+}
