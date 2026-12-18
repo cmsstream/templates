@@ -6,6 +6,9 @@
 //      real provider and episode ID, then the sources of that episode (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
 //   3. cleanStreams() keeps https videos only, removes duplicate addresses, merges subtitles, names each server once.
 // Server code only: the browser never sees the addresses of our servers.
+// Logs: each call goes to the server log (Railway → Logs) with its full address, status and time, and into
+// EpisodeAnswer.trace without the address (the page can show it in the browser console). REPLICA_LOG=off stops
+// the server log.
 
 export type Audio = "sub" | "dub";
 export type CleanTrack = { url: string; language: string; label: string };
@@ -22,10 +25,12 @@ export type EpisodeQuestion = {
   /** The names of the title. Only the formats with their own IDs (aniwatch) need them. */
   titles?: () => Promise<string[]>;
 };
-export type EpisodeAnswer = { streams: (CleanStream | null)[]; intro: Skip | null; outro: Skip | null };
+/** One step of the calls: a request (path, status, ms) or a note (why a step found nothing, or the result). */
+export type TraceEntry = { replica: string; format: string; path?: string; status?: number | "error" | "memory"; ms?: number; note?: string };
+export type EpisodeAnswer = { streams: (CleanStream | null)[]; intro: Skip | null; outro: Skip | null; trace?: TraceEntry[] };
 
 type Raw = Record<string, unknown>;
-type Ask = (path: string, seconds?: number) => Promise<unknown>;
+type Ask = ((path: string, seconds?: number) => Promise<unknown>) & { note: (text: string) => void };
 type Format = (ask: Ask, q: Required<Omit<EpisodeQuestion, "titles">> & Pick<EpisodeQuestion, "titles">, origin: string) => Promise<EpisodeAnswer>;
 
 const TIMEOUT = 8_000;
@@ -103,6 +108,8 @@ const anify: Format = async (ask, q, origin) => {
     .map((p) => ({ provider: text(p.providerId), episode: list(p.episodes).find((e) => sameNumber(e.number, q.episode)) }))
     .filter((p) => p.provider && p.episode && text(p.episode.id))
     .slice(0, MAX_PROVIDERS);
+  ask.note(providers.length ? `providers with episode ${q.episode}: ${providers.map((p) => p.provider).join(", ")}`
+    : `no provider has episode ${q.episode} in /episodes/${q.anilistId}`);
   const answers = await Promise.allSettled(providers.map(async ({ provider, episode }) => {
     const query = new URLSearchParams({
       id: String(q.anilistId), episodeNumber: String(q.episode), providerId: provider,
@@ -123,7 +130,10 @@ const consumet: Format = async (ask, q, origin) => {
   const dub = q.audio === "dub" ? "?dub=true" : "";
   const episode = list(await ask(`/meta/anilist/episodes/${q.anilistId}${dub}`, LIST_SECONDS))
     .find((e) => sameNumber(e.number, q.episode));
-  if (!episode || !text(episode.id)) return EMPTY;
+  if (!episode || !text(episode.id)) {
+    ask.note(`episode ${q.episode} is not in the ${q.audio} episode list`);
+    return EMPTY;
+  }
   const body = object(await ask(`/meta/anilist/watch/${encodeURIComponent(text(episode.id))}`));
   const headers = headersOf(body.headers);
   return {
@@ -141,16 +151,24 @@ const consumet: Format = async (ask, q, origin) => {
  * /anime/{id}/episodes → /episode/servers → /episode/sources for each server of the audio. */
 const aniwatch: Format = async (ask, q, origin) => {
   const animeId = await aniwatchId(ask, q.anilistId, q.titles);
-  if (!animeId) return EMPTY;
+  if (!animeId) {
+    ask.note(`no search result has anilistId ${q.anilistId}`);
+    return EMPTY;
+  }
+  ask.note(`anime ID: ${animeId}`);
   const data = object(object(await ask(`/api/v2/hianime/anime/${encodeURIComponent(animeId)}/episodes`, LIST_SECONDS)).data);
   const episode = list(data.episodes).find((e) => sameNumber(e.number, q.episode));
   const episodeId = text(episode?.episodeId);
-  if (!episodeId) return EMPTY;
+  if (!episodeId) {
+    ask.note(`episode ${q.episode} is not in /anime/${animeId}/episodes`);
+    return EMPTY;
+  }
   const id = encodeURIComponent(episodeId); // "{animeId}?ep={n}": the "?" is part of the value
   const servers = list(object(object(await ask(`/api/v2/hianime/episode/servers?animeEpisodeId=${id}`)).data)[q.audio])
     .map((s) => text(s.serverName))
     .filter(Boolean)
     .slice(0, MAX_PROVIDERS);
+  ask.note(servers.length ? `${q.audio} servers: ${servers.join(", ")}` : `no ${q.audio} server for ${episodeId}`);
   const answers = await Promise.allSettled(servers.map(async (server) => {
     const body = object(object(await ask(
       `/api/v2/hianime/episode/sources?animeEpisodeId=${id}&server=${encodeURIComponent(server)}&category=${q.audio}`,
@@ -202,6 +220,8 @@ function providerEpisodes(body: Raw, audio: Audio, n: number) {
 const watchPath: Format = async (ask, q, origin) => {
   const providers = providerEpisodes(object(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS)), q.audio, q.episode)
     .slice(0, MAX_PROVIDERS);
+  ask.note(providers.length ? `providers with ${q.audio} episode ${q.episode}: ${providers.map((p) => p.provider).join(", ")}`
+    : `no provider has ${q.audio} episode ${q.episode} in /episodes/${q.anilistId}`);
   const answers = await Promise.allSettled(providers.map(async ({ provider, episode }) => {
     const path = text(episode!.id).replace(/^\/+/, "");
     const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
@@ -237,21 +257,56 @@ export const READABLE_FORMATS = Object.keys(FORMATS);
 
 const memory = new Map<string, { value: unknown; until: number }>();
 
-function asker(base: string): Ask {
-  const root = base.replace(/\/+$/, "");
-  return async (path, seconds) => {
+const LOG = process.env.REPLICA_LOG !== "off";
+
+/** The calls of one replica. Each request and note goes into the trace and (full address) into the server log. */
+function asker(replica: Replica, trace: TraceEntry[]): Ask {
+  const root = replica.url.replace(/\/+$/, "");
+  const who = { replica: replica.name, format: replica.format };
+  const say = (entry: TraceEntry, line: string, problem = false) => {
+    trace.push(entry);
+    if (LOG) (problem ? console.warn : console.info)(`[replicas] ${replica.name} (${replica.format}) ${line}`);
+  };
+  const ask = async (path: string, seconds?: number) => {
     const address = root + path;
     const saved = seconds ? memory.get(address) : undefined;
-    if (saved && saved.until > Date.now()) return saved.value;
-    const response = await fetch(address, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
-    if (!response.ok) throw new Error(`${response.status} ${address}`);
-    const value = await response.json();
+    if (saved && saved.until > Date.now()) {
+      say({ ...who, path, status: "memory", ms: 0 }, `GET ${address} -> from memory`);
+      return saved.value;
+    }
+    const start = Date.now();
+    let response: Response;
+    try {
+      response = await fetch(address, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      say({ ...who, path, status: "error", ms: Date.now() - start, note: reason }, `GET ${address} -> ERROR ${reason}`, true);
+      throw error;
+    }
+    const ms = Date.now() - start;
+    const body = await response.text();
+    if (!response.ok) {
+      const preview = body.slice(0, 200).replace(/\s+/g, " ");
+      say({ ...who, path, status: response.status, ms, note: preview }, `GET ${address} -> ${response.status} ${ms}ms ${preview}`, true);
+      throw new Error(`${response.status} ${path}`);
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(body);
+    } catch {
+      say({ ...who, path, status: response.status, ms, note: "not JSON" }, `GET ${address} -> ${response.status} ${ms}ms NOT JSON: ${body.slice(0, 120)}`, true);
+      throw new Error(`not JSON ${path}`);
+    }
+    say({ ...who, path, status: response.status, ms }, `GET ${address} -> ${response.status} ${ms}ms`);
     if (seconds) {
       if (memory.size > 2000) memory.clear();
       memory.set(address, { value, until: Date.now() + seconds * 1000 });
     }
     return value;
   };
+  return Object.assign(ask, {
+    note: (text: string) => say({ ...who, note: text }, text),
+  });
 }
 
 function merge(answers: PromiseSettledResult<EpisodeAnswer>[]): EpisodeAnswer {
@@ -267,13 +322,29 @@ function merge(answers: PromiseSettledResult<EpisodeAnswer>[]): EpisodeAnswer {
  * gives nothing; the others still answer. */
 export async function replicaEpisode(question: EpisodeQuestion, replicas = replicasFromEnv()): Promise<EpisodeAnswer> {
   const q = { ...question, audio: question.audio ?? "sub" };
+  const trace: TraceEntry[] = [];
+  if (LOG) console.info(`[replicas] episode ${q.episode} (${q.audio}) of AniList ${q.anilistId}: ${replicas.length} replica(s)`);
+  if (!replicas.length) trace.push({ replica: "-", format: "-", note: "no replica: CMS_REPLICAS is empty (CMS → API links)" });
   const answers = await Promise.allSettled(
-    replicas.map((replica) => {
+    replicas.map(async (replica) => {
+      const ask = asker(replica, trace);
       const format = FORMATS[replica.format];
-      return format ? format(asker(replica.url), q, replica.name) : Promise.resolve(EMPTY);
+      if (!format) {
+        ask.note(`this kit cannot read the format "${replica.format}"`);
+        return EMPTY;
+      }
+      try {
+        const answer = await format(ask, q, replica.name);
+        const playable = answer.streams.filter(Boolean).length;
+        ask.note(`result: ${playable} stream(s)`);
+        return answer;
+      } catch (error) {
+        ask.note(`failed: ${error instanceof Error ? error.message : String(error)}`);
+        throw error;
+      }
     }),
   );
-  return merge(answers);
+  return { ...merge(answers), trace };
 }
 
 /** Only the streams (the older call). */

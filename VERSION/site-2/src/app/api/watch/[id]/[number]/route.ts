@@ -48,6 +48,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
       links: [],
       subtitles: [],
       // AniSkip first (from the MyAnimeList ID), then the times of the replica.
+      // The calls to the replicas, without their addresses: the page shows them in the browser console.
+      trace: fromReplicas.trace ?? [],
       intro: known(skip.intro) ? skip.intro : fromReplicas.intro ?? { start: 0, end: 0 },
       outro: known(skip.outro) ? skip.outro : fromReplicas.outro ?? { start: 0, end: 0 },
     },
