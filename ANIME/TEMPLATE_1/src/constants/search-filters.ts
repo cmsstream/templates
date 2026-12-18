@@ -1,4 +1,4 @@
-import type { Words } from "@/lib/text";
+import type { Words } from "@/kit/text";
 
 /** The option values go to the API unchanged; the labels come from the texts of the chosen version. */
 type FilterOption = { value: string; labelKey: keyof Words };

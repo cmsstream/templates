@@ -12,9 +12,9 @@ import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import { WebAnalytics } from "@/kit/analytics";
 import { getSite } from "@/kit/cms";
-import { mainIsDark, siteMetadata, themeStyle } from "@/kit/seo";
+import { mainIsDark, siteMetadata, styleAttributes, themeStyle } from "@/kit/seo";
 import { MODE_SCRIPT } from "@/kit/mode";
-import { wordsFor } from "@/lib/text";
+import { wordsFor } from "@/kit/text";
 import { SiteProvider } from "@/components/site-context";
 
 const geistSans = localFont({
@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const site = await getSite();
   const t = wordsFor(site.language);
   return (
-    <html lang={site.language} dir={site.language === "ar" ? "rtl" : "ltr"} style={themeStyle(site)} suppressHydrationWarning>
+    <html lang={site.language} dir={site.language === "ar" ? "rtl" : "ltr"} style={themeStyle(site)} {...styleAttributes(site)} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
       </head>

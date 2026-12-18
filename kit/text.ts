@@ -1,3 +1,6 @@
+// KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
+// The words of the templates in 15 languages (ADR-002). A template never writes a text in its code: it uses these keys.
+// A new key: add it to en, fr and ar here, then to each file of i18n/ (TypeScript shows the missing ones).
 const en = {
   search: "Search", searchFor: "Search for a title", find: "Find", popular: "Popular now", results: "Results for",
   nothing: "No title has this name. Check the spelling, or try a shorter word.", next: "Next page", previous: "Previous page",

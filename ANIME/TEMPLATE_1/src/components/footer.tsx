@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Site } from "@/kit/cms";
-import type { Words } from "@/lib/text";
+import type { Words } from "@/kit/text";
 
 const Footer = ({ site, t }: { site: Site; t: Words }) => (
   <footer className="w-full bg-base-300 shadow-xl p-5 flex flex-col items-center gap-4 text-sm text-muted-foreground">

@@ -50,3 +50,27 @@
 }
 .kit-mode:hover { background: var(--kit-surface-2); }
 .kit-mode:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* ADR-002 styles (styles.ts): only when the website has a style (<html data-style>). A website without a style keeps
+   its look. Templates use these variables for cards, buttons and titles: --kit-radius, --kit-border-width,
+   --kit-border-color, --kit-shadow, --kit-blur, --font-heading, --font-body, --heading-*, --kit-motion. */
+:root {
+  --kit-border-width: 1px;
+  --kit-border-color: var(--kit-border);
+  --kit-shadow: none;
+  --kit-blur: 0px;
+  --kit-motion: 200ms;
+}
+html[data-style] body { font-family: var(--font-body); background: var(--kit-bg); color: var(--kit-text); }
+html[data-style] :is(h1, h2, h3) {
+  font-family: var(--font-heading); font-weight: var(--heading-weight); text-transform: var(--heading-case);
+  letter-spacing: var(--heading-tracking);
+}
+.kit-card {
+  background: var(--kit-surface); color: var(--kit-text); border-radius: var(--kit-radius);
+  border: var(--kit-border-width) solid var(--kit-border-color); box-shadow: var(--kit-shadow);
+  backdrop-filter: blur(var(--kit-blur)); -webkit-backdrop-filter: blur(var(--kit-blur));
+  transition: transform var(--kit-motion), box-shadow var(--kit-motion);
+}
+html[data-style] .kit-button { border-radius: var(--kit-radius); transition: filter var(--kit-motion); }
+@media (prefers-reduced-motion: reduce) { :root { --kit-motion: 0ms; } }

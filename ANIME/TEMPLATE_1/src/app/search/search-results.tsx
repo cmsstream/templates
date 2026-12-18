@@ -25,7 +25,7 @@ import { SearchAnimeParams } from "@/types/anime";
 import Button from "@/components/common/custom-button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import type { Words } from "@/lib/text";
+import type { Words } from "@/kit/text";
 
 const localize = (options: { value: string; labelKey: keyof Words }[], t: Words) =>
   options.map((option) => ({ value: option.value, label: t[option.labelKey] }));

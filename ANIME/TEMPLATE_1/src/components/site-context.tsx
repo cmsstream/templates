@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext } from "react";
 import type { Ad } from "@/kit/cms";
-import { wordsFor, type Words } from "@/lib/text";
+import { wordsFor, type Words } from "@/kit/text";
 
 type SiteValue = { ads: Ad[]; t: Words; language: string };
 

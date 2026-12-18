@@ -33,7 +33,7 @@ import { useGetAnimeDetails } from "@/query/get-anime-details";
 import Loading from "@/app/loading";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
-import type { Words } from "@/lib/text";
+import type { Words } from "@/kit/text";
 
 const selectOptionsFor = (t: Words): ISelectOptions[] => [
   {

@@ -2,6 +2,7 @@
 import type { Metadata, MetadataRoute } from "next";
 import { inkOn } from "./color";
 import type { Site } from "./cms";
+import { styleVariables } from "./styles";
 
 /** The metadata of all pages: name, description, icon, verification of the ad networks. */
 export function siteMetadata(site: Site): Metadata {
@@ -52,10 +53,16 @@ const lightness = (color: string) => {
 };
 
 /** True if the colors of the CMS are a dark theme. The visitor switch then gives the light palette. */
-export const mainIsDark = (site: Site) => lightness(site.theme?.background ?? DARK.background) < 0.5;
+export const mainIsDark = (site: Site) =>
+  site.style ? styleVariables(site.style, site.color).style.mode === "dark" : lightness(site.theme?.background ?? DARK.background) < 0.5;
+
+/** ADR-002: data-style, data-layout and data-tone for <html>. Nothing for a website without a style. */
+export const styleAttributes = (site: Site): Record<string, string> =>
+  site.style ? styleVariables(site.style, site.color).attributes : {};
 
 /** The theme of the website from the CMS, as CSS variables (see theme.css). Put it on <html style>. */
 export function themeStyle(site: Site) {
+  if (site.style) return styleVariables(site.style, site.color).vars as React.CSSProperties;
   const main = site.theme ?? DARK;
   const other = mainIsDark(site) ? LIGHT : DARK;
   return {

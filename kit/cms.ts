@@ -17,6 +17,7 @@ export type Site = {
   host: string; name: string; category: string; age_group: "all" | "18"; language: string; // en, fr, ar, de, nl, sv, da, nb, fi, es, pt, it, ru, pl, tr
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
   legal: string; shows_ads: boolean; theme?: Theme; ads?: Ad[]; verify?: Verification[];
+  style?: string | null; // ADR-002: one of styles.json. Empty: the colors of `theme` (the old way)
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
   hidden?: { catalog: string; id: string }[]; // the titles that the admin hid, in all the catalogs
   analytics?: { token: string } | null; // Cloudflare Web Analytics (kit/analytics.tsx)
