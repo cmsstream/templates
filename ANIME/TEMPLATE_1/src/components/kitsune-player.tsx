@@ -432,6 +432,15 @@ function KitsunePlayer({
             const hls = new Hls();
             hls.loadSource(url);
             hls.attachMedia(videoElement);
+            // Some playlists hold the Japanese and the dubbed audio (Japanese is the default). Dub: the dubbed track.
+            if (subOrDub === "dub") {
+              hls.once(Hls.Events.AUDIO_TRACKS_UPDATED, (_event, data) => {
+                const dubbed = data.audioTracks.findIndex(
+                  (track) => !/^(ja|jpn)\b/i.test(track.lang ?? "") && !/native|japan/i.test(track.name ?? ""),
+                );
+                if (dubbed >= 0 && dubbed !== hls.audioTrack) hls.audioTrack = dubbed;
+              });
+            }
             hls.on(Hls.Events.ERROR, (event, data) => {
               if (data.fatal) {
                 console.error("Fatal HLS error encountered:", data);

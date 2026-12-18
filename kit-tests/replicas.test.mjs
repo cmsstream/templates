@@ -128,6 +128,7 @@ test("anivexa: provider keys at the top level, then GET /{episode ID}", async ()
   assert.deepEqual(clean.map((s) => s.url), ["https://v.example/z/1.m3u8", "https://v.example/z/2.m3u8"]);
   assert.equal(clean[0].headers.Referer, "https://zz.example/");
   assert.equal(clean[1].headers.Referer, "https://z.example/");
+  assert.deepEqual(clean.map((s) => s.server), ["Anizone · Main", "Anizone · Backup"]); // provider · server
   assert.ok(!asked.some((u) => u.includes("/cms")));
 });
 
@@ -168,6 +169,7 @@ test("kitsune: HLS and subtitles play through /proxy of the replica with the Ref
   assert.equal(new URL(hls.subtitles[0].url).searchParams.get("url"), "https://s.example/en.vtt");
   assert.equal(mp4.url, "https://v.example/f.mp4"); // no Range in the proxy: big files stay direct
   assert.equal(embed.url, "https://e.example/embed/1");
+  assert.deepEqual([hls.server, mp4.server], ["Reanime · HD-2", "Reanime"]); // no server name: the provider only
 });
 
 test("watch formats: when the first providers give no stream, the next providers are asked", async () => {
@@ -191,6 +193,7 @@ test("kuhi: one extract call, the server chooses the provider", async () => {
   const answer = await replicaEpisode({ anilistId: 20, episode: 1 }, [{ name: "Kuhi", format: "kuhi", url: base }]);
   assert.deepEqual(urls(answer), ["https://v.example/u/1.m3u8"]);
   assert.deepEqual(answer.intro, { start: 5, end: 85 });
+  assert.equal(answer.streams[0].server, "Anizone · Z");
 });
 
 test("a replica that fails gives nothing; the others still answer; unknown formats are skipped", async () => {
