@@ -144,6 +144,44 @@ test("kitsune and miruro: providers under 'providers'; dub uses the dub list", a
   }
 });
 
+test("kitsune: HLS and subtitles play through /proxy of the replica with the Referer and playlist_key", async () => {
+  const base = "https://kitsune.example/api";
+  routes[`${base}/episodes/21`] = {
+    providers: { reanime: { episodes: { sub: [{ id: "watch/reanime/21/sub/reanime-1", number: 1 }] } } },
+  };
+  routes[`${base}/watch/reanime/21/sub/reanime-1`] = {
+    streams: [
+      { url: "https://v.example/m.m3u8", type: "hls", server: "HD-2", referer: "https://r.example/", playlist_key: "K=",
+        subtitles: [{ url: "https://s.example/en.vtt", label: "English" }] },
+      { url: "https://v.example/f.mp4", type: "mp4", referer: "https://r.example/" },
+      { url: "https://e.example/embed/1", type: "embed" },
+    ],
+  };
+  const answer = await replicaEpisode({ anilistId: 21, episode: 1 }, [{ name: "K", format: "kitsune", url: base }]);
+  const [hls, mp4, embed] = cleanStreams(answer.streams);
+  const proxy = new URL(hls.url);
+  assert.equal(proxy.origin + proxy.pathname, `${base}/proxy`);
+  assert.equal(proxy.searchParams.get("url"), "https://v.example/m.m3u8");
+  assert.equal(proxy.searchParams.get("referer"), "https://r.example/");
+  assert.equal(proxy.searchParams.get("playlist_key"), "K=");
+  assert.deepEqual(hls.headers, {});
+  assert.equal(new URL(hls.subtitles[0].url).searchParams.get("url"), "https://s.example/en.vtt");
+  assert.equal(mp4.url, "https://v.example/f.mp4"); // no Range in the proxy: big files stay direct
+  assert.equal(embed.url, "https://e.example/embed/1");
+});
+
+test("watch formats: when the first providers give no stream, the next providers are asked", async () => {
+  const base = "https://fallback.example";
+  const names = ["a", "b", "c", "d"];
+  routes[`${base}/episodes/21`] = {
+    providers: Object.fromEntries(names.map((p) => [p, { episodes: { sub: [{ id: `watch/${p}/21/sub/${p}-1`, number: 1 }] } }])),
+  };
+  for (const p of ["a", "b", "c"]) routes[`${base}/watch/${p}/21/sub/${p}-1`] = new Error("blocked");
+  routes[`${base}/watch/d/21/sub/d-1`] = { streams: [{ url: "https://v.example/d.mp4", type: "mp4" }] };
+  const answer = await replicaEpisode({ anilistId: 21, episode: 1 }, [{ name: "K", format: "anivexa", url: base }]);
+  assert.deepEqual(urls(answer), ["https://v.example/d.mp4"]);
+});
+
 test("kuhi: one extract call, the server chooses the provider", async () => {
   const base = "https://kuhi.example";
   routes[`${base}/anime/extract/20?e=1&type=sub`] = {
