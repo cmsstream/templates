@@ -1,9 +1,10 @@
 // KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
-// Template adapter: available replicas of this version → one clean list of video options.
-//   1. The CMS writes the replicas of this template server in CMS_REPLICAS (name, format, url).
+// Template adapter: the replicas (our servers) of this website → one clean list of video options.
+//   1. The CMS writes the API links of this website in CMS_REPLICAS (name, format, url). template.json "replicas"
+//      lists the formats that this template can read.
 //   2. replicaStreams() asks each replica in its own format (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
 //   3. cleanStreams() keeps https videos only, removes duplicate addresses, merges subtitles, names each server once.
-// Server code only (the replica links contain a token).
+// Server code only: the browser never sees the addresses of our servers.
 
 export type CleanTrack = { url: string; language: string; label: string };
 export type CleanStream = {

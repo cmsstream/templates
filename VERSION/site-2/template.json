@@ -36,9 +36,13 @@
     "PocketBase accounts, profiles and comments (the lists stay in the browser)",
     "Google Analytics of the original project"
   ],
-  "compat": [
-    "cms",
+  "replicas": [
     "anify",
-    "kitsune"
+    "kitsune",
+    "consumet",
+    "aniwatch",
+    "miruro",
+    "anivexa",
+    "kuhi"
   ]
 }

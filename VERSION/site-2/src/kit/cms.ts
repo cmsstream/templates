@@ -1,5 +1,6 @@
 // KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
-// The only connection of a template to the CMS. A template never calls a streaming provider.
+// The connection of a template to the CMS: the settings of the website and the reports.
+// Titles and videos come from the API links (replicas) of our servers: see aggregator.ts and replicas.ts.
 import { headers } from "next/headers";
 
 export type Ad = {
@@ -17,29 +18,19 @@ export type Site = {
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
   legal: string; shows_ads: boolean; theme?: Theme; ads?: Ad[]; verify?: Verification[];
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
+  hidden?: { catalog: string; id: string }[]; // the titles that the admin hid, in all the catalogs
 };
-export type Title = {
-  id: number; name: string; category: string; cover: string | null; color: string | null; year: number | null;
-  format: string | null; status: string | null; genres: string[] | null; score: number | null; popularity?: number | null;
-  episodes: number | null; names?: Record<string, string> | null; description?: string | null; banner?: string | null;
-};
-export type Stream = {
-  format: "hls" | "mp4" | "embed" | "link"; url: string; language: string; test: boolean;
-  quality?: string; server?: string; subtitles?: { language: string; url: string }[];
-};
-export type TitleList = { titles: Title[]; more: boolean; page: number };
-
 const NEW = 60_000;
 const OLD = 24 * 60 * 60_000;
 const memory = new Map<string, { time: number; site: Site | null }>();
 
-const ask = (path: string, host: string, seconds?: number) => {
+const ask = (path: string, host: string) => {
   const address = new URL(`/api/catalog/${path}`, process.env.CMS_URL);
   address.searchParams.set("site", host);
   return fetch(address, {
     headers: { Authorization: `Bearer ${process.env.CMS_KEY}` },
     signal: AbortSignal.timeout(15_000),
-    ...(seconds ? { next: { revalidate: seconds } } : { cache: "no-store" as const }),
+    cache: "no-store",
   });
 };
 
@@ -71,22 +62,9 @@ export async function getSite(): Promise<Site> {
   return site;
 }
 
-/** Data of the catalog, or null if it does not exist or the CMS cannot answer. */
-export async function catalog<T>(site: Site, path: string, seconds = 300): Promise<T | null> {
-  try {
-    const response = await ask(path, site.host, seconds);
-    return response.ok ? ((await response.json()) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-export const browse = (site: Site, page = 1) => catalog<TitleList>(site, `browse?category=${site.category}&page=${page}`);
-export const titleByAniList = (site: Site, id: number) => catalog<Title>(site, `titles/anilist/${id}`, 3600);
-
-/** The videos or chapters of one episode. The CMS chooses the licensed sources and removes banned addresses. */
-export const streams = (site: Site, title: number, number: number, language = "") =>
-  catalog<{ streams: Stream[] }>(site, `titles/${title}/streams/${number}${language ? `?language=${language}` : ""}`, 120);
+/** The admin hid this title (catalog: anilist, tmdb, ...). */
+export const isHidden = (site: Site, catalog: string, id: string | number) =>
+  (site.hidden ?? []).some((t) => t.catalog === catalog && t.id === String(id));
 
 /** AniList is permitted for this website, and the title is not hidden by the admin. */
 export const aniListAllowed = (site: Site, id?: number) =>
