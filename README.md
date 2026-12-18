@@ -89,6 +89,9 @@ A template written for an aggregator or catalog API needs **no code change**. On
 - A replica that fails gives nothing; the others still answer. `cleanStreams` keeps https videos only.
 - The player plays each address directly (no proxy). Our servers must give addresses that play without special headers.
 - Tests: `node --test kit-tests/` (uses the TypeScript package of `ANIME/TEMPLATE_1`; run `npm install` there first).
+- Logs: each call is in the server log (Railway → the service of the website → Logs), lines start with `[replicas]`,
+  with the full address, status and time. The same calls without the addresses are in the browser console (F12 → Console,
+  group `[replicas] AniList … episode …`). `REPLICA_LOG=off` on Railway stops the server lines.
 
 Contracts of the formats: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
 

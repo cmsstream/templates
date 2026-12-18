@@ -13,7 +13,18 @@ type WatchAnswer = {
   links: { url: string; server: string; language: string }[];
   intro: { start: number; end: number };
   outro: { start: number; end: number };
+  trace?: { replica: string; format: string; path?: string; status?: number | string; ms?: number; note?: string }[];
 };
+
+/** The calls to the replicas (our servers) for this episode, in the browser console (F12 → Console). */
+function logTrace(anilistId: number, number: number, audio: string, data: WatchAnswer) {
+  const trace = data.trace ?? [];
+  const title = `[replicas] AniList ${anilistId} episode ${number} (${audio}): ${data.streams.length} stream(s), ${data.embeds.length} embed(s)`;
+  const problem = !data.streams.length || trace.some((t) => t.status === "error" || (typeof t.status === "number" && t.status >= 400));
+  console.groupCollapsed(`%c${title}`, problem ? "color:#dc2626" : "color:#16a34a");
+  console.table(trace.map((t) => ({ replica: t.replica, format: t.format, call: t.path ?? "", status: t.status ?? "", ms: t.ms ?? "", note: t.note ?? "" })));
+  console.groupEnd();
+}
 
 export type EpisodeData = IEpisodeSource & {
   cmsId: number;
@@ -33,6 +44,7 @@ const getEpisodeData = async (episodeId: string, language: string): Promise<Epis
   const { data } = await api.get<WatchAnswer>(`/watch/${anilistId}/${number}`, {
     params: { audio, ...(language ? { language } : {}) },
   });
+  logTrace(anilistId, number, audio, data);
   const seen = new Set<string>();
   const subtitles = data.streams
     .flatMap((s) => s.subtitles)

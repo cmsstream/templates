@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { beforeEach, test } from "node:test";
 
+process.env.REPLICA_LOG = "off"; // no server log in the tests
 const root = new URL("..", import.meta.url);
 const require = createRequire(new URL("ANIME/TEMPLATE_1/package.json", root));
 const ts = require("typescript"); // installed with the template
@@ -175,4 +176,25 @@ test("clean list: https only and one option for each address", () => {
     s("https://v.example/b.m3u8", "A"),
   ]);
   assert.deepEqual(clean.map((c) => [c.url, c.server, c.subtitles.length]), [["https://v.example/a.m3u8", "A", 2], ["https://v.example/b.m3u8", "A 2", 0]]);
+});
+
+test("trace: each call and note, without the address of the server", async () => {
+  const base = "https://secret-server.example";
+  routes[`${base}/episodes/21`] = [{ providerId: "zoro", episodes: [{ id: "x", number: 2 }] }]; // no episode 1
+  routes["https://bad.example/episodes/21"] = new Error("connect ECONNREFUSED");
+  const answer = await replicaEpisode({ anilistId: 21, episode: 1 }, [
+    { name: "Anify", format: "anify", url: base },
+    { name: "Bad", format: "anivexa", url: "https://bad.example" },
+    { name: "New", format: "tmdb", url: "https://tmdb.example" },
+  ]);
+  const lines = answer.trace.map((t) => `${t.replica}|${t.path ?? ""}|${t.status ?? ""}|${t.note ?? ""}`);
+  assert.ok(lines.includes("Anify|/episodes/21|200|"));
+  assert.ok(lines.includes("Anify|||no provider has episode 1 in /episodes/21"));
+  assert.ok(lines.includes("Anify|||result: 0 stream(s)"));
+  assert.ok(lines.includes("Bad|/episodes/21|error|connect ECONNREFUSED"));
+  assert.ok(lines.some((l) => l.startsWith("Bad|||failed:")));
+  assert.ok(lines.includes('New|||this kit cannot read the format "tmdb"'));
+  assert.ok(!JSON.stringify(answer.trace).includes("secret-server"), "the browser never sees the address");
+  const empty = await replicaEpisode({ anilistId: 21, episode: 1 }, []);
+  assert.match(empty.trace[0].note, /CMS_REPLICAS is empty/);
 });
