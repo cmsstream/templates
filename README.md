@@ -9,6 +9,7 @@ TEMPLATES/
 │   ├── cms.ts                settings of the website, hidden titles, reports (calls the CMS)
 │   ├── aggregator.ts         /api/aggregator/<format>/... → our server for that format
 │   ├── replicas.ts           videos from all the replicas of the website, one clean list
+│   ├── analytics.tsx         Cloudflare Web Analytics beacon (visits in the CMS)
 │   ├── ads.tsx               ad places, page scripts, click ads, video ads (VAST)
 │   ├── lists.ts              history and favorites (browser)
 │   ├── seo.ts                title, description, canonical, Open Graph, JSON-LD, sitemap, robots

@@ -6,7 +6,7 @@ const root = new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$
 const kit = join(root, "kit");
 let count = 0;
 for (const category of readdirSync(root, { withFileTypes: true })) {
-  if (!category.isDirectory() || category.name === "kit" || category.name.startsWith(".")) continue;
+  if (!category.isDirectory() || ["kit", "VERSION"].includes(category.name) || category.name.startsWith(".")) continue;
   for (const template of readdirSync(join(root, category.name), { withFileTypes: true })) {
     const src = join(root, category.name, template.name, "src");
     if (!template.isDirectory() || !existsSync(src)) continue;

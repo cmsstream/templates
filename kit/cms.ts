@@ -19,6 +19,7 @@ export type Site = {
   legal: string; shows_ads: boolean; theme?: Theme; ads?: Ad[]; verify?: Verification[];
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
   hidden?: { catalog: string; id: string }[]; // the titles that the admin hid, in all the catalogs
+  analytics?: { token: string } | null; // Cloudflare Web Analytics (kit/analytics.tsx)
 };
 const NEW = 60_000;
 const OLD = 24 * 60 * 60_000;
