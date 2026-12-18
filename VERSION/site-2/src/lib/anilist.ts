@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { redisGet, redisSet } from "@/lib/redis";
 import {
   EpisodeResponse,
@@ -12,6 +11,36 @@ import {
 } from "@/types/miruro-api";
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
+// Static build (ADR-002): the Worker of the website keeps one AniList cache for all visitors (fewer requests, no
+// limit for one visitor). Without the Worker (or if it fails), the browser asks AniList directly.
+const WORKER_ANILIST = "/_anilist";
+
+async function postAniList(body: string): Promise<Response> {
+  const init: RequestInit = {
+    method: "POST", body, cache: "no-store", headers: { "Content-Type": "application/json", Accept: "application/json" },
+  };
+  if (process.env.NEXT_PUBLIC_STATIC === "1" && typeof window !== "undefined") {
+    try {
+      const viaWorker = await fetch(WORKER_ANILIST, init);
+      if (viaWorker.ok && (viaWorker.headers.get("Content-Type") ?? "").includes("json")) return viaWorker;
+    } catch {
+      // no Worker (local test) or it does not answer: AniList directly
+    }
+  }
+  return fetch(ANILIST_ENDPOINT, init);
+}
+
+/** A short name for a cache entry (FNV-1a, 2 x 32 bits). Pure JavaScript: this file also runs in the browser
+ * (static build, ADR-002). */
+function hashKey(text: string) {
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x811c9dc5) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
 
 const MAX_MEM_ENTRIES = 150;
 const cache = new Map<string, { data: any; expiresAt: number }>();
@@ -93,7 +122,7 @@ export async function anilistQuery<T = any>(
   ttlMs = DEFAULT_TTL_MS,
 ): Promise<T> {
   const rawKey = JSON.stringify({ query: query.trim(), variables });
-  const redisKey = `anilist:v2:${createHash("sha1").update(rawKey).digest("hex")}`;
+  const redisKey = `anilist:v2:${hashKey(rawKey)}`;
   const now = Date.now();
 
   const isValidPayload = (d: any): boolean => {
@@ -129,15 +158,7 @@ export async function anilistQuery<T = any>(
   }
 
   const reqPromise = (async (): Promise<T> => {
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ query, variables }),
-      cache: "no-store",
-    });
+    const res = await postAniList(JSON.stringify({ query, variables }));
 
     if (res.status === 404) {
       return null as T;

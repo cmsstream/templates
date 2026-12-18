@@ -1,6 +1,9 @@
-import { permitted } from "@/lib/permitted";
-import { CACHE_HEADERS, fetchMediaPage } from "@/lib/anilist";
-import { NextRequest, NextResponse } from "next/server";
+// The catalog answers of the template (AniList), shared by the two builds (ADR-002):
+//   server build: app/api/*/route.server.ts call these functions;
+//   static build: lib/static-api.ts calls them in the browser.
+import { fetchMediaPage } from "@/lib/anilist";
+
+type MediaPageOptions = Parameters<typeof fetchMediaPage>[0];
 
 const STATUS_MAP: Record<string, string> = {
   "FINISHED-AIRING": "FINISHED",
@@ -97,67 +100,59 @@ const GENRE_OR_TAG_MAP: Record<string, { genre?: string; tag?: string }> = {
   vampire: { tag: "Vampire" },
 };
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = req.nextUrl;
-    const page = Number(searchParams.get("page")) || 1;
-    const perPage = Number(searchParams.get("per_page") || searchParams.get("perPage")) || 20;
-    const query = (searchParams.get("query") || searchParams.get("q") || "").trim();
+/** The filters of the search page (genres, season, format, status, sort) as AniList options. */
+export function filterOptions(searchParams: URLSearchParams): MediaPageOptions {
+  const page = Number(searchParams.get("page")) || 1;
+  const perPage = Number(searchParams.get("per_page") || searchParams.get("perPage")) || 20;
+  const query = (searchParams.get("query") || searchParams.get("q") || "").trim();
 
-    const genreRaw = searchParams.get("genre") || searchParams.get("genres") || "";
-    const items = genreRaw
-      .split(",")
-      .map((g) => g.trim().toLowerCase())
-      .filter(Boolean);
+  const genreRaw = searchParams.get("genre") || searchParams.get("genres") || "";
+  const items = genreRaw
+    .split(",")
+    .map((g) => g.trim().toLowerCase())
+    .filter(Boolean);
 
-    const genre_in: string[] = [];
-    const tag_in: string[] = [];
+  const genre_in: string[] = [];
+  const tag_in: string[] = [];
 
-    for (const item of items) {
-      const mapped = GENRE_OR_TAG_MAP[item];
-      if (mapped) {
-        if (mapped.genre && !genre_in.includes(mapped.genre)) genre_in.push(mapped.genre);
-        if (mapped.tag && !tag_in.includes(mapped.tag)) tag_in.push(mapped.tag);
-      } else {
-        const titleCase = item
-          .split(/[\s-]+/)
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(" ");
-        tag_in.push(titleCase);
-      }
+  for (const item of items) {
+    const mapped = GENRE_OR_TAG_MAP[item];
+    if (mapped) {
+      if (mapped.genre && !genre_in.includes(mapped.genre)) genre_in.push(mapped.genre);
+      if (mapped.tag && !tag_in.includes(mapped.tag)) tag_in.push(mapped.tag);
+    } else {
+      const titleCase = item
+        .split(/[\s-]+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+      tag_in.push(titleCase);
     }
-
-    const rawSeason = (searchParams.get("season") || "").trim().toUpperCase();
-    const season = SEASON_MAP[rawSeason] || undefined;
-
-    const rawFormat = (searchParams.get("format") || searchParams.get("type") || "").trim().toUpperCase();
-    const format = FORMAT_MAP[rawFormat] || undefined;
-
-    const rawStatus = (searchParams.get("status") || "").trim().toUpperCase();
-    const status = STATUS_MAP[rawStatus] || undefined;
-
-    const rawSort = (searchParams.get("sort") || "").trim().toUpperCase();
-    let sort = SORT_MAP[rawSort];
-    if (!sort) {
-      sort = query ? ["SEARCH_MATCH", "POPULARITY_DESC"] : ["POPULARITY_DESC"];
-    }
-
-    const data = await fetchMediaPage({
-      page,
-      perPage,
-      search: query || undefined,
-      genre_in: genre_in.length ? genre_in : undefined,
-      tag_in: tag_in.length ? tag_in : undefined,
-      season,
-      format,
-      status,
-      sort,
-    });
-    return permitted(data);
-  } catch (error: any) {
-    return NextResponse.json(
-      { page: 1, perPage: 20, total: 0, hasNextPage: false, results: [], error: error?.message },
-      { status: 500 },
-    );
   }
+
+  const rawSeason = (searchParams.get("season") || "").trim().toUpperCase();
+  const season = SEASON_MAP[rawSeason] || undefined;
+
+  const rawFormat = (searchParams.get("format") || searchParams.get("type") || "").trim().toUpperCase();
+  const format = FORMAT_MAP[rawFormat] || undefined;
+
+  const rawStatus = (searchParams.get("status") || "").trim().toUpperCase();
+  const status = STATUS_MAP[rawStatus] || undefined;
+
+  const rawSort = (searchParams.get("sort") || "").trim().toUpperCase();
+  let sort = SORT_MAP[rawSort];
+  if (!sort) {
+    sort = query ? ["SEARCH_MATCH", "POPULARITY_DESC"] : ["POPULARITY_DESC"];
+  }
+
+  return {
+    page,
+    perPage,
+    search: query || undefined,
+    genre_in: genre_in.length ? genre_in : undefined,
+    tag_in: tag_in.length ? tag_in : undefined,
+    season,
+    format,
+    status,
+    sort,
+  };
 }

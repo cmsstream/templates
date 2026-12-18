@@ -20,10 +20,27 @@ const AnimeSchedule = dynamic(() => import("@/components/anime-schedule"));
 const AnimeSections = dynamic(() => import("@/components/anime-sections"));
 
 import React, { useState, useMemo } from "react";
+import { HomeSections, KIT_LAYOUTS, type KitItem } from "@/kit/sections";
+import { styleOf } from "@/kit/styles";
+import { ROUTES } from "@/constants/routes";
+import type { MediaList } from "@/types/miruro-api";
+
+/** A title of AniList as a card of the kit sections (ADR-002). */
+const kitItem = (anime: MediaList, untitled: string): KitItem => ({
+  id: anime.id,
+  title: anime.title?.english || anime.title?.romaji || anime.title?.native || untitled,
+  href: `${ROUTES.ANIME_DETAILS}/${anime.id}`,
+  image: anime.coverImage?.extraLarge || anime.coverImage?.large || "",
+  banner: anime.bannerImage,
+  meta: [anime.format, anime.seasonYear],
+  score: anime.averageScore,
+  text: anime.genres?.slice(0, 4).join(" · "),
+});
 
 
 export default function Home() {
-  const { t } = useSite();
+  const { t, site } = useSite();
+  const layout = site?.style ? styleOf(site.style).layout : "standard";
   const [trendingPage, setTrendingPage] = useState(1);
   const [upcomingPage, setUpcomingPage] = useState(1);
 
@@ -55,6 +72,26 @@ export default function Home() {
     () => recentList.slice(0, 3),
     [recentList.length > 0 ? recentList[0]?.id : null],
   );
+
+  // A layout style (ADR-002): the hero of the template, then the sections of the kit.
+  if (KIT_LAYOUTS.includes(layout)) {
+    const items = (list: MediaList[]) => list.map((anime) => kitItem(anime, t.untitled));
+    return (
+      <div className="flex flex-col">
+        <HeroSection spotlightAnime={spotlightList} isDataLoading={isLoadingSpotlight} />
+        <ContinueWatching loading={false} />
+        <HomeSections
+          labels={{ score: t.scoreWord }}
+          sections={[
+            { key: "recent", title: t.recentReleases, items: items(recentList) },
+            { key: "trending", title: t.trendingAnime, items: items(trendingList) },
+            { key: "popular", title: t.mostPopular, items: items(popularList.slice(0, 10)), kind: "ranking" },
+            { key: "upcoming", title: t.upcomingAnime, items: items(upcomingList) },
+          ]}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col bg-card">

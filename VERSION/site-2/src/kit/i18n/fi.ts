@@ -67,4 +67,5 @@ export const fi: Words = {
   emptyFavorites: "Sinulla ei ole suosikkeja. Avaa nimike ja paina sydäntä.",
   reviews: "Arvostelut",
   readOnAniList: "Lue AniListissä",
+  home: "Etusivu",
 };

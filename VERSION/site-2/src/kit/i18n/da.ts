@@ -67,4 +67,5 @@ export const da: Words = {
   emptyFavorites: "Du har ingen favoritter. Åbn en titel, og tryk på hjertet.",
   reviews: "Anmeldelser",
   readOnAniList: "Læs på AniList",
+  home: "Forside",
 };

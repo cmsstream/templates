@@ -19,7 +19,7 @@ import { VideoAd } from "@/kit/video-ad";
 const KitsunePlayer = dynamic(() => import("@/components/kitsune-player"), { ssr: false });
 
 const frame =
-  "relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border";
+  "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
 
 /** The player of one episode. The videos come from the CMS (licensed sources only). */
 const VideoPlayerSection = () => {
@@ -114,7 +114,7 @@ const VideoPlayerSection = () => {
               {t.openService} <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
           ))}
-          <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-muted-foreground">{t.report}</Link>
+          <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-white/75">{t.report}</Link>
         </div>
       </div>
     );
