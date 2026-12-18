@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
+"use client";
 import Container from "@/components/container";
-import { getSite } from "@/kit/cms";
-import { wordsFor } from "@/kit/text";
+import { useSite } from "@/components/site-context";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: wordsFor((await getSite()).language).legal, alternates: { canonical: "/legal" } };
-}
-
-export default async function Legal() {
-  const site = await getSite();
-  const t = wordsFor(site.language);
+/** The legal page of the website (both builds). */
+export function LegalBody() {
+  const { site, t } = useSite();
+  if (!site) return null;
   return (
     <Container className="pt-28 pb-16 min-h-[70vh] flex flex-col gap-4 max-w-3xl">
       <h1 className="text-2xl md:text-3xl font-bold">{t.legal}</h1>

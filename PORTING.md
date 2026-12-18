@@ -16,22 +16,40 @@ Do these steps for each base template (ANIME/TEMPLATE_1 to TEMPLATE_5). Rules: .
 
 - [x] All texts from `@/kit/text` (15 languages). No text in the code.
 
-## C. Static build (not started)
+## C. Static build (TEMPLATE_1 done, 2026-12-18)
 
-What blocks `output: "export"` in TEMPLATE_1 today, and the replacement:
+Two builds of one template (next.config.mjs):
+- `npm run build` (server, as before): Railway, one program for each website.
+- `npm run build:static` → `out/`: Cloudflare, one copy for all websites. `CMS_URL` = the CMS that the browser asks.
 
-| Today (server) | Static replacement |
-|---|---|
-| `app/api/*` (17 routes: AniList, info, episodes, search, schedule…) | The browser asks AniList directly (`lib/anilist.ts` in the browser). Cache: the browser and the Worker. |
-| `app/api/watch` (replicas with the secret key) | The browser asks the API links of the website (public settings). A source that needs a secret signs its own links (ADR-002 §2). **Until the Kitsune gateway signs its own links, a website that uses it keeps the server build.** |
-| `app/api/report` (CMS key) | The browser posts to a public CMS report endpoint (Origin check + rate limit). CMS work. |
-| `getSite()` in `app/layout.tsx`, `legal`, `me`, `report`, `anime/[slug]/layout.tsx` | The Worker puts the public settings in the HTML; the app reads them (no request). Without the Worker: the browser asks `/api/catalog/public/site`. |
-| `app/anime/[slug]` (one page for each title) | One shell page (`/anime/_`); the Worker serves it for every `/anime/{slug}-{id}` and writes the SEO HTML (ADR-002 §6.1). |
-| `robots.ts`, `sitemap.ts` | The Worker makes them for each domain (ADR-002 §6.1). |
+How (copy this for TEMPLATE_2 to TEMPLATE_5):
+- [x] `pageExtensions`: files that only one build uses end with `.server.ts(x)` or `.static.ts(x)`. Server only:
+      `app/api/**/route.server.ts`, `app/health/route.server.ts`, `proxy.server.ts`, `layout.server.tsx`, pages that
+      read the settings on the server (`page.server.tsx`).
+- [x] Metadata files (`robots.ts`, `sitemap.ts`) keep their names: `scripts/build-static.mjs` hides them during the static
+      build (pageExtensions does not apply to them).
+- [x] One page frame for both builds (`components/site-shell.tsx`). Static: `components/static-site.tsx` loads the public
+      settings (`window.__SITE__` from the Worker, else `/api/catalog/public/site`) and puts the style on `<html>`.
+- [x] The query hooks do not change: `lib/api.ts` uses `lib/static-api.ts` in the static build (the same AniList code and
+      the same CMS rules, `lib/site-filter.ts`, in the browser). Aliases: the static build has no Redis, the server build
+      has no static API in the browser.
+- [x] One page for all titles: `/anime/_` (`generateStaticParams`); `lib/slug.ts` reads the ID from the address.
+- [x] Checked: static `/` and `/anime/21` with a style, settings from the public CMS endpoint; server build unchanged
+      (17 API routes, /health, proxy, robots.txt, sitemap.xml).
 
-Two build modes in one template, so that nothing breaks during the change:
-- `server` (today): `npm run build` — Railway, one program for each website.
-- `static`: `STATIC=1 npm run build` → `out/` — Cloudflare, one copy for all websites. Server-only files are not used.
+Open (the static build works without them, with these limits):
+- [ ] Videos: `/watch` is empty in the static build until the sources of the website sign their own links (ADR-002 §2).
+      **A website that uses the Kitsune gateway keeps the server build.**
+- [ ] Reports: a public report endpoint in the CMS (Origin check + rate limit); today the static report form fails.
+- [ ] `/api/country` (ads for some countries): the Worker answers it (the `cf-ipcountry` header).
+- [ ] AniList limit: about 30 requests each minute for each visitor; the home page makes 8. A visitor who opens many pages
+      fast can get 429. The Worker can cache the AniList answers (one cache for all visitors).
+
+What the Worker must do for the static build (ADR-002 §6.1, plus what this port found):
+- `/anime/<id>` and `/anime/<slug>-<id>` → the files of `/anime/_` (HTML, and the `__next.*` data files).
+- Next.js asks the data files with dots (`__next.anime.watch.__PAGE__.txt`), the export writes folders
+  (`__next.anime/watch/__PAGE__.txt`): map the dots to `/`. Without this, links still work (full page load).
+- Put `window.__SITE__` (public settings) and the SEO tags in the HTML; robots.txt and sitemap.xml for each domain.
 
 ## D. Home sections and layouts (not started)
 

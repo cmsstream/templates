@@ -28,7 +28,7 @@ import {
   Heart,
   TvMinimalPlay,
 } from "lucide-react";
-import { useParams } from "next/navigation";
+import { useAnimeSlug } from "@/lib/slug";
 import { useGetAnimeDetails } from "@/query/get-anime-details";
 import Loading from "@/app/loading";
 import { toast } from "sonner";
@@ -66,8 +66,8 @@ const selectOptionsFor = (t: Words): ISelectOptions[] => [
 const Page = () => {
   const { t } = useSite();
   const SelectOptions = selectOptionsFor(t);
-  const { slug } = useParams();
-  const { data: anime, isLoading } = useGetAnimeDetails(slug as string);
+  const slug = useAnimeSlug();
+  const { data: anime, isLoading } = useGetAnimeDetails(slug);
   const { toggle: toggleFavorite, has: isFavorite } = useFavorites();
   const auth = true; // the lists stay in this browser: always available
   const { bookmarks, createOrUpdateBookMark } = useBookMarks({

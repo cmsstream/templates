@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { redisGet, redisSet } from "@/lib/redis";
 import {
   EpisodeResponse,
@@ -12,6 +11,18 @@ import {
 } from "@/types/miruro-api";
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
+
+/** A short name for a cache entry (FNV-1a, 2 x 32 bits). Pure JavaScript: this file also runs in the browser
+ * (static build, ADR-002). */
+function hashKey(text: string) {
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x811c9dc5) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
 
 const MAX_MEM_ENTRIES = 150;
 const cache = new Map<string, { data: any; expiresAt: number }>();
@@ -93,7 +104,7 @@ export async function anilistQuery<T = any>(
   ttlMs = DEFAULT_TTL_MS,
 ): Promise<T> {
   const rawKey = JSON.stringify({ query: query.trim(), variables });
-  const redisKey = `anilist:v2:${createHash("sha1").update(rawKey).digest("hex")}`;
+  const redisKey = `anilist:v2:${hashKey(rawKey)}`;
   const now = Date.now();
 
   const isValidPayload = (d: any): boolean => {
