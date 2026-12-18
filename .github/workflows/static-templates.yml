@@ -64,7 +64,8 @@ jobs:
            "assets": {"html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": ["/*", "!/_next/*"]}}
           JSON
           (cd pkg && zip -qr "../$name.zip" .)
-          gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --title "$name" \
-            --notes "Build of ${{ matrix.template }} for the CMS (Save and publish deploys it to Cloudflare)."
+          # The release of this Worker: made once (an error here only means that it exists already).
+          gh release create "$name" --title "$name" --latest=false \
+            --notes "Build of ${{ matrix.template }} for the CMS (Save and publish deploys it to Cloudflare)." || true
           gh release upload "$name" "$name.zip" --clobber
           echo "::notice::Package $name.zip ($(du -h "$name.zip" | cut -f1)) is on the release $name."
