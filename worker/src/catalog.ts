@@ -36,22 +36,25 @@ export async function cachedAniList(body: string, cache: Cache, ask: typeof fetc
   return response;
 }
 
-async function query<T>(text: string, variables: Record<string, unknown>, cache: Cache, ask?: typeof fetch): Promise<T | null> {
+/** The data of AniList; null: AniList says that the item does not exist; undefined: the catalog did not answer. */
+async function query<T>(text: string, variables: Record<string, unknown>, cache: Cache, ask?: typeof fetch): Promise<T | null | undefined> {
   try {
     const answer = await cachedAniList(JSON.stringify({ query: text, variables }), cache, ask);
-    if (answer.status !== 200) return null;
-    return ((await answer.json()) as { data?: T }).data ?? null;
+    if (answer.status === 404) return null;
+    if (answer.status !== 200) return undefined;
+    return ((await answer.json()) as { data?: T }).data ?? undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
 const TITLE_FIELDS = `id title { romaji english } description(asHtml: false) coverImage { extraLarge large } bannerImage
   genres seasonYear season format episodes isAdult nextAiringEpisode { episode }`;
 
-export async function titleOf(id: number, cache: Cache, ask?: typeof fetch): Promise<Title | null> {
+/** A title; null: it does not exist; undefined: the catalog did not answer (the page still shows). */
+export async function titleOf(id: number, cache: Cache, ask?: typeof fetch): Promise<Title | null | undefined> {
   const data = await query<{ Media: Title | null }>(`query ($id: Int) { Media(id: $id, type: ANIME) { ${TITLE_FIELDS} } }`, { id }, cache, ask);
-  return data?.Media ?? null;
+  return data === undefined ? undefined : data?.Media ?? null;
 }
 
 /** The most popular titles: the links of the home page and of the sitemap. */

@@ -177,3 +177,32 @@ test("country, and the AniList cache only for the pages of this domain", async (
   await ask("https://anime.example");
   assert.equal(calls.length, before); // the second time from the cache
 });
+
+test("AniList refuses Workers: with the key of the CMS the Worker asks through the CMS", async () => {
+  const direct = globalThis.fetch;
+  const relayed = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url === "https://graphql.anilist.co") return Response.json({ errors: [{ message: "manually blocked" }] }, { status: 403 });
+    if (url === "https://cms.example/api/catalog/public/anilist") {
+      relayed.push(init.headers["X-Worker-Key"]);
+      return direct("https://graphql.anilist.co", init);
+    }
+    return direct(input, init);
+  };
+  const keyed = { ...env, CMS_WORKER_KEY: "wk" };
+  const page = await worker.handle(new Request("https://anime.example/anime/21"), keyed, ctx, cache);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<title>One Piece \| Anime Ex<\/title>/);
+  assert.ok(relayed.length > 0 && relayed.every((k) => k === "wk"));
+});
+
+test("the catalog does not answer: the title page still shows (the browser loads the title), not a 404", async () => {
+  const direct = globalThis.fetch;
+  globalThis.fetch = async (input, init) => String(input) === "https://graphql.anilist.co"
+    ? Response.json({ errors: [{ message: "manually blocked" }] }, { status: 403 })
+    : direct(input, init);
+  const page = await get("/anime/21");
+  assert.equal(page.status, 200);
+  assert.ok(ASSETS.asked.includes("/anime/_"));
+});

@@ -13,7 +13,16 @@ import { episodePage, homePage, otherPage, robotsTxt, sitemapXml, titlePage, wri
 export type Env = {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
   CMS_URL: string; // the CMS (public settings of each domain)
+  CMS_WORKER_KEY?: string; // from the CMS at deploy: the Worker asks AniList through the CMS
 };
+
+/** AniList refuses requests from Cloudflare Workers ("manually blocked"). With the key of the CMS, the Worker asks
+ *  AniList through the CMS (on Railway). Without it (tests, a deploy by hand), AniList directly. */
+const aniListVia = (env: Env): typeof fetch | undefined => env.CMS_WORKER_KEY
+  ? ((_url: RequestInfo | URL, init?: RequestInit) => fetch(`${env.CMS_URL.replace(/\/+$/, "")}/api/catalog/public/anilist`, {
+      ...init, headers: { ...(init?.headers as Record<string, string>), "X-Worker-Key": env.CMS_WORKER_KEY! },
+    })) as typeof fetch
+  : undefined;
 type Context = { waitUntil(promise: Promise<unknown>): void };
 
 const SITE_SECONDS = 300; // the settings of a website: 5 minutes (the same as the CMS answer)
@@ -58,15 +67,16 @@ function hiddenTitle(site: Site, id: number) {
   return (site.search?.hidden ?? []).includes(id) || (site.hidden ?? []).some((h) => h.catalog === "anilist" && h.id === String(id));
 }
 
-async function pageInfo(site: Site, url: URL, cache: Cache): Promise<PageInfo | number> {
+async function pageInfo(site: Site, url: URL, cache: Cache, ask?: typeof fetch): Promise<PageInfo | number> {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const catalog = site.search?.api === "anilist";
-  if (path === "/") return homePage(site, catalog ? await popular(1, 30, site.age_group === "18", cache) : []);
+  if (path === "/") return homePage(site, catalog ? await popular(1, 30, site.age_group === "18", cache, ask) : []);
   if (isTitlePath(path)) {
     const id = titleId(path);
     if (!id || !catalog) return 404;
     if (hiddenTitle(site, id)) return 410;
-    const title = await titleOf(id, cache);
+    const title = await titleOf(id, cache, ask);
+    if (title === undefined) return otherPage(site, path, false); // no catalog now: the browser loads the title
     if (!title || (title.isAdult && site.age_group !== "18")) return 404;
     return titlePage(site, title);
   }
@@ -75,7 +85,7 @@ async function pageInfo(site: Site, url: URL, cache: Cache): Promise<PageInfo | 
     const episode = Number(url.searchParams.get("ep")) || 1;
     if (!id || !catalog) return otherPage(site, path, true);
     if (hiddenTitle(site, id)) return 410;
-    const title = await titleOf(id, cache);
+    const title = await titleOf(id, cache, ask);
     return title ? episodePage(site, title, episode) : otherPage(site, path, true);
   }
   return otherPage(site, path, NO_INDEX.some((p) => path === p || path.startsWith(`${p}/`)));
@@ -102,7 +112,7 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ca
     }
     const body = await request.text();
     if (body.length > 10_000) return new Response("Not permitted", { status: 403 });
-    return cachedAniList(body, cache);
+    return cachedAniList(body, cache, aniListVia(env));
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
@@ -126,7 +136,7 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ca
   if (path === "/robots.txt") return text(robotsTxt(site), "text/plain; charset=utf-8", SITE_SECONDS);
   if (path === "/sitemap.xml") {
     const titles = site.search?.api === "anilist"
-      ? (await Promise.all([1, 2].map((p) => popular(p, 50, site!.age_group === "18", cache)))).flat()
+      ? (await Promise.all([1, 2].map((p) => popular(p, 50, site!.age_group === "18", cache, aniListVia(env))))).flat()
         .filter((t) => !hiddenTitle(site!, t.id))
       : [];
     return text(sitemapXml(site, titles), "application/xml; charset=utf-8", CATALOG_SECONDS);
@@ -136,7 +146,7 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ca
   const key = `https://pages.cache/${url.host}${url.pathname}${url.search}`;
   const saved = await cache.match(key);
   if (saved) return saved;
-  const info = await pageInfo(site, url, cache);
+  const info = await pageInfo(site, url, cache, aniListVia(env));
   let page = typeof info === "number" ? null : await env.ASSETS.fetch(new URL(asset, url).toString());
   // An address that the app does not have: the 404 page of the app, with status 404.
   const status = typeof info === "number" ? info : page!.status === 404 ? 404 : 200;
