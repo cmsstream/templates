@@ -13,6 +13,7 @@ import { AgeGate } from "@/kit/age-gate";
 import { WebAnalytics } from "@/kit/analytics";
 import { getSite } from "@/kit/cms";
 import { mainIsDark, siteMetadata, styleAttributes, themeStyle } from "@/kit/seo";
+import "@/kit/fonts";
 import { MODE_SCRIPT } from "@/kit/mode";
 import { wordsFor } from "@/kit/text";
 import { SiteProvider } from "@/components/site-context";

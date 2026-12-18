@@ -74,3 +74,8 @@ html[data-style] :is(h1, h2, h3) {
 }
 html[data-style] .kit-button { border-radius: var(--kit-radius); transition: filter var(--kit-motion); }
 @media (prefers-reduced-motion: reduce) { :root { --kit-motion: 0ms; } }
+
+/* Content on an image or a video (hero banners, poster cards): it keeps white text on a dark fade in every style,
+   because the image is behind it, not the page. Templates put .kit-on-media on such content and use a dark fade
+   (for example from-black/75). Page colors (--kit-text, --kit-muted) are never used on images. */
+.kit-on-media { color: #ffffff; }

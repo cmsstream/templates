@@ -84,17 +84,17 @@ body {
 
 /* Track */
 ::-webkit-scrollbar-track {
-  background: #000;
+  background: var(--kit-bg);
 }
 
 /* Handle */
 ::-webkit-scrollbar-thumb {
-  background: #505250;
+  background: var(--kit-border);
 }
 
 /* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: var(--kit-muted);
 }
 
 /*
@@ -106,7 +106,7 @@ body {
 
 .react-calendar-heatmap text {
   font-size: 10px;
-  fill: #aaa;
+  fill: var(--kit-muted);
 }
 
 .react-calendar-heatmap .react-calendar-heatmap-small-text {
@@ -114,6 +114,6 @@ body {
 }
 
 .react-calendar-heatmap rect:hover {
-  stroke: #555;
+  stroke: var(--kit-muted);
   stroke-width: 1px;
 }
