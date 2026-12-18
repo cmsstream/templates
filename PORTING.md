@@ -53,6 +53,8 @@ and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robo
 - [x] Home sections of the 10 layout styles (kit/sections.tsx + sections.css): the home page keeps its hero, then
       renders `<HomeSections>` when `styleOf(site.style).layout` is in `KIT_LAYOUTS`; the hero root has `.kit-hero`.
       Layout "standard" keeps the home page of the template.
+- [x] Template picker of the CMS: `preview.webp` in the template folder (a screenshot of the home page, 800x500,
+      16:10, no style) and a short `description` in template.json.
 - [ ] Repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CMS_URL (the admin adds them).
 
 ## D. Home sections and layouts (not started)
