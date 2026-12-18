@@ -42,7 +42,7 @@ jobs:
       - name: Tests of the kit and the Worker
         run: |
           npm ci --prefix ANIME/TEMPLATE_1
-          node --test kit-tests/ worker-tests/
+          node --test kit-tests/*.test.mjs worker-tests/*.test.mjs
       - name: Build
         working-directory: ${{ matrix.template }}
         env: { CMS_URL: "${{ vars.CMS_URL }}", NEXT_TELEMETRY_DISABLED: "1" }
