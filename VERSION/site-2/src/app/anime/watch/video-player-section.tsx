@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, ExternalLink, Languages, Server } from "lucide-react";
+import { AlertCircle, Captions, ExternalLink, Languages, Mic, Server } from "lucide-react";
 
 import { useAnimeStore } from "@/store/anime-store";
 import { useGetEpisodeData } from "@/query/get-episode-data";
@@ -45,6 +45,7 @@ const VideoPlayerSection = () => {
   }, [targetEpByNumber?.episodeId]);
 
   const [language, setLanguage] = useState("");
+  const [audio, setAudio] = useState<"sub" | "dub">("sub");
   const [server, setServer] = useState(0);
   const [autoSkip, setAutoSkip] = useState(true);
   const [adDone, setAdDone] = useState(false);
@@ -52,15 +53,18 @@ const VideoPlayerSection = () => {
 
   useEffect(() => {
     setLanguage(localStorage.getItem("preferredLanguage") || "");
+    if (localStorage.getItem("preferredAudio") === "dub") setAudio("dub");
     const storedSkip = localStorage.getItem("autoSkip");
     if (storedSkip !== null) setAutoSkip(storedSkip === "true");
   }, []);
   useEffect(() => {
     setServer(0);
     setAdDone(false);
-  }, [activeEpisodeId]);
+  }, [activeEpisodeId, audio]);
 
-  const { data: episodeData, isLoading: isLoadingData, isError } = useGetEpisodeData(activeEpisodeId, language);
+  // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
+  const watchId = activeEpisodeId.replace(/\/(sub|dub)\//, `/${audio}/`);
+  const { data: episodeData, isLoading: isLoadingData, isError } = useGetEpisodeData(watchId, language);
   const currentEpNumber =
     allEpisodesData?.episodes?.find((e) => e.episodeId === activeEpisodeId)?.number || Number(epParam) || 1;
 
@@ -78,6 +82,12 @@ const VideoPlayerSection = () => {
     [episodeData],
   );
   const chosen = servers[server] ?? servers[0];
+  const serverList = servers.map((s, i) => ({ serverId: i + 1, serverName: s.name }));
+
+  function chooseAudio(value: "sub" | "dub") {
+    setAudio(value);
+    localStorage.setItem("preferredAudio", value);
+  }
 
   function chooseLanguage(value: string) {
     setLanguage(value);
@@ -125,18 +135,18 @@ const VideoPlayerSection = () => {
     screen = (
       <div data-ad-click="video">
         <KitsunePlayer
-          key={`${activeEpisodeId}-${first.url}`}
+          key={`${watchId}-${first.url}`}
           episodeInfo={info}
           serversData={{
             episodeId: activeEpisodeId, episodeNo: String(currentEpNumber),
-            sub: servers.map((s, i) => ({ serverId: i + 1, serverName: s.name })), dub: [], raw: [],
+            sub: audio === "sub" ? serverList : [], dub: audio === "dub" ? serverList : [], raw: [],
           }}
           animeInfo={{
             id: String(animeIdParam || anime?.anime?.info?.id || "0"),
             title: anime?.anime?.info?.name || "Anime",
             image: anime?.anime?.info?.poster || "",
           }}
-          subOrDub="sub"
+          subOrDub={audio}
           autoSkip={autoSkip}
           onError={() => server + 1 < servers.length && setServer(server + 1)}
         />
@@ -152,6 +162,17 @@ const VideoPlayerSection = () => {
 
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full p-5 bg-card border border-border rounded-xl">
         <div className="flex flex-col gap-3 w-full md:w-auto">
+          <div role="group" aria-label={`${t.langSub} / ${t.langDub}`} className="flex flex-wrap items-center gap-2.5">
+            {audio === "sub"
+              ? <Captions className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />
+              : <Mic className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />}
+            {(["sub", "dub"] as const).map((value) => (
+              <Button key={value} size="sm" aria-pressed={value === audio} onClick={() => chooseAudio(value)}
+                className={`font-bold text-xs px-3 ${value === audio ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                {value === "sub" ? t.langSub : t.langDub}
+              </Button>
+            ))}
+          </div>
           {servers.length > 1 && (
             <div className="flex flex-wrap items-center gap-2.5">
               <Server className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />

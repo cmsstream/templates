@@ -228,7 +228,7 @@ const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
     answer = merge(await Promise.allSettled(all.slice(i, i + MAX_PROVIDERS).map(async ({ provider, episode }) => {
       const path = text(episode!.id).replace(/^\/+/, "");
       const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
-      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? `${ask.root}/proxy` : "");
+      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? `${ask.root}/proxy` : "", provider);
     })));
   }
   return answer;
@@ -249,13 +249,20 @@ function proxied(proxy: string, url: string, headers: Record<string, string>, pl
   return `${proxy}?${params}`;
 }
 
-function watchAnswer(body: Raw, origin: string, audio: Audio, proxy = ""): EpisodeAnswer {
+/** The name of a server button: "Provider · server of the provider" (two providers often both call a stream "HD-2"). */
+function serverName(provider: string, server: string, fallback: string) {
+  const who = provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : "";
+  return who ? (server ? `${who} · ${server}` : who) : server || fallback;
+}
+
+function watchAnswer(body: Raw, origin: string, audio: Audio, proxy = "", provider = ""): EpisodeAnswer {
   const headers = headersOf(body.headers);
   const top = tracks(body.subtitles);
   const streams = [...list(body.streams)]
     .sort((a, b) => Number(a.priority ?? 0) - Number(b.priority ?? 0))
     .map((s) => {
-      const found = stream(origin, audio, s.url, kind(text(s.url), s.type), s, [...tracks(s.subtitles), ...top], headers);
+      const named = { ...s, server: serverName(provider, text(s.server), origin) };
+      const found = stream(origin, audio, s.url, kind(text(s.url), s.type), named, [...tracks(s.subtitles), ...top], headers);
       if (!proxy || !found || found.type !== "hls") return found;
       return {
         ...found, headers: {},
@@ -270,7 +277,7 @@ function watchAnswer(body: Raw, origin: string, audio: Audio, proxy = ""): Episo
 /** Kuhi API: /anime/extract/{id}?e={n}&type={sub|dub}. The server chooses the provider. */
 const kuhi: Format = async (ask, q, origin) => {
   const body = object(await ask(`/anime/extract/${q.anilistId}?e=${q.episode}&type=${q.audio}`));
-  return watchAnswer(body, text(body.provider) ? `${origin} ${text(body.provider)}` : origin, q.audio);
+  return watchAnswer(body, text(body.provider) ? `${origin} ${text(body.provider)}` : origin, q.audio, "", text(body.provider));
 };
 
 const FORMATS: Record<string, Format> = {
