@@ -33,7 +33,7 @@ const HeroSection = (props: IHeroSectionProps) => {
     return <LoadingSkeleton />;
 
   return (
-    <div className="h-[80vh] w-full relative">
+    <div className="kit-hero h-[80vh] w-full relative">
       <Carousel className="w-full" setApi={setApi} opts={{ loop: true }}>
         <CarouselContent>
           {props.spotlightAnime.map((anime, index) => (
@@ -77,7 +77,7 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
 
   return (
     <div
-      className="w-full bg-cover bg-no-repeat bg-center h-[80vh] relative"
+      className="kit-hero w-full bg-cover bg-no-repeat bg-center h-[80vh] relative"
       style={{ backgroundImage: `url(${bgImage})` }}
     >
       {/* On the image (kit rule): a dark fade and white text in every style. Only a short strip at the very
@@ -134,7 +134,7 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
 
 const LoadingSkeleton = () => {
   return (
-    <div className="h-[80vh] w-full relative">
+    <div className="kit-hero h-[80vh] w-full relative">
       <div className="w-full h-[calc(100%-5.25rem)] mt-[5.25rem] relative z-20">
         <Container className="w-full h-full flex flex-col justify-end md:justify-center pb-10">
           <div className="space-y-2 lg:w-[40vw]">

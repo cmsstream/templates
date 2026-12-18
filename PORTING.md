@@ -50,6 +50,9 @@ and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robo
 `/api/country`, AniList cache (`/_anilist`, used by `lib/anilist.ts` in the static build). Deploy: GitHub Action.
 - [x] CMS: "Save and publish" for a static template = the route of the domain to the Worker of the template (no Railway;
       a website that ran on Railway leaves it). Health check: `https://<domain>/robots.txt`.
+- [x] Home sections of the 10 layout styles (kit/sections.tsx + sections.css): the home page keeps its hero, then
+      renders `<HomeSections>` when `styleOf(site.style).layout` is in `KIT_LAYOUTS`; the hero root has `.kit-hero`.
+      Layout "standard" keeps the home page of the template.
 - [ ] Repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CMS_URL (the admin adds them).
 
 ## D. Home sections and layouts (not started)

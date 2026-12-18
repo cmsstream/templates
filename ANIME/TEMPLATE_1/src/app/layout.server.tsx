@@ -1,6 +1,7 @@
 // Server build (ADR-002): the settings come from the CMS on the server; the HTML has the style from the start.
 import "./globals.css";
 import "@/kit/theme.css";
+import "@/kit/sections.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 

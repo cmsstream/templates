@@ -2,6 +2,7 @@
 // settings of its domain (components/static-site.tsx); the Worker of Cloudflare writes the SEO tags.
 import "./globals.css";
 import "@/kit/theme.css";
+import "@/kit/sections.css";
 import localFont from "next/font/local";
 
 import "@/kit/fonts";
