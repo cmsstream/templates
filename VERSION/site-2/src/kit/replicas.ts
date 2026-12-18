@@ -11,6 +11,8 @@
 // EpisodeAnswer.trace without the address (the page can show it in the browser console). REPLICA_LOG=off stops
 // the server log.
 
+import { createHmac } from "node:crypto";
+
 export type Audio = "sub" | "dub";
 export type CleanTrack = { url: string; language: string; label: string };
 export type CleanStream = {
@@ -18,7 +20,8 @@ export type CleanStream = {
   subtitles: CleanTrack[]; origin: string; headers: Record<string, string>;
 };
 export type Skip = { start: number; end: number };
-export type Replica = { name: string; format: string; url: string };
+/** key: a protected server (CMS → API links → Secret key). The calls send it, the proxy links are signed with it. */
+export type Replica = { name: string; format: string; url: string; key?: string };
 export type EpisodeQuestion = {
   anilistId: number;
   episode: number;
@@ -31,7 +34,8 @@ export type TraceEntry = { replica: string; format: string; path?: string; statu
 export type EpisodeAnswer = { streams: (CleanStream | null)[]; intro: Skip | null; outro: Skip | null; trace?: TraceEntry[] };
 
 type Raw = Record<string, unknown>;
-type Ask = ((path: string, seconds?: number) => Promise<unknown>) & { note: (text: string) => void; root: string };
+type Proxy = { base: string; key: string };
+type Ask = ((path: string, seconds?: number) => Promise<unknown>) & { note: (text: string) => void; root: string; key: string };
 type Format = (ask: Ask, q: Required<Omit<EpisodeQuestion, "titles">> & Pick<EpisodeQuestion, "titles">, origin: string) => Promise<EpisodeAnswer>;
 
 const TIMEOUT = 30_000; // each call to a replica: after 30 seconds the template stops waiting
@@ -228,7 +232,7 @@ const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
     answer = merge(await Promise.allSettled(all.slice(i, i + MAX_PROVIDERS).map(async ({ provider, episode }) => {
       const path = text(episode!.id).replace(/^\/+/, "");
       const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
-      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? `${ask.root}/proxy` : "", provider);
+      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? { base: `${ask.root}/proxy`, key: ask.key } : null, provider);
     })));
   }
   return answer;
@@ -237,7 +241,9 @@ const watchPath = watchPathVia(false);
 
 /** Kitsune /proxy?url=&referer=&headers=&playlist_key=: it sends the Referer, decrypts the Flix manifests (playlist_key)
  * and rewrites each line of the m3u8 to itself. It reads the whole answer in memory and has no Range: not for MP4. */
-function proxied(proxy: string, url: string, headers: Record<string, string>, playlistKey = "") {
+const SIGNED_SECONDS = 6 * 3600; // a signed video link works 6 hours (a long episode, a pause)
+
+function proxied(proxy: Proxy, url: string, headers: Record<string, string>, playlistKey = "") {
   const params = new URLSearchParams({ url });
   const rest = { ...headers };
   const referer = rest.Referer || rest.referer;
@@ -246,7 +252,11 @@ function proxied(proxy: string, url: string, headers: Record<string, string>, pl
   if (referer) params.set("referer", referer);
   if (Object.keys(rest).length) params.set("headers", JSON.stringify(rest));
   if (playlistKey) params.set("playlist_key", playlistKey);
-  return `${proxy}?${params}`;
+  if (!proxy.key) return `${proxy.base}?${params}`;
+  // Protected server: the gateway accepts the link only with this signature (HMAC of the path and the query).
+  params.set("exp", String(Math.floor(Date.now() / 1000) + SIGNED_SECONDS));
+  const signed = `${new URL(proxy.base).pathname}?${params}`;
+  return `${proxy.base}?${params}&sig=${createHmac("sha256", proxy.key).update(signed).digest("base64url")}`;
 }
 
 /** The name of a server button: "Provider · server of the provider" (two providers often both call a stream "HD-2"). */
@@ -255,7 +265,7 @@ function serverName(provider: string, server: string, fallback: string) {
   return who ? (server ? `${who} · ${server}` : who) : server || fallback;
 }
 
-function watchAnswer(body: Raw, origin: string, audio: Audio, proxy = "", provider = ""): EpisodeAnswer {
+function watchAnswer(body: Raw, origin: string, audio: Audio, proxy: Proxy | null = null, provider = ""): EpisodeAnswer {
   const headers = headersOf(body.headers);
   const top = tracks(body.subtitles);
   const streams = [...list(body.streams)]
@@ -277,7 +287,7 @@ function watchAnswer(body: Raw, origin: string, audio: Audio, proxy = "", provid
 /** Kuhi API: /anime/extract/{id}?e={n}&type={sub|dub}. The server chooses the provider. */
 const kuhi: Format = async (ask, q, origin) => {
   const body = object(await ask(`/anime/extract/${q.anilistId}?e=${q.episode}&type=${q.audio}`));
-  return watchAnswer(body, text(body.provider) ? `${origin} ${text(body.provider)}` : origin, q.audio, "", text(body.provider));
+  return watchAnswer(body, text(body.provider) ? `${origin} ${text(body.provider)}` : origin, q.audio, null, text(body.provider));
 };
 
 const FORMATS: Record<string, Format> = {
@@ -311,7 +321,10 @@ function asker(replica: Replica, trace: TraceEntry[]): Ask {
     const start = Date.now();
     let response: Response;
     try {
-      response = await fetch(address, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+      response = await fetch(address, {
+        cache: "no-store", signal: AbortSignal.timeout(TIMEOUT),
+        ...(replica.key ? { headers: { Authorization: `Bearer ${replica.key}` } } : {}),
+      });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       say({ ...who, path, status: "error", ms: Date.now() - start, note: reason }, `GET ${address} -> ERROR ${reason}`, true);
@@ -340,6 +353,7 @@ function asker(replica: Replica, trace: TraceEntry[]): Ask {
   };
   return Object.assign(ask, {
     root,
+    key: replica.key ?? "",
     note: (text: string) => say({ ...who, note: text }, text),
   });
 }
