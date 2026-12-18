@@ -48,7 +48,8 @@ Open (the static build works without them, with these limits):
 Worker (TEMPLATES/worker, done 2026-12-18, 8 tests): settings in the HTML (`window.__SITE__`), style on `<html>`, SEO tags
 and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robots.txt and sitemap.xml for each domain,
 `/api/country`, AniList cache (`/_anilist`, used by `lib/anilist.ts` in the static build). Deploy: GitHub Action.
-- [ ] CMS: "Save and publish" for a static template = the route of the domain to the Worker of the template (no Railway).
+- [x] CMS: "Save and publish" for a static template = the route of the domain to the Worker of the template (no Railway;
+      a website that ran on Railway leaves it). Health check: `https://<domain>/robots.txt`.
 - [ ] Repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CMS_URL (the admin adds them).
 
 ## D. Home sections and layouts (not started)
