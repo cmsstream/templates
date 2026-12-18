@@ -1,0 +1,165 @@
+{
+  "_about": "ADR-002: the 20 styles. The templates (kit/styles.ts) and the CMS (the style picker) read this file. A style = colors made from the brand color + tokens + a home layout. Fonts: the first name is used if the template has it, else the next ones. tint = how much of the brand hue goes into the background (0 = gray, 1 = full). l = lightness in %.",
+  "styles": {
+    "cinematic": {
+      "name": "Cinematic", "kind": "look", "layout": "standard", "mode": "dark",
+      "bg": { "l": 5, "tint": 0.12 }, "surface": { "l": 11, "tint": 0.14 }, "text": { "l": 95, "tint": 0.04 },
+      "font": { "heading": "'Oswald Variable', 'Oswald', 'Arial Narrow', sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 700, "case": "uppercase", "tracking": "0.02em" },
+      "radius": "0.5rem", "border": "0px", "shadow": "0 24px 60px rgb(0 0 0 / 0.55)", "blur": "0px",
+      "spacing": "relaxed", "motion": "soft"
+    },
+    "minimalist": {
+      "name": "Minimalist", "kind": "look", "layout": "standard", "mode": "light",
+      "bg": { "l": 99, "tint": 0.02 }, "surface": { "l": 96, "tint": 0.03 }, "text": { "l": 12, "tint": 0.05 },
+      "font": { "heading": "'Inter Variable', 'Inter', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "-0.01em" },
+      "radius": "0.375rem", "border": "1px", "shadow": "none", "blur": "0px",
+      "spacing": "relaxed", "motion": "none"
+    },
+    "editorial": {
+      "name": "Editorial", "kind": "layout", "layout": "editorial", "mode": "light",
+      "bg": { "l": 98, "tint": 0.03 }, "surface": { "l": 95, "tint": 0.04 }, "text": { "l": 10, "tint": 0.04 },
+      "font": { "heading": "'Playfair Display Variable', 'Playfair Display', Georgia, serif", "body": "'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif" },
+      "heading": { "weight": 700, "case": "none", "tracking": "-0.01em" },
+      "radius": "0rem", "border": "1px", "shadow": "none", "blur": "0px",
+      "spacing": "relaxed", "motion": "none"
+    },
+    "compact": {
+      "name": "Compact", "kind": "layout", "layout": "compact", "mode": "dark",
+      "bg": { "l": 8, "tint": 0.08 }, "surface": { "l": 13, "tint": 0.1 }, "text": { "l": 93, "tint": 0.03 },
+      "font": { "heading": "'Inter Variable', 'Inter', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0em" },
+      "radius": "0.375rem", "border": "1px", "shadow": "none", "blur": "0px",
+      "spacing": "compact", "motion": "none"
+    },
+    "bento-grid": {
+      "name": "Bento Grid", "kind": "layout", "layout": "bento", "mode": "dark",
+      "bg": { "l": 6, "tint": 0.1 }, "surface": { "l": 13, "tint": 0.16 }, "text": { "l": 95, "tint": 0.03 },
+      "font": { "heading": "'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 700, "case": "none", "tracking": "-0.02em" },
+      "radius": "1.25rem", "border": "1px", "shadow": "none", "blur": "0px",
+      "spacing": "normal", "motion": "soft"
+    },
+    "magazine": {
+      "name": "Magazine", "kind": "layout", "layout": "magazine", "mode": "light",
+      "bg": { "l": 97, "tint": 0.04 }, "surface": { "l": 100, "tint": 0 }, "text": { "l": 11, "tint": 0.05 },
+      "font": { "heading": "'Playfair Display Variable', 'Playfair Display', Georgia, serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 800, "case": "none", "tracking": "-0.015em" },
+      "radius": "0.25rem", "border": "1px", "shadow": "0 1px 2px rgb(0 0 0 / 0.06)", "blur": "0px",
+      "spacing": "normal", "motion": "none"
+    },
+    "gallery": {
+      "name": "Gallery", "kind": "layout", "layout": "gallery", "mode": "dark",
+      "bg": { "l": 4, "tint": 0.04 }, "surface": { "l": 9, "tint": 0.05 }, "text": { "l": 96, "tint": 0.02 },
+      "font": { "heading": "'Inter Variable', 'Inter', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0em" },
+      "radius": "0.75rem", "border": "0px", "shadow": "none", "blur": "0px",
+      "spacing": "normal", "motion": "soft"
+    },
+    "masonry": {
+      "name": "Masonry", "kind": "layout", "layout": "masonry", "mode": "dark",
+      "bg": { "l": 7, "tint": 0.08 }, "surface": { "l": 12, "tint": 0.1 }, "text": { "l": 94, "tint": 0.03 },
+      "font": { "heading": "'Nunito Variable', 'Nunito', system-ui, sans-serif", "body": "'Nunito Variable', 'Nunito', system-ui, sans-serif" },
+      "heading": { "weight": 800, "case": "none", "tracking": "0em" },
+      "radius": "0.875rem", "border": "0px", "shadow": "0 8px 24px rgb(0 0 0 / 0.35)", "blur": "0px",
+      "spacing": "normal", "motion": "soft"
+    },
+    "dashboard": {
+      "name": "Dashboard", "kind": "layout", "layout": "dashboard", "mode": "dark",
+      "bg": { "l": 7, "tint": 0.06 }, "surface": { "l": 12, "tint": 0.08 }, "text": { "l": 93, "tint": 0.03 },
+      "font": { "heading": "'Inter Variable', 'Inter', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0em" },
+      "radius": "0.5rem", "border": "1px", "shadow": "none", "blur": "0px",
+      "spacing": "compact", "motion": "none"
+    },
+    "fullscreen": {
+      "name": "Fullscreen", "kind": "layout", "layout": "fullscreen", "mode": "dark",
+      "bg": { "l": 3, "tint": 0.06 }, "surface": { "l": 9, "tint": 0.08 }, "text": { "l": 97, "tint": 0.02 },
+      "font": { "heading": "'Oswald Variable', 'Oswald', 'Arial Narrow', sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 700, "case": "uppercase", "tracking": "0.03em" },
+      "radius": "0rem", "border": "0px", "shadow": "none", "blur": "0px",
+      "spacing": "relaxed", "motion": "soft"
+    },
+    "glassmorphism": {
+      "name": "Glassmorphism", "kind": "look", "layout": "standard", "mode": "dark",
+      "bg": { "l": 9, "tint": 0.45 }, "surface": { "l": 18, "tint": 0.35, "alpha": 0.55 }, "text": { "l": 97, "tint": 0.03 },
+      "font": { "heading": "'Poppins', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0em" },
+      "radius": "1rem", "border": "1px", "shadow": "0 8px 32px rgb(0 0 0 / 0.35)", "blur": "16px",
+      "spacing": "normal", "motion": "soft"
+    },
+    "flat-design": {
+      "name": "Flat Design", "kind": "look", "layout": "standard", "mode": "light",
+      "bg": { "l": 97, "tint": 0.06 }, "surface": { "l": 91, "tint": 0.12 }, "text": { "l": 13, "tint": 0.06 },
+      "font": { "heading": "'Poppins', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 700, "case": "none", "tracking": "0em" },
+      "radius": "0.25rem", "border": "0px", "shadow": "none", "blur": "0px",
+      "spacing": "normal", "motion": "none"
+    },
+    "neo-brutalism": {
+      "name": "Neo-Brutalism", "kind": "look", "layout": "standard", "mode": "light",
+      "bg": { "l": 94, "tint": 0.55 }, "surface": { "l": 100, "tint": 0 }, "text": { "l": 6, "tint": 0 },
+      "font": { "heading": "'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif", "body": "'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif" },
+      "heading": { "weight": 800, "case": "uppercase", "tracking": "0em" },
+      "radius": "0rem", "border": "3px", "shadow": "4px 4px 0 var(--kit-text)", "blur": "0px",
+      "spacing": "normal", "motion": "bold", "borderColor": "text"
+    },
+    "floating-ui": {
+      "name": "Floating UI", "kind": "look", "layout": "standard", "mode": "light",
+      "bg": { "l": 96, "tint": 0.08 }, "surface": { "l": 100, "tint": 0 }, "text": { "l": 14, "tint": 0.06 },
+      "font": { "heading": "'Poppins', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0em" },
+      "radius": "1.25rem", "border": "0px", "shadow": "0 18px 40px rgb(0 0 0 / 0.12)", "blur": "0px",
+      "spacing": "relaxed", "motion": "soft"
+    },
+    "japanese-minimalism": {
+      "name": "Japanese Minimalism", "kind": "look", "layout": "standard", "mode": "light",
+      "bg": { "l": 96, "tint": 0.05, "hue": 40 }, "surface": { "l": 93, "tint": 0.07, "hue": 40 }, "text": { "l": 15, "tint": 0.05, "hue": 30 },
+      "font": { "heading": "'Noto Serif JP Variable', 'Noto Serif JP', 'Noto Serif', Georgia, serif", "body": "'Noto Sans JP Variable', 'Noto Sans JP', 'Noto Sans', system-ui, sans-serif" },
+      "heading": { "weight": 500, "case": "none", "tracking": "0.04em" },
+      "radius": "0.125rem", "border": "1px", "shadow": "none", "blur": "0px",
+      "spacing": "relaxed", "motion": "none"
+    },
+    "cyberpunk": {
+      "name": "Cyberpunk", "kind": "look", "layout": "standard", "mode": "dark",
+      "bg": { "l": 5, "tint": 0.4 }, "surface": { "l": 10, "tint": 0.45 }, "text": { "l": 95, "tint": 0.15 },
+      "font": { "heading": "'Orbitron Variable', 'Orbitron', 'Rajdhani', sans-serif", "body": "'Rajdhani', 'Inter Variable', 'Inter', sans-serif" },
+      "heading": { "weight": 700, "case": "uppercase", "tracking": "0.08em" },
+      "radius": "0rem", "border": "1px", "shadow": "0 0 18px color-mix(in srgb, var(--brand) 45%, transparent)", "blur": "0px",
+      "spacing": "normal", "motion": "bold", "borderColor": "brand"
+    },
+    "futuristic": {
+      "name": "Futuristic", "kind": "look", "layout": "standard", "mode": "dark",
+      "bg": { "l": 6, "tint": 0.3 }, "surface": { "l": 13, "tint": 0.3, "alpha": 0.75 }, "text": { "l": 96, "tint": 0.05 },
+      "font": { "heading": "'Exo 2 Variable', 'Exo 2', 'Inter Variable', 'Inter', sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0.02em" },
+      "radius": "1.5rem", "border": "1px", "shadow": "0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent), 0 12px 40px rgb(0 0 0 / 0.4)", "blur": "8px",
+      "spacing": "normal", "motion": "soft"
+    },
+    "dark-luxury": {
+      "name": "Dark Luxury", "kind": "look", "layout": "standard", "mode": "dark",
+      "bg": { "l": 4, "tint": 0.04 }, "surface": { "l": 9, "tint": 0.06 }, "text": { "l": 92, "tint": 0.1, "hue": 45 },
+      "font": { "heading": "'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 600, "case": "none", "tracking": "0.03em" },
+      "radius": "0.25rem", "border": "1px", "shadow": "0 20px 50px rgb(0 0 0 / 0.6)", "blur": "0px",
+      "spacing": "relaxed", "motion": "soft", "borderColor": "brand"
+    },
+    "anime-showcase": {
+      "name": "Anime Showcase", "kind": "layout", "layout": "showcase", "mode": "dark",
+      "bg": { "l": 8, "tint": 0.25 }, "surface": { "l": 14, "tint": 0.25 }, "text": { "l": 96, "tint": 0.04 },
+      "font": { "heading": "'Nunito Variable', 'Nunito', system-ui, sans-serif", "body": "'Nunito Variable', 'Nunito', system-ui, sans-serif" },
+      "heading": { "weight": 900, "case": "none", "tracking": "0em" },
+      "radius": "1rem", "border": "0px", "shadow": "0 10px 30px rgb(0 0 0 / 0.4)", "blur": "0px",
+      "spacing": "normal", "motion": "bold"
+    },
+    "streaming-platform": {
+      "name": "Streaming Platform", "kind": "layout", "layout": "streaming", "mode": "dark",
+      "bg": { "l": 6, "tint": 0 }, "surface": { "l": 11, "tint": 0.02 }, "text": { "l": 96, "tint": 0 },
+      "font": { "heading": "'Inter Variable', 'Inter', system-ui, sans-serif", "body": "'Inter Variable', 'Inter', system-ui, sans-serif" },
+      "heading": { "weight": 700, "case": "none", "tracking": "-0.01em" },
+      "radius": "0.375rem", "border": "0px", "shadow": "none", "blur": "0px",
+      "spacing": "normal", "motion": "soft"
+    }
+  }
+}
