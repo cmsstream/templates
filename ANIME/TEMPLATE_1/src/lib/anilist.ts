@@ -11,6 +11,24 @@ import {
 } from "@/types/miruro-api";
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
+// Static build (ADR-002): the Worker of the website keeps one AniList cache for all visitors (fewer requests, no
+// limit for one visitor). Without the Worker (or if it fails), the browser asks AniList directly.
+const WORKER_ANILIST = "/_anilist";
+
+async function postAniList(body: string): Promise<Response> {
+  const init: RequestInit = {
+    method: "POST", body, cache: "no-store", headers: { "Content-Type": "application/json", Accept: "application/json" },
+  };
+  if (process.env.NEXT_PUBLIC_STATIC === "1" && typeof window !== "undefined") {
+    try {
+      const viaWorker = await fetch(WORKER_ANILIST, init);
+      if (viaWorker.ok && (viaWorker.headers.get("Content-Type") ?? "").includes("json")) return viaWorker;
+    } catch {
+      // no Worker (local test) or it does not answer: AniList directly
+    }
+  }
+  return fetch(ANILIST_ENDPOINT, init);
+}
 
 /** A short name for a cache entry (FNV-1a, 2 x 32 bits). Pure JavaScript: this file also runs in the browser
  * (static build, ADR-002). */
@@ -140,15 +158,7 @@ export async function anilistQuery<T = any>(
   }
 
   const reqPromise = (async (): Promise<T> => {
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ query, variables }),
-      cache: "no-store",
-    });
+    const res = await postAniList(JSON.stringify({ query, variables }));
 
     if (res.status === 404) {
       return null as T;

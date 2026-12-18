@@ -6,3 +6,5 @@ build/
 .env.*
 !.env.example
 *SECRET*
+wrangler.generated.json
+.wrangler/

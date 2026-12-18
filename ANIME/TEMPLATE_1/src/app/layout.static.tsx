@@ -2,7 +2,6 @@
 // settings of its domain (components/static-site.tsx); the Worker of Cloudflare writes the SEO tags.
 import "./globals.css";
 import "@/kit/theme.css";
-import type { Metadata } from "next";
 import localFont from "next/font/local";
 
 import "@/kit/fonts";
@@ -15,7 +14,7 @@ const geistSans = localFont({
   weight: "100 900",
 });
 
-export const metadata: Metadata = { title: " " }; // the Worker writes the real title and description
+// No metadata here: the Worker writes the title and the SEO tags of each page; Next.js must not replace them.
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

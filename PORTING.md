@@ -41,15 +41,15 @@ Open (the static build works without them, with these limits):
 - [ ] Videos: `/watch` is empty in the static build until the sources of the website sign their own links (ADR-002 §2).
       **A website that uses the Kitsune gateway keeps the server build.**
 - [ ] Reports: a public report endpoint in the CMS (Origin check + rate limit); today the static report form fails.
-- [ ] `/api/country` (ads for some countries): the Worker answers it (the `cf-ipcountry` header).
-- [ ] AniList limit: about 30 requests each minute for each visitor; the home page makes 8. A visitor who opens many pages
-      fast can get 429. The Worker can cache the AniList answers (one cache for all visitors).
+- [x] `/api/country` (ads for some countries): the Worker answers it.
+- [x] AniList limit: the browser asks through the AniList cache of the Worker (one cache for all visitors), and AniList
+      directly only if the Worker fails.
 
-What the Worker must do for the static build (ADR-002 §6.1, plus what this port found):
-- `/anime/<id>` and `/anime/<slug>-<id>` → the files of `/anime/_` (HTML, and the `__next.*` data files).
-- Next.js asks the data files with dots (`__next.anime.watch.__PAGE__.txt`), the export writes folders
-  (`__next.anime/watch/__PAGE__.txt`): map the dots to `/`. Without this, links still work (full page load).
-- Put `window.__SITE__` (public settings) and the SEO tags in the HTML; robots.txt and sitemap.xml for each domain.
+Worker (TEMPLATES/worker, done 2026-12-18, 8 tests): settings in the HTML (`window.__SITE__`), style on `<html>`, SEO tags
+and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robots.txt and sitemap.xml for each domain,
+`/api/country`, AniList cache (`/_anilist`, used by `lib/anilist.ts` in the static build). Deploy: GitHub Action.
+- [ ] CMS: "Save and publish" for a static template = the route of the domain to the Worker of the template (no Railway).
+- [ ] Repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and variable CMS_URL (the admin adds them).
 
 ## D. Home sections and layouts (not started)
 

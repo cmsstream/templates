@@ -44,5 +44,7 @@
     "miruro",
     "anivexa",
     "kuhi"
-  ]
+  ],
+  "static": true,
+  "worker": "cms-tpl-anime-template-1"
 }

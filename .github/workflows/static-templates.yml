@@ -1,0 +1,62 @@
+# ADR-002: build each static template and deploy its Cloudflare Worker when a template, the kit or the Worker changes.
+# A template is static when its template.json has "static": true.
+# Secrets of this repository (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   a token with "Workers Scripts: Edit" (account)
+#   CLOUDFLARE_ACCOUNT_ID  the account of the domains of the websites
+# Variable: CMS_URL (https://…, the CMS). Without the secrets the build runs (a test) and the deploy is skipped.
+name: static templates
+
+on:
+  push:
+    branches: [main]
+    paths: ["ANIME/**", "MANGA-MANHWA-WEBSTOON/**", "COMICS/**", "MOVIES-TV/**", "ADULT/**", "ANIME-ADULT/**",
+            "MANGA-MANHWA-WEBSTOON-ADULT/**", "COMICS-ADULT/**", "kit/**", "worker/**", ".github/workflows/static-templates.yml"]
+  workflow_dispatch:
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          list=$(for f in */TEMPLATE_*/template.json; do
+            node -e "const t=require('./'+process.argv[1]); if (t.static) console.log(process.argv[1].replace('/template.json',''))" "$f"; done \
+            | node -e "const l=require('fs').readFileSync(0,'utf8').split('\n').filter(Boolean); console.log(JSON.stringify(l))")
+          echo "templates=$list" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: find
+    if: needs.find.outputs.templates != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJson(needs.find.outputs.templates) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tests of the kit and the Worker
+        run: |
+          npm ci --prefix ANIME/TEMPLATE_1
+          node --test kit-tests/ worker-tests/
+      - name: Build
+        working-directory: ${{ matrix.template }}
+        env: { CMS_URL: "${{ vars.CMS_URL }}", NEXT_TELEMETRY_DISABLED: "1" }
+        run: |
+          npm ci
+          npm run build:static
+      - name: Deploy the Worker
+        env:
+          CMS_URL: ${{ vars.CMS_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::No Cloudflare secrets: the Worker is not deployed (the build passed)."
+            exit 0
+          fi
+          node worker/deploy.mjs "${{ matrix.template }}"

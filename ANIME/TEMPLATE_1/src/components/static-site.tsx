@@ -49,6 +49,8 @@ export function StaticSite({ children }: { children: React.ReactNode }) {
       </main>
     );
   }
-  if (!site) return <div className="min-h-screen" aria-busy="true" />;
+  // Until the settings are loaded. The Worker writes the main text and links of the page in it (for Google); React does
+  // not compare the content of an element with dangerouslySetInnerHTML, thus this text causes no hydration error.
+  if (!site) return <div id="kit-seo" className="min-h-screen" aria-busy="true" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />;
   return <SiteShell site={site}>{children}</SiteShell>;
 }
