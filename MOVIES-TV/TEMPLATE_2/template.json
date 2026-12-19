@@ -1,0 +1,34 @@
+{
+  "name": "Movies 2 (Quiet Cinema Magazine)",
+  "category": "movies",
+  "description": "A calm editorial cinema magazine: wide margins, thin rules, small caps labels and large light display type. One film of the day, uneven still grids, typographic lists by decade and country.",
+  "blueprint": "MUBI",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "TMDB_URL": "tmdb",
+    "OMDB_URL": "omdb"
+  },
+  "pages": [
+    "/",
+    "/films",
+    "/series",
+    "/decade/{year}",
+    "/country/{code}",
+    "/genre/{id}",
+    "/search",
+    "/title/{id}",
+    "/title/{id}/watch",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

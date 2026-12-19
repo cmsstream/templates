@@ -1,0 +1,31 @@
+{
+  "name": "Anime Adult 1 (Poster App)",
+  "category": "anime_adult",
+  "description": "An app-like dark interface: a fixed side drawer, rows of tall poster cards with hover panels, a tag-first filter dialog and a watch layout with an episode strip.",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "MAL_URL": "mal"
+  },
+  "pages": [
+    "/",
+    "/browse",
+    "/search",
+    "/tags",
+    "/random",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ],
+  "blueprint": "Hanime"
+}

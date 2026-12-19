@@ -1,0 +1,33 @@
+{
+  "name": "Adult 1 (Dark Sections)",
+  "category": "adult",
+  "description": "A dark, dense video site in three header levels with wide menu panels, sectioned home rows, a left filter column and a player stage with related videos beside it.",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "THEPORNDB_URL": "theporndb"
+  },
+  "pages": [
+    "/",
+    "/videos",
+    "/search",
+    "/categories",
+    "/channels",
+    "/channel/{id}",
+    "/performers",
+    "/performer/{id}",
+    "/title/{id}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ],
+  "blueprint": "Pornhub"
+}

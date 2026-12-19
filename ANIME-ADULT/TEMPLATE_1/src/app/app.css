@@ -1,0 +1,58 @@
+/* The look of the app frame: drawer, poster cards, dialogs. Colors come from the kit variables only. */
+.app { --rail: 15rem; min-height: 100dvh; }
+.app[data-folded="true"] { --rail: 4.75rem; }
+@media (min-width: 48rem) {
+  .main-col { padding-inline-start: var(--rail); transition: padding var(--kit-motion, 200ms); }
+  .drawer { width: var(--rail); overflow: hidden; transition: width var(--kit-motion, 200ms); }
+}
+.app[data-folded="true"] .drawer-label, .app[data-folded="true"] .drawer-logo { display: none; }
+.app[data-folded="true"] .drawer-link { justify-content: center; padding-inline: 0; }
+body:has(dialog[open]) { overflow: hidden; }
+
+.rail { scrollbar-width: thin; scroll-snap-type: x proximity; }
+
+/* Poster card: the plate hides and the panel slides up on hover or keyboard focus. */
+.poster-plate { transition: opacity var(--kit-motion, 200ms); }
+.poster-panel { transform: translateY(0.75rem); transition: opacity var(--kit-motion, 200ms), transform var(--kit-motion, 200ms); }
+.poster .poster-panel .pointer-events-auto { pointer-events: none; }
+.poster:hover .poster-panel, .poster:focus-within .poster-panel { opacity: 1; transform: none; }
+.poster:hover .poster-panel .pointer-events-auto, .poster:focus-within .poster-panel .pointer-events-auto { pointer-events: auto; }
+.poster:hover .poster-plate, .poster:focus-within .poster-plate { opacity: 0; }
+@media (hover: none) {
+  .poster-panel { display: none; }
+  .poster:hover .poster-plate { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-panel { transform: none; }
+}
+
+/* Full-screen overlays: native dialogs. */
+dialog.search-overlay {
+  width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: color-mix(in srgb, var(--kit-bg) 94%, transparent); color: var(--kit-text); backdrop-filter: blur(10px);
+}
+dialog.search-overlay::backdrop, dialog.tag-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+dialog.search-overlay[open], dialog.tag-dialog[open] { display: block; }
+dialog.tag-dialog {
+  width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--kit-bg); color: var(--kit-text);
+}
+@media (min-width: 64rem) {
+  dialog.tag-dialog {
+    width: min(82rem, 96vw); height: min(54rem, 92dvh); margin: auto; border: 1px solid var(--kit-border); border-radius: 1.5rem;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Tag group cards: the initials get a color made from the brand, turned by the card number. */
+.tag-initials {
+  background: color-mix(in srgb, var(--brand) calc(20% + var(--n) * 6%), var(--kit-surface-2));
+  color: var(--kit-text);
+}
+@supports (color: oklch(from red l c h)) {
+  .tag-initials {
+    background: color-mix(in srgb, oklch(from var(--brand) l c calc(h + var(--n) * 38)) 42%, var(--kit-surface-2));
+  }
+}
+.tag-card { transition: border-color var(--kit-motion, 200ms); }
+.tag-card:hover { border-color: color-mix(in srgb, var(--brand) 60%, var(--kit-border)); }

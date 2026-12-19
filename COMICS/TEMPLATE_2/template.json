@@ -1,0 +1,32 @@
+{
+  "name": "Comics 2 (Shelf Shop)",
+  "category": "comics",
+  "description": "A soft, rounded comics storefront: a tilted cover-wall hero, covers standing on visible shelf lines, a wide pill search with instant panel, and a two-column series page with a slide-over issue reader.",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "COMICVINE_URL": "comicvine",
+    "METRON_URL": "metron"
+  },
+  "pages": [
+    "/",
+    "/browse",
+    "/search",
+    "/publishers",
+    "/publisher/{id}",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ],
+  "blueprint": "GlobalComix"
+}

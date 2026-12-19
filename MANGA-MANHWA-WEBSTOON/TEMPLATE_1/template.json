@@ -1,0 +1,31 @@
+{
+  "name": "Manga 1 (Open Page)",
+  "category": "manga",
+  "description": "A clean, airy, centered page with tabs as the main navigation, a banner carousel with flat color panels, numbered rankings and square-cover grids. A vertical-scroll reader with a slim bar that hides on scroll.",
+  "blueprint": "WEBTOON",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "MAL_URL": "mal",
+    "MANGADEX_URL": "mangadex"
+  },
+  "pages": [
+    "/",
+    "/daily",
+    "/genres",
+    "/search",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

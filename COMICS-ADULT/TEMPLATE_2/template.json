@@ -1,0 +1,32 @@
+{
+  "name": "Comics Adult 2 (Shelf Library)",
+  "category": "comics_adult",
+  "description": "A precise, tool-like media library: permanent left drawer with the publishers as libraries, a sticky toolbar with count badge, sort, filter drawer and a poster size slider, dashboard shelves and flat poster grids with corner tabs. The reader is a full-screen overlay with tap-to-toggle bars and a settings panel.",
+  "blueprint": "Komga",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "COMICVINE_URL": "comicvine"
+  },
+  "pages": [
+    "/",
+    "/series",
+    "/issues",
+    "/library/{publisher}",
+    "/search",
+    "/title/{id}",
+    "/title/{id}/{issue}",
+    "/title/{id}/{issue}?read=1",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

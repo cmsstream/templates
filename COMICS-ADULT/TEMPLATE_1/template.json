@@ -1,0 +1,32 @@
+{
+  "name": "Comics Adult 1 (Paper Panels)",
+  "category": "comics_adult",
+  "description": "A warm, hand-made webcomic directory: paper tones, comic-panel frames with offset shadows, speech-bubble labels and folder-tab navigation. A comic-page home, detailed directory rows, a monthly issue timeline and a webcomic-style reader.",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "blueprint": "ComicFury",
+  "apis": {
+    "COMICVINE_URL": "comicvine"
+  },
+  "pages": [
+    "/",
+    "/directory",
+    "/search",
+    "/issues",
+    "/publishers",
+    "/publisher/{id}",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

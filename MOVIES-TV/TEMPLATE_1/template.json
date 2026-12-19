@@ -1,0 +1,32 @@
+{
+  "name": "Movies 1 (Immersive Rows)",
+  "category": "movies",
+  "description": "An edge-to-edge dark streaming screen: a transparent top bar over a full-viewport billboard, rows of 16:9 backdrop tiles that grow into a preview card on hover, and a title modal on its own address.",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "blueprint": "Netflix",
+  "apis": {
+    "TMDB_URL": "tmdb",
+    "OMDB_URL": "omdb"
+  },
+  "pages": [
+    "/",
+    "/browse/films",
+    "/browse/series",
+    "/new",
+    "/search",
+    "/title/{id}",
+    "/title/{id}/watch",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

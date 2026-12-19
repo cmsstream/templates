@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+@layer base {
+  * { border-color: var(--kit-border); }
+  body { background: var(--kit-bg); color: var(--kit-text); font-size: 14px; line-height: 1.45; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+/* Own look of this template (class a1 on <body>). Radius is the kit radius, but never more than 10px: dense cards. */
+.a1 { --r: min(var(--kit-radius, 0.75rem), 0.625rem); }
+.a1-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.a1-scroll::-webkit-scrollbar { display: none; }
+
+/* The filter column: one <details>. Open and without a button on computers, closed on a phone. */
+@media (min-width: 64rem) {
+  .a1-filters::details-content { content-visibility: visible; display: block; }
+  .a1-filters > summary { display: none; }
+}
+
+@keyframes a1-pulse { 50% { opacity: 0.45; } }
+.a1-skel { background: var(--kit-surface-2); animation: a1-pulse 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .a1 *, .a1 *::before, .a1 *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+/* A title keeps its own direction (dir="auto"), but stands on the side of its box: the dots of a long title are at its end. */
+:where([dir="auto"]) { text-align: -webkit-match-parent; text-align: match-parent; }

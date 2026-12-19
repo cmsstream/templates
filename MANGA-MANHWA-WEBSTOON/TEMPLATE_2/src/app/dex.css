@@ -1,0 +1,90 @@
+/* The look of this template: a dense database with a sidebar. Colors come only from the kit variables. */
+@layer components {
+body.dex { font-size: 13px; line-height: 1.45; }
+.dex-small { border-radius: calc(var(--kit-radius) * 0.5); }
+
+/* Frame: sidebar + main */
+.dex-app { --side: 15rem; --top: 3rem; min-height: 100dvh; }
+.dex-app[data-collapsed="true"] { --side: 3.5rem; }
+.dex-side {
+  position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; width: min(17rem, 85vw); display: flex; flex-direction: column;
+  background: var(--kit-surface); border-inline-end: 1px solid var(--kit-border); transform: translateX(-100%);
+  transition: transform var(--kit-motion), visibility var(--kit-motion); visibility: hidden; overflow-y: auto; overscroll-behavior: contain;
+}
+[dir="rtl"] .dex-side { transform: translateX(100%); }
+.dex-app[data-open="true"] .dex-side { transform: none; visibility: visible; }
+.dex-scrim { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--kit-bg) 70%, transparent); }
+.dex-body { min-width: 0; }
+@media (min-width: 1024px) {
+  .dex-side { transform: none !important; visibility: visible; width: var(--side); transition: width var(--kit-motion); }
+  .dex-body { margin-inline-start: var(--side); transition: margin var(--kit-motion); }
+  .dex-scrim { display: none; }
+  .dex-app[data-collapsed="true"] .dex-label { display: none !important; }
+  .dex-app[data-collapsed="true"] .dex-link { justify-content: center; padding-inline: 0; }
+}
+.dex-link {
+  display: flex; align-items: center; gap: 0.65rem; min-height: 2.25rem; padding: 0 0.75rem; margin-inline: 0.4rem;
+  border-radius: calc(var(--kit-radius) * 0.6); color: var(--kit-muted); font-weight: 500; font-size: 0.8125rem;
+}
+.dex-link:hover { background: var(--kit-surface-2); color: var(--kit-text); }
+.dex-link[aria-current="page"] { background: color-mix(in srgb, var(--brand) 16%, var(--kit-surface)); color: var(--kit-text); box-shadow: inset 3px 0 0 var(--brand); }
+[dir="rtl"] .dex-link[aria-current="page"] { box-shadow: inset -3px 0 0 var(--brand); }
+.dex-group { padding: 0.9rem 1.1rem 0.25rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-muted); }
+.dex-top { position: sticky; top: 0; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 0.75rem; padding-inline: 0.75rem;
+  background: color-mix(in srgb, var(--kit-bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--kit-border); }
+
+/* Controls */
+.dex-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2rem; padding: 0 0.7rem; font-size: 0.75rem; font-weight: 600;
+  border-radius: calc(var(--kit-radius) * 0.6); background: var(--kit-surface-2); color: var(--kit-text); border: 1px solid var(--kit-border); cursor: pointer;
+}
+.dex-btn:hover { border-color: color-mix(in srgb, var(--kit-text) 35%, var(--kit-border)); }
+.dex-btn[data-primary] { background: var(--brand); color: var(--brand-ink); border-color: transparent; }
+.dex-btn[aria-pressed="true"], .dex-btn[aria-current="true"] { background: color-mix(in srgb, var(--brand) 22%, var(--kit-surface-2)); border-color: var(--brand); }
+.dex-btn:disabled { opacity: 0.5; cursor: default; }
+.dex-icon-btn { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: calc(var(--kit-radius) * 0.6); color: var(--kit-text); cursor: pointer; }
+.dex-icon-btn:hover { background: var(--kit-surface-2); }
+.dex-field {
+  width: 100%; min-height: 2.25rem; padding: 0 0.6rem; font-size: 0.8125rem; color: var(--kit-text); background: var(--kit-surface);
+  border: 1px solid var(--kit-border); border-radius: calc(var(--kit-radius) * 0.6);
+}
+.dex-field::placeholder { color: var(--kit-muted); }
+:is(a, button, input, select, summary, textarea, [tabindex]):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Pills and tags */
+.dex-pill {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.25rem; padding: 0 0.4rem; font-size: 0.6875rem; font-weight: 600; line-height: 1;
+  border-radius: calc(var(--kit-radius) * 0.4); background: var(--kit-surface-2); color: var(--kit-text); white-space: nowrap;
+}
+a.dex-pill { min-height: 1.5rem; }
+a.dex-pill:hover { background: color-mix(in srgb, var(--brand) 25%, var(--kit-surface-2)); }
+.dex-pill[data-strong] { background: color-mix(in srgb, var(--brand) 24%, var(--kit-surface-2)); }
+.dex-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.dex-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 99px; flex: none; background: var(--brand); }
+.dex-dot[data-s="FINISHED"] { background: color-mix(in srgb, var(--kit-text) 55%, var(--kit-bg)); }
+.dex-dot[data-s="HIATUS"] { background: transparent; box-shadow: inset 0 0 0 2px var(--brand); }
+.dex-dot[data-s="CANCELLED"] { background: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--kit-text) 55%, var(--kit-bg)); }
+.dex-dot[data-s="NOT_YET_RELEASED"] { background: color-mix(in srgb, var(--brand) 40%, var(--kit-bg)); }
+
+/* Tri-state tag chip */
+.dex-tag { position: relative; display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.55rem; font-size: 0.75rem; cursor: pointer; user-select: none;
+  border-radius: calc(var(--kit-radius) * 0.4); background: var(--kit-surface-2); border: 1px solid transparent; color: var(--kit-text); }
+.dex-tag:hover { border-color: var(--kit-border); }
+.dex-tag[data-state="in"] { background: color-mix(in srgb, var(--brand) 28%, var(--kit-surface-2)); border-color: var(--brand); }
+.dex-tag[data-state="out"] { background: transparent; border-color: color-mix(in srgb, var(--kit-text) 50%, transparent); text-decoration: line-through; color: var(--kit-muted); }
+.dex-tag input { position: absolute; opacity: 0; inset: 0; margin: 0; pointer-events: none; }
+.dex-tag:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Rows */
+.dex-card { background: var(--kit-surface); border: 1px solid var(--kit-border); border-radius: var(--kit-radius); }
+.dex-row:hover { background: var(--kit-surface-2); }
+.dex-hscroll { display: flex; gap: 0.6rem; overflow-x: auto; scroll-snap-type: x proximity; contain: paint; scrollbar-width: thin; padding-bottom: 0.4rem; }
+.dex-hscroll > * { scroll-snap-align: start; flex: none; }
+
+dialog.dex-dialog { padding: 0; border: 1px solid var(--kit-border); border-radius: var(--kit-radius); background: var(--kit-surface); color: var(--kit-text);
+  width: min(42rem, calc(100vw - 1.5rem)); max-height: min(36rem, 85dvh); margin: 4rem auto auto; }
+dialog.dex-dialog::backdrop { background: color-mix(in srgb, var(--kit-bg) 65%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { .dex-side, .dex-body { transition: none; } }
+
+}

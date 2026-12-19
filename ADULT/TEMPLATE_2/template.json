@@ -1,0 +1,32 @@
+{
+  "name": "Adult 2 (Plain Index)",
+  "category": "adult",
+  "description": "Plain, fast and extremely dense text-link video index: slim header, a block of tag links, and one continuous grid of small thumbnails with numbered pages. Dark by default, duration as text under the picture.",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "THEPORNDB_URL": "theporndb"
+  },
+  "pages": [
+    "/",
+    "/search",
+    "/tags",
+    "/channels",
+    "/performers",
+    "/channel/{id}",
+    "/performer/{id}",
+    "/title/{id}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ],
+  "blueprint": "XVideos"
+}

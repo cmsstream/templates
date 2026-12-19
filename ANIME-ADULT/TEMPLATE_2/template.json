@@ -1,0 +1,33 @@
+{
+  "name": "Anime Adult 2 (Boxed Archive)",
+  "category": "anime_adult",
+  "description": "A centered 1180px boxed classic blog on a different page tone: wide logo band, sticky tab bar, release posts with month ribbons and numbered episode buttons, and a right sidebar with genres, top rated and a years archive.",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "MAL_URL": "mal"
+  },
+  "pages": [
+    "/",
+    "/search",
+    "/series",
+    "/genres",
+    "/genre/{name}",
+    "/years",
+    "/year/{year}",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ],
+  "blueprint": "HentaiHaven"
+}

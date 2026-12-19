@@ -1,0 +1,161 @@
+/* KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
+   ADR-002: the arrangement of the home sections (sections.tsx) for each layout of styles.json. Only CSS: the layout
+   comes from <html data-layout="…">. Mobile first; text on images is white on a dark fade (kit rule). */
+
+.kit-sections {
+  display: flex; flex-direction: column; gap: calc(var(--spacing, 0.25rem) * 12);
+  width: 100%; max-width: 100rem; margin-inline: auto; padding: calc(var(--spacing, 0.25rem) * 8) clamp(1rem, 4vw, 3rem);
+  color: var(--kit-text);
+}
+.kit-section { min-width: 0; }
+.kit-section-title { margin: 0 0 1rem; font-size: clamp(1.25rem, 2.5vw, 1.75rem); line-height: 1.2; }
+.kit-grid {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+}
+.kit-item { min-width: 0; }
+.kit-tile { position: relative; display: flex; flex-direction: column; gap: 0.5rem; height: 100%; color: inherit; text-decoration: none; }
+.kit-tile:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: var(--kit-radius); }
+.kit-tile-media {
+  position: relative; display: block; overflow: hidden; aspect-ratio: 2 / 3; border-radius: var(--kit-radius);
+  background: var(--kit-surface-2); border: var(--kit-border-width, 0) solid var(--kit-border-color, transparent);
+  box-shadow: var(--kit-shadow, none);
+}
+.kit-tile-image, .kit-tile-banner {
+  display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--kit-motion, 200ms);
+}
+.kit-tile:hover .kit-tile-image, .kit-tile:hover .kit-tile-banner { transform: scale(1.04); }
+.kit-tile-banner { display: none; }
+.kit-tile-body { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.kit-tile-title {
+  font-weight: 600; font-size: 0.9rem; line-height: 1.3; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.kit-tile-meta { font-size: 0.75rem; color: var(--kit-muted); }
+.kit-tile-text {
+  display: none; font-size: 0.875rem; line-height: 1.5; color: var(--kit-muted); overflow: hidden;
+  -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+}
+.kit-tile-score {
+  position: absolute; top: 0.5rem; inset-inline-end: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 999px;
+  background: rgb(0 0 0 / 0.72); color: #ffffff; font-size: 0.7rem; font-weight: 700; line-height: 1.4;
+  white-space: nowrap; flex-shrink: 0;
+}
+.kit-tile-rank {
+  position: absolute; top: 0.5rem; inset-inline-start: 0.5rem; min-width: 1.75rem; padding: 0.1rem 0.4rem;
+  border-radius: var(--kit-radius); background: var(--brand); color: var(--brand-ink); font-weight: 800; font-size: 0.85rem;
+  text-align: center;
+}
+.kit-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Text on the image (gallery, bento, showcase): white on a dark fade, in every style. */
+:is(html[data-layout="gallery"], html[data-layout="bento"], html[data-layout="showcase"]) .kit-tile-body {
+  position: absolute; inset: auto 0 0 0; padding: 2.5rem 0.75rem 0.75rem; color: #ffffff;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.45) 60%, transparent);
+  border-end-start-radius: var(--kit-radius); border-end-end-radius: var(--kit-radius);
+}
+:is(html[data-layout="gallery"], html[data-layout="bento"], html[data-layout="showcase"]) .kit-tile-meta { color: rgb(255 255 255 / 0.8); }
+:is(html[data-layout="gallery"], html[data-layout="bento"], html[data-layout="showcase"]) .kit-tile { gap: 0; }
+
+/* Rows that scroll (streaming platform, fullscreen). */
+:is(html[data-layout="streaming"], html[data-layout="fullscreen"]) .kit-grid {
+  grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: clamp(8.5rem, 14vw, 12rem);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; scrollbar-width: thin;
+}
+:is(html[data-layout="streaming"], html[data-layout="fullscreen"]) .kit-item { scroll-snap-align: start; }
+html[data-layout="fullscreen"] .kit-hero { height: 100svh !important; }
+
+/* Gallery: large posters, the title on the image. */
+html[data-layout="gallery"] .kit-grid { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 1.25rem; }
+
+/* Masonry: columns, pictures of different heights. */
+html[data-layout="masonry"] .kit-grid { display: block; columns: 2 11rem; column-gap: 1rem; }
+html[data-layout="masonry"] .kit-item { break-inside: avoid; margin-bottom: 1rem; }
+html[data-layout="masonry"] .kit-item:nth-child(3n + 1) .kit-tile-media { aspect-ratio: 3 / 4; }
+html[data-layout="masonry"] .kit-item:nth-child(3n) .kit-tile-media { aspect-ratio: 4 / 5; }
+
+/* Bento: tiles, the first one large. */
+html[data-layout="bento"] .kit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+html[data-layout="bento"] .kit-item:first-child { grid-column: span 2; }
+html[data-layout="bento"] .kit-item:first-child .kit-tile-media { aspect-ratio: 16 / 10; }
+html[data-layout="bento"] .kit-item:first-child .kit-tile-banner { display: block; position: absolute; inset: 0; }
+@media (min-width: 40rem) {
+  html[data-layout="bento"] .kit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-layout="bento"] .kit-item:first-child { grid-row: span 2; }
+  html[data-layout="bento"] .kit-item:first-child .kit-tile-media { aspect-ratio: auto; height: 100%; min-height: 22rem; }
+  html[data-layout="bento"] .kit-item:nth-child(6) { grid-column: span 2; }
+  html[data-layout="bento"] .kit-item:nth-child(6) .kit-tile-media { aspect-ratio: 16 / 10; }
+  html[data-layout="bento"] .kit-item:nth-child(6) .kit-tile-banner { display: block; position: absolute; inset: 0; }
+}
+
+/* Magazine: a lead feature with its text, then a list in two columns. */
+html[data-layout="magazine"] .kit-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; }
+html[data-layout="magazine"] .kit-item:not(:first-child) .kit-tile {
+  flex-direction: row; align-items: center; gap: 0.75rem; padding: 0.5rem; border-radius: var(--kit-radius);
+  background: var(--kit-surface); border: var(--kit-border-width, 1px) solid var(--kit-border-color, var(--kit-border));
+}
+html[data-layout="magazine"] .kit-item:not(:first-child) .kit-tile-media { flex: 0 0 4.5rem; }
+html[data-layout="magazine"] .kit-item:not(:first-child) .kit-tile-body { flex: 1 1 auto; padding-inline-end: 3rem; }
+html[data-layout="magazine"] .kit-item:first-child .kit-tile-media { aspect-ratio: 16 / 9; }
+html[data-layout="magazine"] .kit-item:first-child .kit-tile-banner { display: block; position: absolute; inset: 0; }
+html[data-layout="magazine"] .kit-item:first-child .kit-tile-title { font-size: clamp(1.25rem, 3vw, 2rem); -webkit-line-clamp: 3; }
+html[data-layout="magazine"] .kit-item:first-child .kit-tile-text { display: -webkit-box; }
+@media (min-width: 40rem) {
+  html[data-layout="magazine"] .kit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-layout="magazine"] .kit-item:first-child { grid-column: 1 / -1; }
+  html[data-layout="magazine"] .kit-item:first-child .kit-tile { flex-direction: row; align-items: center; gap: 2rem; }
+  html[data-layout="magazine"] .kit-item:first-child .kit-tile-media { flex: 0 0 55%; }
+}
+
+/* Editorial: one column of wide cards with their text. */
+html[data-layout="editorial"] .kit-sections { max-width: 56rem; }
+html[data-layout="editorial"] .kit-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+html[data-layout="editorial"] .kit-item { border-bottom: 1px solid var(--kit-border); padding-block: 1.25rem; }
+html[data-layout="editorial"] .kit-tile { flex-direction: row; gap: 1.25rem; align-items: flex-start; }
+html[data-layout="editorial"] .kit-tile-media { flex: 0 0 clamp(5.5rem, 20vw, 9rem); }
+html[data-layout="editorial"] .kit-tile-body { flex: 1 1 auto; }
+html[data-layout="editorial"] .kit-tile-title { font-size: clamp(1.05rem, 2.2vw, 1.35rem); font-family: var(--font-heading, inherit); }
+html[data-layout="editorial"] .kit-tile-text { display: -webkit-box; }
+html[data-layout="editorial"] .kit-tile-score { position: static; align-self: flex-start; background: var(--kit-surface-2); color: var(--kit-text); }
+
+/* Dashboard: panels; the ranking is a side column on large screens. */
+html[data-layout="dashboard"] .kit-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+html[data-layout="dashboard"] .kit-section {
+  padding: 1rem; border-radius: var(--kit-radius); background: var(--kit-surface);
+  border: var(--kit-border-width, 1px) solid var(--kit-border-color, var(--kit-border));
+}
+html[data-layout="dashboard"] .kit-grid { grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr)); gap: 0.75rem; }
+html[data-layout="dashboard"] .kit-section[data-kind="ranking"] .kit-grid { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+html[data-layout="dashboard"] .kit-section[data-kind="ranking"] .kit-tile { flex-direction: row; align-items: center; gap: 0.75rem; }
+html[data-layout="dashboard"] .kit-section[data-kind="ranking"] .kit-tile-media { flex: 0 0 3rem; }
+html[data-layout="dashboard"] .kit-section[data-kind="ranking"] .kit-tile-body { flex: 1 1 auto; }
+html[data-layout="dashboard"] .kit-section[data-kind="ranking"] .kit-tile-rank { top: auto; bottom: 0.2rem; inset-inline-start: 0.2rem; min-width: 1.25rem; font-size: 0.7rem; }
+html[data-layout="dashboard"] .kit-section[data-kind="ranking"] .kit-tile-score { position: static; margin-inline-start: auto; }
+@media (min-width: 64rem) {
+  html[data-layout="dashboard"] .kit-sections { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+  html[data-layout="dashboard"] .kit-section:not([data-kind="ranking"]) { grid-column: 1; }
+  html[data-layout="dashboard"] .kit-section[data-kind="ranking"] { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 5.5rem; }
+}
+
+/* Compact: a dense grid of small cards. */
+html[data-layout="compact"] .kit-sections { gap: calc(var(--spacing, 0.25rem) * 8); }
+html[data-layout="compact"] .kit-grid { grid-template-columns: repeat(auto-fill, minmax(min(6.75rem, 100%), 1fr)); gap: 0.6rem; }
+html[data-layout="compact"] .kit-tile-title { font-size: 0.8rem; -webkit-line-clamp: 1; }
+html[data-layout="compact"] .kit-tile-meta { font-size: 0.7rem; }
+
+/* Showcase: big banner cards with the title on the picture. */
+html[data-layout="showcase"] .kit-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+html[data-layout="showcase"] .kit-tile-media { aspect-ratio: 16 / 9; }
+html[data-layout="showcase"] .kit-tile-image { object-position: center 20%; }
+html[data-layout="showcase"] .kit-tile-banner { display: block; position: absolute; inset: 0; }
+html[data-layout="showcase"] .kit-tile-title { font-size: clamp(1.1rem, 2.4vw, 1.6rem); }
+@media (min-width: 40rem) {
+  html[data-layout="showcase"] .kit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-layout="showcase"] .kit-item:first-child { grid-column: 1 / -1; }
+  html[data-layout="showcase"] .kit-item:first-child .kit-tile-media { aspect-ratio: 21 / 9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-tile-image, .kit-tile-banner { transition: none; }
+  .kit-tile:hover .kit-tile-image, .kit-tile:hover .kit-tile-banner { transform: none; }
+}

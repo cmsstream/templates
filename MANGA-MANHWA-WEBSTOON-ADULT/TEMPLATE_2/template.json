@@ -1,0 +1,32 @@
+{
+  "name": "Manga Adult 2 (Gallery Table)",
+  "category": "manga_adult",
+  "description": "A classic database look made clean: 13px type, thin borders, a boxed 1280px center and a table as the main element. A framed search box with colored on/off switches, four display modes (minimal, compact, extended, thumbnail) and a three-column title box.",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "MANGADEX_URL": "mangadex"
+  },
+  "pages": [
+    "/",
+    "/search",
+    "/popular",
+    "/newest",
+    "/tags",
+    "/random",
+    "/title/{id}",
+    "/title/{id}/{chapter}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ],
+  "blueprint": "E-Hentai Galleries"
+}

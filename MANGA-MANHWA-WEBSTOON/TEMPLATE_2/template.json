@@ -1,0 +1,32 @@
+{
+  "name": "Manga 2 (Dense Database)",
+  "category": "manga",
+  "description": "A dense manga database with a collapsible left sidebar, a thin top bar with a Ctrl+K search panel, tiny tag pills and compact rows. Advanced search has a three-state tag selector, and the reader has an openable right-hand menu.",
+  "blueprint": "MangaDex",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "MAL_URL": "mal",
+    "MANGADEX_URL": "mangadex"
+  },
+  "pages": [
+    "/",
+    "/search",
+    "/latest",
+    "/new",
+    "/random",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

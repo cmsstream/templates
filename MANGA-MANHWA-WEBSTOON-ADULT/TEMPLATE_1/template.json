@@ -1,0 +1,31 @@
+{
+  "name": "Manga Adult 1 (Cover Wall)",
+  "category": "manga_adult",
+  "description": "One thin bar and a wall of covers. Each caption is a plate on the bottom of the cover that opens upward on hover or focus. Search uses a small tag language with removable chips, and the reader is a minimal two-bar screen.",
+  "blueprint": "nhentai",
+  "age_groups": [
+    "18"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "MANGADEX_URL": "mangadex"
+  },
+  "pages": [
+    "/",
+    "/search",
+    "/tags",
+    "/random",
+    "/info",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}

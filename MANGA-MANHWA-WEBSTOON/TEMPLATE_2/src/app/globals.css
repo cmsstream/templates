@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+@layer base {
+  * { border-color: var(--kit-border); }
+  body { background: var(--kit-bg); color: var(--kit-text); }
+}
+
+/* A title keeps its own direction (dir="auto"), but stands on the side of its box: the dots of a long title are at its end. */
+:where([dir="auto"]) { text-align: -webkit-match-parent; text-align: match-parent; }

@@ -1,0 +1,34 @@
+{
+  "name": "Comics 1 (Heroic Edition)",
+  "category": "comics",
+  "description": "A cinematic superhero look: a black utility strip, a centered logo and a sticky mega menu, heavy condensed headings with a brand bar, full-bleed dark bands cut on the diagonal, and tall character portraits with angled name plates.",
+  "blueprint": "Marvel Unlimited / marvel.com comics",
+  "age_groups": [
+    "all"
+  ],
+  "framework": "Next.js 16, React 19, Tailwind 4",
+  "license": "Own code",
+  "apis": {
+    "COMICVINE_URL": "comicvine",
+    "METRON_URL": "metron"
+  },
+  "pages": [
+    "/",
+    "/comics",
+    "/series",
+    "/characters",
+    "/publishers",
+    "/publishers/{id}",
+    "/search",
+    "/title/{id}",
+    "/title/{id}/{unit}",
+    "/me",
+    "/report",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "footer",
+    "page"
+  ]
+}
