@@ -21,6 +21,7 @@ export type Site = {
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
   hidden?: { catalog: string; id: string }[]; // the titles that the admin hid, in all the catalogs
   analytics?: { token: string } | null; // Cloudflare Web Analytics (kit/analytics.tsx)
+  proxy_workers?: string[]; // video proxy Workers (CMS → PROXY): the static build asks them for the streams
 };
 const NEW = 60_000;
 const OLD = 24 * 60 * 60_000;

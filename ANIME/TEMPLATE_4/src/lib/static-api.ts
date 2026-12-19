@@ -4,11 +4,51 @@ import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRe
 import {
   fetchAnimeInfo, fetchEpisodes, fetchMediaPage, fetchReviews, fetchSchedule, fetchSpotlight, fetchSuggestions,
 } from "@/lib/anilist";
+import type { Site } from "@/kit/cms";
 import { filterOptions } from "@/lib/endpoints";
 import { forSite, SiteRefusal } from "@/lib/site-filter";
 import { loadSite } from "@/lib/static-site";
 
 const NOT_FOUND = new SiteRefusal(404, "Anime not found");
+
+/** The streams of an episode from the proxy Workers of the website (CMS → PROXY → Cloudflare accounts). */
+async function loadWatch(site: Site, anilistId: number, number: number, audio: string) {
+  const empty = {
+    cmsId: anilistId, audio, streams: [], embeds: [], links: [], subtitles: [],
+    intro: { start: 0, end: 0 }, outro: { start: 0, end: 0 }, trace: [],
+  };
+  const workers = (site.proxy_workers ?? []).map((url) => url.replace(/\/+$/, "")).filter(Boolean);
+  if (!workers.length) {
+    return {
+      ...empty,
+      trace: [{ replica: "-", format: "-", note: "no video source: select a Cloudflare account in PROXY (CMS) and publish" }],
+    };
+  }
+  const start = (anilistId + number) % workers.length;
+  let problem = "";
+  let last = empty;
+  for (let i = 0; i < workers.length; i++) {
+    const worker = workers[(start + i) % workers.length];
+    try {
+      const answer = await fetch(`${worker}/watch/${anilistId}/${number}?audio=${audio}`, {
+        signal: AbortSignal.timeout(30_000),
+        cache: "no-store",
+      });
+      if (!answer.ok) {
+        problem = `HTTP ${answer.status}`;
+        continue;
+      }
+      const data = await answer.json();
+      last = data;
+      if (Array.isArray(data?.streams) && data.streams.length) return data;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+  }
+  return last.streams?.length || !problem
+    ? last
+    : { ...empty, trace: [{ replica: "-", format: "-", note: `proxy Worker: ${problem}` }] };
+}
 const num = (value: string | null, fallback: number) => Number(value) || fallback;
 const pageOf = (q: URLSearchParams, perPage = 20) => ({
   page: num(q.get("page"), 1), perPage: num(q.get("per_page") || q.get("perPage"), perPage),
@@ -31,13 +71,10 @@ const ROUTES: [RegExp, (m: RegExpMatchArray, q: URLSearchParams) => Promise<unkn
   [/^\/info\/(\d+)$/, async (m) => (await fetchAnimeInfo(Number(m[1]))) ?? Promise.reject(NOT_FOUND)],
   [/^\/episodes\/(\d+)$/, async (m) => ({ id: Number(m[1]), title: true, ...(await fetchEpisodes(Number(m[1]))) })],
   [/^\/reviews\/(\d+)$/, (m) => fetchReviews(Number(m[1]))],
-  // Videos: a source that needs a secret cannot be asked from the browser (ADR-002 §2). Until the sources of the
-  // website sign their own links, the static build has no video: the player shows "no video" and the report link.
-  [/^\/watch\/(\d+)\/(\d+)$/, async (m) => ({
-    cmsId: Number(m[1]), streams: [], embeds: [], links: [], subtitles: [],
-    intro: { start: 0, end: 0 }, outro: { start: 0, end: 0 },
-    trace: [{ replica: "-", format: "-", note: "static build: no video source that the browser can use yet" }],
-  })],
+  // Videos: the browser asks the proxy Workers of the website (CMS → PROXY). The Workers ask the finder and sign
+  // the links of the video pieces: the browser never receives a secret.
+  [/^\/watch\/(\d+)\/(\d+)$/, async (m, q) =>
+    loadWatch(await loadSite(), Number(m[1]), Number(m[2]), q.get("audio") === "dub" ? "dub" : "sub")],
 ];
 
 function answer(config: InternalAxiosRequestConfig, status: number, data: unknown): AxiosResponse {
