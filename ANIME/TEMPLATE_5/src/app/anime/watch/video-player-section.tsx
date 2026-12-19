@@ -16,7 +16,7 @@ import { useSite } from "@/components/site-context";
 import { AdPlace, useVideoAd } from "@/kit/ads";
 import { VideoAd } from "@/kit/video-ad";
 
-const KitsunePlayer = dynamic(() => import("@/components/kitsune-player"), { ssr: false });
+const KitsuneReplicaPlayer = dynamic(() => import("@/components/kitsune-replica-player"), { ssr: false });
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
@@ -134,7 +134,7 @@ const VideoPlayerSection = () => {
     const info = { ...episodeData, sources: [first, ...episodeData.sources.filter((s) => s !== first)] };
     screen = (
       <div data-ad-click="video">
-        <KitsunePlayer
+        <KitsuneReplicaPlayer
           key={`${watchId}-${first.url}`}
           episodeInfo={info}
           serversData={{

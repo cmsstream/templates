@@ -37,7 +37,7 @@
   ],
   "replicas": [
     "anify",
-    "kitsune",
+    "kitsune_replica",
     "consumet",
     "aniwatch",
     "miruro",

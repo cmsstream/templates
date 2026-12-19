@@ -132,21 +132,21 @@ test("anivexa: provider keys at the top level, then GET /{episode ID}", async ()
   assert.ok(!asked.some((u) => u.includes("/cms")));
 });
 
-test("kitsune and miruro: providers under 'providers'; dub uses the dub list", async () => {
-  const base = "https://kitsune.example";
+test("kitsune_replica and miruro: providers under 'providers'; dub uses the dub list", async () => {
+  const base = "https://kitsune_replica.example";
   routes[`${base}/episodes/20`] = {
     mappings: { anilistId: 20 },
     providers: { kiwi: { episodes: { sub: [], dub: [{ id: "watch/kiwi/20/dub/animepahe-1", number: 1 }] } } },
   };
   routes[`${base}/watch/kiwi/20/dub/animepahe-1`] = { streams: [{ url: "https://v.example/k/1.mp4", type: "mp4" }] };
-  for (const format of ["kitsune", "miruro"]) {
+  for (const format of ["kitsune_replica", "miruro"]) {
     const answer = await replicaEpisode({ anilistId: 20, episode: 1, audio: "dub" }, [{ name: format, format, url: base }]);
     assert.deepEqual(cleanStreams(answer.streams).map((s) => [s.url, s.type, s.audio]), [["https://v.example/k/1.mp4", "mp4", "dub"]]);
   }
 });
 
-test("kitsune: HLS and subtitles play through /proxy of the replica with the Referer and playlist_key", async () => {
-  const base = "https://kitsune.example/api";
+test("kitsune_replica: HLS and subtitles play through /proxy of the replica with the Referer and playlist_key", async () => {
+  const base = "https://kitsune_replica.example/api";
   routes[`${base}/episodes/21`] = {
     providers: { reanime: { episodes: { sub: [{ id: "watch/reanime/21/sub/reanime-1", number: 1 }] } } },
   };
@@ -158,7 +158,7 @@ test("kitsune: HLS and subtitles play through /proxy of the replica with the Ref
       { url: "https://e.example/embed/1", type: "embed" },
     ],
   };
-  const answer = await replicaEpisode({ anilistId: 21, episode: 1 }, [{ name: "K", format: "kitsune", url: base }]);
+  const answer = await replicaEpisode({ anilistId: 21, episode: 1 }, [{ name: "K", format: "kitsune_replica", url: base }]);
   const [hls, mp4, embed] = cleanStreams(answer.streams);
   const proxy = new URL(hls.url);
   assert.equal(proxy.origin + proxy.pathname, `${base}/proxy`);
@@ -186,7 +186,7 @@ test("protected replica: the API calls send the key, the proxy links are signed 
   const sent = [];
   const plain = globalThis.fetch;
   globalThis.fetch = async (address, init) => { sent.push(init?.headers?.Authorization); return plain(address, init); };
-  const answer = await replicaEpisode({ anilistId: 22, episode: 1 }, [{ name: "G", format: "kitsune", url: base, key }]);
+  const answer = await replicaEpisode({ anilistId: 22, episode: 1 }, [{ name: "G", format: "kitsune_replica", url: base, key }]);
   globalThis.fetch = plain;
   assert.deepEqual([...new Set(sent)], [`Bearer ${key}`]);
   const [hls] = cleanStreams(answer.streams);
@@ -197,6 +197,49 @@ test("protected replica: the API calls send the key, the proxy links are signed 
     const exp = Number(address.searchParams.get("exp"));
     assert.ok(exp > Date.now() / 1000 + 5 * 3600 && exp < Date.now() / 1000 + 7 * 3600); // about 6 hours
   }
+});
+
+test("proxy Workers from CMS_PROXY_WORKERS: round-robin, signed with the Worker key; old /proxy when absent", async () => {
+  const { createHmac } = await import("node:crypto");
+  const base = "https://kitsune_replica.example/api";
+  routes[`${base}/episodes/23`] = {
+    providers: { reanime: { episodes: { sub: [{ id: "watch/reanime/23/sub/reanime-1", number: 1 }] } } },
+  };
+  routes[`${base}/watch/reanime/23/sub/reanime-1`] = {
+    streams: [
+      { url: "https://v.example/a.m3u8", type: "hls", referer: "https://r.example/",
+        subtitles: [{ url: "https://s.example/a.vtt", label: "A" }] },
+      { url: "https://v.example/b.m3u8", type: "hls", referer: "https://r.example/" },
+    ],
+  };
+  const workers = [{ url: "https://w1.example", key: "k1" }, { url: "https://w2.example", key: "k2" }];
+  process.env.CMS_PROXY_WORKERS = JSON.stringify(workers);
+  try {
+    const answer = await replicaEpisode({ anilistId: 23, episode: 1 }, [{ name: "K", format: "kitsune_replica", url: base }]);
+    const [hls1, hls2] = cleanStreams(answer.streams);
+    const links = [hls1.url, hls1.subtitles[0].url, hls2.url];
+    const hosts = links.map((link) => new URL(link).host);
+    for (const [i, link] of links.entries()) {
+      const address = new URL(link);
+      const worker = workers.find((w) => address.host === new URL(w.url).host);
+      assert.ok(worker, link);
+      assert.equal(address.pathname, "/proxy");
+      assert.equal(address.searchParams.get("referer"), "https://r.example/");
+      const [signed, sig] = (address.pathname + address.search).split("&sig=");
+      assert.equal(sig, createHmac("sha256", worker.key).update(signed).digest("base64url"));
+      if (i) assert.notEqual(hosts[i], hosts[i - 1]); // round-robin
+    }
+    assert.equal(hosts[2], hosts[0]);
+    assert.equal(new URL(links[0]).searchParams.get("url"), "https://v.example/a.m3u8");
+    assert.equal(new URL(links[1]).searchParams.get("url"), "https://s.example/a.vtt");
+  } finally {
+    delete process.env.CMS_PROXY_WORKERS;
+  }
+  const fallback = await replicaEpisode({ anilistId: 23, episode: 1 }, [{ name: "K", format: "kitsune_replica", url: base }]);
+  const [hls] = cleanStreams(fallback.streams);
+  const old = new URL(hls.url);
+  assert.equal(old.origin + old.pathname, `${base}/proxy`); // no Worker selected: the replica /proxy as before
+  assert.equal(old.searchParams.get("sig"), null);
 });
 
 test("watch formats: when the first providers give no stream, the next providers are asked", async () => {
@@ -232,7 +275,7 @@ test("a replica that fails gives nothing; the others still answer; unknown forma
     { name: "New", format: "tmdb", url: "https://tmdb.example" },
   ]);
   assert.deepEqual(urls(answer), ["https://v.example/ok.m3u8"]);
-  assert.deepEqual(READABLE_FORMATS.sort(), ["anify", "anivexa", "aniwatch", "consumet", "kitsune", "kuhi", "miruro"]);
+  assert.deepEqual(READABLE_FORMATS.sort(), ["anify", "anivexa", "aniwatch", "consumet", "kitsune_replica", "kuhi", "miruro"]);
 });
 
 test("clean list: https only and one option for each address", () => {

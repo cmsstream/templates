@@ -4,7 +4,7 @@ Original project: https://github.com/Dovakiin0/Kitsune (MIT, see LICENSE). Copie
 
 ## What changed
 - Videos: only from the CMS (`/api/watch/{anilistId}/{n}` → CMS streams). The CMS uses licensed sources only.
-- Removed: the 12 scrapers, the HLS proxy, the Companion app, the megaplay.buzz fallback player,
+- Removed: the 12 upstream provider modules, the HLS proxy, the Companion app, the megaplay.buzz fallback player,
   PocketBase (accounts, profiles, comments), the Google Analytics ID of the original project.
 - Lists and progress: in the browser (`hooks/use-get-bookmark.tsx`).
 - Titles: AniList, only if the CMS permits AniList for the website. Hidden titles of the CMS are removed.

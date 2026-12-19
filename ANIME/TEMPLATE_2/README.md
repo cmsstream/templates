@@ -4,7 +4,7 @@ Look: https://github.com/photonrays/Anistream (MIT, commit 97c17f7). Code base: 
 Both licenses: see LICENSE.
 
 ## How it was made
-Anistream used scrapers (aniwatch, consumet), Prisma accounts, NextUI and Next 14. None of that is kept. This template
+Anistream used external data services (aniwatch, consumet), Prisma accounts, NextUI and Next 14. None of that is kept. This template
 is a copy of TEMPLATE_1 (AniList data, CMS video sources, the player, the server and static builds, the kit) with the
 Anistream look rebuilt in Tailwind 4:
 

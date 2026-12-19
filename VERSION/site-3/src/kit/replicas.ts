@@ -5,7 +5,7 @@
 //   2. replicaEpisode() asks each replica like the real client of its format: first the episode list, to find the
 //      real provider and episode ID, then the sources of that episode (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
 //   3. cleanStreams() keeps https videos only, removes duplicate addresses, merges subtitles, names each server once.
-// Server code only: the browser never sees the addresses of our servers, except the /proxy of a Kitsune replica
+// Server code only: the browser never sees the addresses of our servers, except the /proxy of a kitsune_replica replica
 // (the video hosts ask for their Referer, so the browser plays HLS and subtitles through it).
 // Logs: each call goes to the server log (Railway → Logs) with its full address, status and time, and into
 // EpisodeAnswer.trace without the address (the page can show it in the browser console). REPLICA_LOG=off stops
@@ -50,6 +50,32 @@ export function replicasFromEnv(): Replica[] {
   } catch {
     return [];
   }
+}
+
+/** Cloudflare proxy Workers of this website (CMS_PROXY_WORKERS: [{url, key}]). Empty: the kitsune_replica /proxy. */
+function proxyWorkers(): Proxy[] {
+  try {
+    const list = JSON.parse(process.env.CMS_PROXY_WORKERS || "[]");
+    return Array.isArray(list)
+      ? list.filter((w) => w && typeof w.url === "string" && typeof w.key === "string")
+          .map((w) => ({ base: `${w.url.replace(/\/+$/, "")}/proxy`, key: w.key }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+let proxyTurn = 0;
+
+/** The next proxy of the list (round-robin: each playlist, piece or subtitle goes to the next Worker). */
+function nextProxy(proxies: Proxy[]): Proxy {
+  return proxies[proxyTurn++ % proxies.length];
+}
+
+/** The proxy Workers of this website, or the /proxy of the kitsune_replica itself when no Worker is selected. */
+function proxyList(ask: Ask): Proxy[] {
+  const workers = proxyWorkers();
+  return workers.length ? workers : [{ base: `${ask.root}/proxy`, key: ask.key }];
 }
 
 // --- Small readers -------------------------------------------------------------------------------------------------
@@ -207,7 +233,7 @@ async function aniwatchId(ask: Ask, anilistId: number, titles?: () => Promise<st
   return "";
 }
 
-/** The provider entries of an episodes answer: under "providers" (Kitsune, Miruro, Kuhi) or at the top level (Anivexa). */
+/** The provider entries of an episodes answer: under "providers" (kitsune_replica, Miruro, Kuhi) or at the top level (Anivexa). */
 function providerEpisodes(body: Raw, audio: Audio, n: number) {
   const wrapped = object(body.providers);
   const entries = Object.keys(wrapped).length
@@ -221,7 +247,7 @@ function providerEpisodes(body: Raw, audio: Audio, n: number) {
     .filter((p) => p.episode && text(p.episode.id).includes("watch/"));
 }
 
-/** Kitsune, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}.
+/** kitsune_replica, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}.
  * MAX_PROVIDERS at the same time; when none of them gives a stream, the next ones. `proxy`: see proxied(). */
 const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
   const all = providerEpisodes(object(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS)), q.audio, q.episode);
@@ -232,14 +258,14 @@ const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
     answer = merge(await Promise.allSettled(all.slice(i, i + MAX_PROVIDERS).map(async ({ provider, episode }) => {
       const path = text(episode!.id).replace(/^\/+/, "");
       const body = object(await ask(`/${path.split("/").map(encodeURIComponent).join("/")}`));
-      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? { base: `${ask.root}/proxy`, key: ask.key } : null, provider);
+      return watchAnswer(body, `${origin} ${provider}`, q.audio, proxy ? proxyList(ask) : null, provider);
     })));
   }
   return answer;
 };
 const watchPath = watchPathVia(false);
 
-/** Kitsune /proxy?url=&referer=&headers=&playlist_key=: it sends the Referer, decrypts the Flix manifests (playlist_key)
+/** kitsune_replica /proxy?url=&referer=&headers=&playlist_key=: it sends the Referer, decrypts the Flix manifests (playlist_key)
  * and rewrites each line of the m3u8 to itself. It reads the whole answer in memory and has no Range: not for MP4. */
 const SIGNED_SECONDS = 6 * 3600; // a signed video link works 6 hours (a long episode, a pause)
 
@@ -265,7 +291,7 @@ function serverName(provider: string, server: string, fallback: string) {
   return who ? (server ? `${who} · ${server}` : who) : server || fallback;
 }
 
-function watchAnswer(body: Raw, origin: string, audio: Audio, proxy: Proxy | null = null, provider = ""): EpisodeAnswer {
+function watchAnswer(body: Raw, origin: string, audio: Audio, proxies: Proxy[] | null = null, provider = ""): EpisodeAnswer {
   const headers = headersOf(body.headers);
   const top = tracks(body.subtitles);
   const streams = [...list(body.streams)]
@@ -273,11 +299,11 @@ function watchAnswer(body: Raw, origin: string, audio: Audio, proxy: Proxy | nul
     .map((s) => {
       const named = { ...s, server: serverName(provider, text(s.server), origin) };
       const found = stream(origin, audio, s.url, kind(text(s.url), s.type), named, [...tracks(s.subtitles), ...top], headers);
-      if (!proxy || !found || found.type !== "hls") return found;
+      if (!proxies || !proxies.length || !found || found.type !== "hls") return found;
       return {
         ...found, headers: {},
-        url: proxied(proxy, found.url, found.headers, text(s.playlist_key)),
-        subtitles: found.subtitles.map((t) => ({ ...t, url: proxied(proxy, t.url, found.headers) })),
+        url: proxied(nextProxy(proxies), found.url, found.headers, text(s.playlist_key)),
+        subtitles: found.subtitles.map((t) => ({ ...t, url: proxied(nextProxy(proxies), t.url, found.headers) })),
       };
     });
   const first = list(body.streams)[0] ?? {};
@@ -291,7 +317,7 @@ const kuhi: Format = async (ask, q, origin) => {
 };
 
 const FORMATS: Record<string, Format> = {
-  anify, consumet, aniwatch, kuhi, kitsune: watchPathVia(true), miruro: watchPath, anivexa: watchPath,
+  anify, consumet, aniwatch, kuhi, kitsune_replica: watchPathVia(true), miruro: watchPath, anivexa: watchPath,
 };
 
 /** The video formats that this kit can read. */

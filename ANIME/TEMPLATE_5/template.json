@@ -31,12 +31,12 @@
     "video_start"
   ],
   "removed": [
-    "The aniwatch scraper and the video proxy of the original project",
+    "The aniwatch API and the video proxy of the original project",
     "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
   ],
   "replicas": [
     "anify",
-    "kitsune",
+    "kitsune_replica",
     "consumet",
     "aniwatch",
     "miruro",

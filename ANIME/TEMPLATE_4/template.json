@@ -31,13 +31,13 @@
     "video_start"
   ],
   "removed": [
-    "The aniwatch API of the original project (scraper)",
+    "The aniwatch API of the original project",
     "Prisma, next-auth and the accounts (the lists stay in the browser)",
     "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
   ],
   "replicas": [
     "anify",
-    "kitsune",
+    "kitsune_replica",
     "consumet",
     "aniwatch",
     "miruro",

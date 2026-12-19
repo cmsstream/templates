@@ -39,7 +39,7 @@ How (copy this for TEMPLATE_2 to TEMPLATE_5):
 
 Open (the static build works without them, with these limits):
 - [ ] Videos: `/watch` is empty in the static build until the sources of the website sign their own links (ADR-002 §2).
-      **A website that uses the Kitsune gateway keeps the server build.**
+      **A website that uses the kitsune_replica gateway keeps the server build.**
 - [ ] Reports: a public report endpoint in the CMS (Origin check + rate limit); today the static report form fails.
 - [x] `/api/country` (ads for some countries): the Worker answers it.
 - [x] AniList limit: the browser asks through the AniList cache of the Worker (one cache for all visitors), and AniList
@@ -62,7 +62,7 @@ and main text, `/anime/<id>` → `/anime/_`, data files (dots → folders), robo
 
 The fast and safe way for TEMPLATE_3 to TEMPLATE_5: copy TEMPLATE_1 (data, CMS video sources, player, the two
 builds, the kit), then rebuild only the look of the upstream project with Tailwind 4 and the kit classes. Do not keep
-the upstream scrapers, accounts or UI library. Files that carry the look: `components/navbar.tsx`, `footer.tsx`,
+the upstream data services, accounts or UI library. Files that carry the look: `components/navbar.tsx`, `footer.tsx`,
 `hero-section.tsx`, `anime-card.tsx`, `app/page.tsx` (keep the `KIT_LAYOUTS` branch), `app/anime/watch/layout.tsx`
 (change only the JSX), `app/anime/[slug]/page.tsx`. Then template.json (name, description, upstream, `worker`),
 LICENSE (both copyrights), README, preview.webp. `.kit-button` is the brand button of the kit: neutral buttons use only

@@ -45,7 +45,7 @@ PROJECT/REFERENCE/            clones of projects in other frameworks (Vue, Svelt
 1. TypeScript/React project: copy it (without `.git`) into `CATEGORY/TEMPLATE_N/`.
    Other framework: clone it into `PROJECT/REFERENCE/`, then rebuild its pages, navigation and look in our framework.
 2. Keep its `LICENSE`. No license or "NO LICENSE": use only the design idea, write the code again.
-3. Remove all its data sources (scrapers, aggregator APIs, `.env` addresses). See the rules below.
+3. Remove all its data sources (external APIs, aggregator APIs, `.env` addresses). See the rules below.
 4. Connect it to `src/kit/`: settings, ads, lists, SEO, theme. Its APIs go to our servers (see below).
 5. Write `template.json`. Run `node sync-kit.mjs`, build, test with the demo of the CMS.
 
@@ -73,7 +73,7 @@ A template written for an aggregator or catalog API needs **no code change**. On
    in the variable of step 1, in `CMS_API_<FORMAT>`, and in `CMS_REPLICAS` (JSON: name, format, url).
 4. A call that must not show our address in the browser goes through `/api/aggregator/<format>/...` (`kit/aggregator.ts`).
 5. A new format (manga, comics, movies, adult): add it in CMS → API formats, then add its API links. No CMS code change.
-   `kit/replicas.ts` reads the videos of: `anify`, `kitsune`, `consumet`, `aniwatch`, `miruro`, `anivexa`, `kuhi`.
+   `kit/replicas.ts` reads the videos of: `anify`, `kitsune_replica`, `consumet`, `aniwatch`, `miruro`, `anivexa`, `kuhi`.
    A new video format needs one reader there.
 
 ### How kit/replicas.ts asks each format (like its real client)
@@ -82,7 +82,7 @@ A template written for an aggregator or catalog API needs **no code change**. On
 | anify | `/episodes/{anilistId}` → for each provider with the episode: `/sources?id&episodeNumber&providerId&watchId&subType` |
 | consumet | `/meta/anilist/episodes/{anilistId}` (`?dub=true` for dub) → `/meta/anilist/watch/{episodeId}` |
 | aniwatch | `/api/v2/hianime/search?q={title}` → `/anime/{id}` (same `anilistId`) → `/anime/{id}/episodes` → `/episode/servers` → `/episode/sources` |
-| kitsune, miruro, anivexa | `/episodes/{anilistId}` (providers under `providers`, or at the top level) → `GET /{episode id}` (`watch/{p}/{id}/{sub\|dub}/{p}-{n}`) |
+| kitsune_replica, miruro, anivexa | `/episodes/{anilistId}` (providers under `providers`, or at the top level) → `GET /{episode id}` (`watch/{p}/{id}/{sub\|dub}/{p}-{n}`) |
 | kuhi | `/anime/extract/{anilistId}?e={n}&type={sub\|dub}` |
 
 - A maximum of 3 providers (or servers) for each replica. Each call waits 30 seconds maximum. Episode lists and ID mappings stay 10 minutes in memory.
@@ -97,6 +97,6 @@ Contracts of the formats: `CMS/docs/research/AGGREGATOR_CONTRACTS.md`.
 
 ## Sources
 - Our servers must use content that we have the rights to show.
-- The CMS has a **Banned sources** list. An API link can never point to a piracy site, aggregator, player or proxy.
+- The CMS has a **Banned sources** list. An API link can never point to a blocked site, aggregator, player or proxy.
 - After a copyright complaint the admin hides the title (CMS → Hidden titles). The template receives the list in
   the settings of the website (`search.hidden` for AniList IDs, `hidden` for all catalogs) and must not show it.

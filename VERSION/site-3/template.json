@@ -30,15 +30,15 @@
     "video_start"
   ],
   "removed": [
-    "12 piracy scrapers and their extractors (src/lib/providers)",
+    "Server-side provider modules and their extractors (src/lib/providers)",
     "HLS proxy, local Companion proxy",
-    "Fallback player of megaplay.buzz (banned)",
+    "Fallback player of megaplay.buzz",
     "PocketBase accounts, profiles and comments (the lists stay in the browser)",
     "Google Analytics of the original project"
   ],
   "replicas": [
     "anify",
-    "kitsune",
+    "kitsune_replica",
     "consumet",
     "aniwatch",
     "miruro",

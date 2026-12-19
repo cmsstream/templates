@@ -1,7 +1,7 @@
 // KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
 // The aggregator route: a template written for an aggregator API keeps its code. Only its base address changes:
 //   Anify:   https://api.anify.tv          →  /api/aggregator/anify
-//   Kitsune: NEXT_PUBLIC_LOCAL_PROXY_URL    →  /api/aggregator/kitsune
+//   kitsune_replica: NEXT_PUBLIC_LOCAL_PROXY_URL    →  /api/aggregator/kitsune_replica
 // Add src/app/api/aggregator/[...path]/route.ts:
 //   export { aggregator as GET, aggregator as POST } from "@/kit/aggregator";
 // This route sends the call to OUR server for that format (CMS → API links). The CMS writes the address in
@@ -18,7 +18,7 @@ export function addressOf(format: string): string | null {
 
 export async function aggregator(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const [format, ...rest] = (await context.params).path ?? [];
-  const base = format && /^[a-z0-9-]+$/.test(format) ? addressOf(format) : null;
+  const base = format && /^[a-z0-9_-]+$/.test(format) ? addressOf(format) : null;
   if (!base) return NextResponse.json({ error: "Unknown API format." }, { status: 404 });
   const address = new URL(`${base}/${rest.map(encodeURIComponent).join("/")}`);
   request.nextUrl.searchParams.forEach((value, key) => address.searchParams.set(key, value));
