@@ -1,8 +1,8 @@
-import { CatalogDown, details, facets as askFacets, pathOf, type Details, type Facets } from "@/catalog";
+import { CatalogDown, details, facets as askFacets, pathOf, type Facets, type VideoDetails } from "@/catalog";
 import { AdPlace } from "@/kit/ads";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
-import { PlayerStage, type Source } from "@/components/player-stage";
+import { PlayerStage } from "@/components/player-stage";
 import { TitleActions } from "@/components/title-actions";
 import { DownNote } from "@/components/states";
 import { VideoGrid } from "@/components/video-grid";
@@ -10,11 +10,8 @@ import { dateText, lengthText, percentText } from "@/lib/format";
 import { tagHref, tagIds } from "@/lib/search-state";
 import { myWords } from "@/lib/words";
 
-// No streaming source yet: a later task fills this list.
-const NO_SOURCES: Source[] = [];
-
 /** One title with the tags of the catalog. "down": the catalog does not answer. null: no such title (notFound()). */
-export async function loadTitle(site: Site, id: string): Promise<{ title: Details; facets: Facets | null } | "down" | null> {
+export async function loadTitle(site: Site, id: string): Promise<{ title: VideoDetails; facets: Facets | null } | "down" | null> {
   const [title, facets] = await Promise.all([
     details(site, id).catch((error) => { if (error instanceof CatalogDown) return "down" as const; throw error; }),
     askFacets(site).catch(() => null),
@@ -44,7 +41,7 @@ export function TitleView({ site, id, data }: { site: Site; id: string; data: Ti
             {title.people.map((p) => <a key={p.id} className="xv-chip-person" href={`/performer/${p.id}`} dir="auto">{p.name}</a>)}
             {title.tags.map((name) => <a key={name} href={tagHref(ids, name)} dir="auto">{name}</a>)}
           </div>
-          <PlayerStage sources={NO_SOURCES} poster={title.banner || title.cover} label={w.playerStage} empty={w.noSource} />
+          <PlayerStage streams={title.streams} poster={title.banner || title.cover} label={w.playerStage} empty={w.noSource} />
           <TitleActions id={title.id} name={title.name} poster={title.cover} path={pathOf(title)}
             reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${title.catalog}`} />
           {facts.length > 0 && <p className="xv-meta">{facts.join(" · ")}</p>}

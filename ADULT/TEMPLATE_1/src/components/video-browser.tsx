@@ -34,20 +34,13 @@ export function VideoBrowser({ site, base, b, data }: { site: Site; base: string
 
   const sorts = fac?.sorts ?? SORTS;
   const tags = fac?.tags ?? [];
-  const sortOf = b.sort || (b.q ? "relevant" : "newest");
-  const label: Record<string, string> = {
-    newest: t.sortNewest, added: t.sortAdded, updated: t.sortUpdated, longest: t.sortLongest, shortest: t.sortShortest,
-    oldest: t.sortOldest, relevant: t.sortRelevant,
-  };
-  const dateSorts = ["newest", "added", "updated", "oldest"].filter((s) => sorts.includes(s));
-  const lengthSorts = ["longest", "shortest"].filter((s) => sorts.includes(s));
-  const years = Array.from({ length: new Date().getFullYear() - 1989 }, (_, i) => new Date().getFullYear() - i);
+  const sortOf = b.sort || (b.q ? "popular" : "newest");
+  const label: Record<string, string> = { newest: t.sortNewest, popular: t.sortPopular };
 
   // Active filters, each with a link that removes it.
   const names = new Map(tags.map((x) => [x.id, x.name]));
   const chips = [
     ...b.tags.map((id) => ({ key: `t${id}`, text: names.get(id) ?? id, off: here({ tag: b.tags.filter((x) => x !== id), page: "" }) })),
-    ...(b.year ? [{ key: "year", text: String(b.year), off: here({ year: "", page: "" }) }] : []),
     ...(b.channel ? [{ key: "channel", text: channelFound?.name ?? `${t.channelWord} ${b.channel}`, off: here({ channel: "", page: "" }) }] : []),
     ...(b.performer ? [{ key: "performer", text: performerFound?.name ?? b.performer, off: here({ performer: "", page: "" }) }] : []),
   ];
@@ -75,20 +68,9 @@ export function VideoBrowser({ site, base, b, data }: { site: Site; base: string
           <fieldset className="min-w-0">
             <legend className={heading}>{t.sort}</legend>
             <div className="grid gap-0.5">
-              {b.q && sorts.includes("relevant") && <Radio value="relevant" on={sortOf === "relevant"} text={label.relevant} />}
-              {dateSorts.length > 0 && <p className="mt-1.5 px-2 text-[11px] font-bold uppercase text-muted-foreground">{t.sortGroupDate}</p>}
-              {dateSorts.map((s) => <Radio key={s} value={s} on={sortOf === s} text={label[s]} />)}
-              {lengthSorts.length > 0 && <p className="mt-1.5 px-2 text-[11px] font-bold uppercase text-muted-foreground">{t.sortGroupLength}</p>}
-              {lengthSorts.map((s) => <Radio key={s} value={s} on={sortOf === s} text={label[s]} />)}
+              {sorts.map((s) => <Radio key={s} value={s} on={sortOf === s} text={label[s]} />)}
             </div>
           </fieldset>
-          <div>
-            <label htmlFor="f-year" className={`${heading} block`}>{t.year}</label>
-            <select id="f-year" name="year" defaultValue={b.year ?? ""} data-auto className="h-10 w-full rounded-[var(--r)] border border-border bg-background px-2.5 text-sm focus:border-[var(--brand)] focus:outline-none">
-              <option value="">{t.anyYear}</option>
-              {years.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </div>
           {tags.length > 0 && (
             <fieldset className="min-w-0">
               <legend className={heading}>{t.categories}</legend>

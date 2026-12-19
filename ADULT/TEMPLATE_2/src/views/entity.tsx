@@ -1,4 +1,4 @@
-import { channel as askChannel, facets as askFacets, list, performer as askPerformer, type Channel, type Facets } from "@/catalog";
+import { channel as askChannel, SORTS, list, performer as askPerformer, type Channel, type Facets } from "@/catalog";
 import { FilterLine } from "@/components/filter-line";
 import { Pager } from "@/components/pager";
 import { DownNote, EmptyNote } from "@/components/states";
@@ -11,14 +11,17 @@ import { myWords } from "@/lib/words";
 import type { Kind } from "./directory";
 import type { Raw } from "./home";
 
+/** The catalog can only sort the videos of one channel or performer: no other filter. */
+const ENTITY_FACETS: Facets = { sorts: SORTS, genres: [], tags: [], kinds: [], statuses: [], countries: [], supports: ["sort"] };
+
 /** One channel or performer, with the videos of it. null: the catalog says there is no such one (notFound()). */
 export async function loadEntity(site: Site, kind: Kind, id: string, raw: Raw) {
   const found = await (kind === "channel" ? askChannel : askPerformer)(id).catch(() => undefined);
   if (found === null) return null;
   const entity: Channel = found ?? { id, name: id, image: "", text: "" };
   const base = `/${kind}/${found ? found.id : id}`;
-  const facets: Facets | null = await askFacets(site).catch(() => null);
-  const state = { ...readState(raw, facets?.sorts), channel: "", performer: "" };
+  const facets = ENTITY_FACETS;
+  const state = { ...readState(raw, facets.sorts), channel: "", performer: "" };
   const items = await list(site, toQuery(state, kind === "channel" ? { maker: entity.id } : { person: entity.id })).catch(() => null);
   return { kind, entity, base, facets, state, found: items };
 }
@@ -41,7 +44,7 @@ export function EntityView({ site, data }: { site: Site; data: EntityData }) {
         <span style={{ marginInlineStart: "auto" }}>{pager}</span>
       </div>
       {entity.text && <p className="xv-entity-text" style={{ margin: "0 0 0.4rem", color: "var(--kit-muted)", maxWidth: "70ch", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }} dir="auto">{entity.text}</p>}
-      {facets && <FilterLine base={base} state={state} facets={facets} w={w} t={t} />}
+      <FilterLine base={base} state={state} facets={facets} w={w} t={t} />
       {!found ? <DownNote t={t} href={hrefOf(base, state)} /> : found.items.length === 0 ? <EmptyNote t={t} w={w} reset={base} /> : (
         <>
           <VideoGrid items={found.items} w={w} language={site.language} />

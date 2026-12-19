@@ -2,7 +2,7 @@ import { CalendarDays, Clock } from "lucide-react";
 import Link from "@/components/link";
 import { channel, details, facets, list, pathOf } from "@/catalog";
 import { ClampText } from "@/components/clamp-text";
-import { PlayerStage, type Source } from "@/components/player-stage";
+import { PlayerStage } from "@/components/player-stage";
 import { Rating } from "@/components/rating";
 import { SectionHead } from "@/components/section";
 import { Unavailable } from "@/components/states";
@@ -32,9 +32,6 @@ export async function loadTitle(site: Site, id: string) {
 }
 export type TitleData = Exclude<Awaited<ReturnType<typeof loadTitle>>, "down" | null>;
 
-// No source is connected yet: a later task fills this list.
-const sources: Source[] = [];
-
 const pill = "inline-flex min-h-9 items-center rounded-full border border-border bg-secondary px-3 text-xs font-semibold hover:border-[var(--brand)]";
 
 export function TitleDown({ site, id }: { site: Site; id: string }) {
@@ -57,7 +54,7 @@ export function TitleView({ site, data }: { site: Site; data: TitleData }) {
       <HistoryMark id={title.id} title={title.name} poster={title.cover} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="grid min-w-0 content-start gap-4">
-          <PlayerStage sources={sources} poster={title.banner || title.cover} reportHref={reportHref} t={t} />
+          <PlayerStage streams={title.streams} poster={title.banner || title.cover} reportHref={reportHref} t={t} />
           <div className="grid gap-2.5">
             <h1 className="break-words text-lg font-extrabold leading-snug md:text-2xl" dir="auto">{title.name}</h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">

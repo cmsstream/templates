@@ -167,9 +167,7 @@ function PanelHead({ title, href, more }: { title: string; href: string; more: s
 }
 
 function PanelBody({ which, nav, t, lang }: { which: Panel; nav: NavData; t: T; lang: string }) {
-  const sortLabel: Record<string, string> = {
-    newest: t.sortNewest, added: t.sortAdded, updated: t.sortUpdated, longest: t.sortLongest, shortest: t.sortShortest, oldest: t.sortOldest,
-  };
+  const sortLabel: Record<string, string> = { newest: t.sortNewest, popular: t.sortPopular };
   if (which === "videos") {
     const sorts = nav.sorts.filter((s) => sortLabel[s]);
     return (

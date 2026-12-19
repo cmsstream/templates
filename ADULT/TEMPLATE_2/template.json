@@ -7,9 +7,6 @@
   ],
   "framework": "Next.js 16, React 19, Tailwind 4",
   "license": "Own code",
-  "apis": {
-    "THEPORNDB_URL": "theporndb"
-  },
   "pages": [
     "/",
     "/search",

@@ -7,7 +7,7 @@ export type SearchState = {
 type Raw = Record<string, string | string[] | undefined>;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const ID = /^[\w-]{1,40}$/;
+const ID = /^[\w-]{1,80}$/;
 
 export function readState(raw: Raw, sorts: string[] = []): SearchState {
   const year = Number(first(raw.year));
@@ -18,8 +18,8 @@ export function readState(raw: Raw, sorts: string[] = []): SearchState {
     sort: sorts.includes(sort) ? sort : "",
     year: Number.isInteger(year) && year > 1950 && year < 2100 ? year : null,
     tags: [...new Set(tags)],
-    channel: /^\d{1,12}$/.test(first(raw.channel)) ? first(raw.channel) : "",
-    performer: /^\d{1,12}$/.test(first(raw.performer)) ? first(raw.performer) : "",
+    channel: ID.test(first(raw.channel)) ? first(raw.channel) : "",
+    performer: ID.test(first(raw.performer)) ? first(raw.performer) : "",
     page: Math.min(500, Math.max(1, Math.floor(Number(first(raw.page))) || 1)),
   };
 }

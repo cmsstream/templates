@@ -1,12 +1,12 @@
 import "@/lib/server-only";
 import { isHidden, type Site } from "@/kit/cms";
-import type { Details, Facets, Page, Query, Title } from "./types";
-import * as theporndb from "./theporndb";
+import type { Facets, Page, Query, Title } from "./types";
+import * as porn from "./porn";
 
-const ask = (_site: Site, query: Query) => theporndb.list(query);
-const one = (_site: Site, id: string) => theporndb.details(id);
-export const facets = (_site: Site): Promise<Facets> => theporndb.facets();
-export { performer, performers, site as channel, sites as channels, type Channel } from "./theporndb";
+const ask = (_site: Site, query: Query) => porn.list(query);
+const one = (_site: Site, id: string) => porn.details(id);
+export const facets = (_site: Site): Promise<Facets> => porn.facets();
+export { SORTS, performer, performers, site as channel, sites as channels, type Channel, type Stream, type VideoDetails } from "./porn";
 
 export * from "./types";
 export { CatalogDown } from "./http";
@@ -23,7 +23,7 @@ export async function list(site: Site, query: Query = {}): Promise<Page<Title>> 
 }
 
 /** One title, or null (unknown or hidden: use notFound()). Throws CatalogDown. */
-export async function details(site: Site, id: string): Promise<Details | null> {
+export async function details(site: Site, id: string): Promise<porn.VideoDetails | null> {
   const found = await one(site, id);
   if (!found || !visible(site, found)) return null;
   return {

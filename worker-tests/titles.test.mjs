@@ -36,21 +36,31 @@ const site = (category, more = {}) => ({
   icon_url: "", color: "#e50914", dark: true, contact: "a@b.co", legal: "", shows_ads: false, style: null, ads: [], verify: [], hidden: [], analytics: null,
   search: /manga|anime/.test(category) ? { api: "anilist", adult: category.includes("adult"), hidden: [] } : null, ...more,
 });
-const KEYS = { mal: "mal-secret", mangadex: "", comicvine: "cv-secret", metron: "user:pass-secret", theporndb: "tpdb-secret" };
-const HOSTS = { mal: "api.myanimelist.net/v2", mangadex: "api.mangadex.org", comicvine: "comicvine.gamespot.com/api", metron: "metron.cloud/api", theporndb: "api.theporndb.net" };
-const env = { ASSETS, CMS_URL: "https://cms.example", CMS_WORKER_KEY: "wk",
+const KEYS = { mal: "mal-secret", mangadex: "", comicvine: "cv-secret", metron: "user:pass-secret" };
+const HOSTS = { mal: "api.myanimelist.net/v2", mangadex: "api.mangadex.org", comicvine: "comicvine.gamespot.com/api", metron: "metron.cloud/api" };
+/** The porn_worker of the account, with answers that did not pass any rule. */
+const PORN_API = { async fetch(request) {
+  assert.equal(request.headers.get("X-Porn-Key"), "porn-secret");
+  const url = new URL(request.url);
+  asked.push(url);
+  const list = { items: [CLEAN, BLOCKED, NAMED], page: 1, hasNext: false, total: null };
+  if (url.pathname === "/videos") return Response.json(list);
+  if (url.pathname === "/channels/studio") return Response.json({ id: "studio", name: "Studio", videos: list });
+  const found = list.items.find((v) => url.pathname === `/videos/${v.id}`);
+  return found ? Response.json({ ...found, related: list.items }) : new Response("{}", { status: 404 });
+} };
+const env = { ASSETS, CMS_URL: "https://cms.example", CMS_WORKER_KEY: "wk", PORN_API, PORN_API_KEY: "porn-secret",
   CATALOGS: JSON.stringify(Object.entries(KEYS).map(([format, key]) => ({ format, url: `https://${HOSTS[format]}`, ...(key ? { key } : {}) }))) };
 const media = (id, more = {}) => ({
   id, type: "MANGA", isAdult: false, title: { english: `Title ${id}` }, synonyms: [], description: "Plain <i>text</i>.", genres: ["Drama"], tags: [],
   coverImage: { extraLarge: "https://img/c.jpg" }, startDate: { year: 2020 }, ...more });
 const volume = (id, publisher, more = {}) => ({ id, name: `Series ${id}`, image: { medium_url: "https://img/v.jpg" }, deck: "Deck.", start_year: "1999", publisher: { id: 1, name: publisher }, ...more });
-const scene = (id, more = {}) => ({ _id: id, title: `Scene ${id}`, description: "Neutral.", date: "2024-05-01", tags: [{ name: "Couple" }], performers: [], ...more });
-const CLEAN = scene(1), BLOCKED = scene(2, { tags: [{ name: "Teen" }] });
-const YOUNG = scene(3, { performers: [{ parent: { extras: { birthday: "2007-01-01" } } }] }); // 17 at the date of the scene
+const video = (id, more = {}) => ({ id, title: `Video ${id}`, text: "Neutral.", date: "2024-05-01", tags: ["Couple"], streams: [], ...more });
+const CLEAN = video("xh-xhAAAA1"), BLOCKED = video("xh-xhBBBB2", { tags: ["Teen"] }), NAMED = video("xh-3", { original: "A schoolgirl story" });
 
-let calls, cache, store, current, anilist, comicStatus;
+let asked, calls, cache, store, current, anilist, comicStatus;
 beforeEach(() => {
-  calls = []; store = new Map(); comicStatus = 1; anilist = [media(1)];
+  asked = []; calls = []; store = new Map(); comicStatus = 1; anilist = [media(1)];
   cache = {
     async match(k) { const e = store.get(k); return e && new Response(e.body, { status: e.status, headers: e.headers }); },
     async put(k, v) { store.set(k, { body: await v.arrayBuffer(), status: v.status, headers: [...v.headers] }); },
@@ -75,11 +85,6 @@ beforeEach(() => {
       if (id === 404) return Response.json({ status_code: 101, results: [] });
       return ok(volume(id, { 30: "Last Gasp", 33: "Eros Comix" }[id] ?? "Harbor"));
     }
-    if (url.host === "api.theporndb.net") {
-      if (path === "/scenes") return Response.json({ data: [CLEAN, BLOCKED, YOUNG], meta: { last_page: 1 } });
-      const id = Number(path.match(/^\/scenes\/(\d+)$/)?.[1]);
-      if (id) { const found = [CLEAN, BLOCKED, YOUNG].find((s) => s._id === id); return Response.json({ data: found }, { status: found ? 200 : 404 }); }
-    }
     return Response.json({ good: true });
   };
 });
@@ -92,19 +97,18 @@ test("each catalog receives its key in its own way, and the browser never sees o
   const found = [
     await ask("mal/manga/12?fields=mean,rank"), await ask("mangadex/manga?limit=10&title=x&contentRating[]=safe&contentRating[]=suggestive"),
     await ask("mangadex/manga/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/feed?limit=500&order[chapter]=asc&translatedLanguage[]=en"),
-    await ask("comicvine/volume/4050-30/?format=json&field_list=id&api_key=worker"), await ask("metron/issue/?cv_id=5"), await ask("theporndb/tags?orderBy=asc_name"),
+    await ask("comicvine/volume/4050-30/?format=json&field_list=id&api_key=worker"), await ask("metron/issue/?cv_id=5"),
   ];
   assert.equal(found[0].headers["X-MAL-CLIENT-ID"], KEYS.mal);
   assert.deepEqual(found[1].url.searchParams.getAll("contentRating[]"), ["safe", "suggestive"]);
   assert.equal(found[3].url.searchParams.get("api_key"), KEYS.comicvine);
   assert.equal(atob(found[4].headers.Authorization.replace("Basic ", "")), KEYS.metron);
-  assert.equal(found[5].headers.Authorization, `Bearer ${KEYS.theporndb}`);
   const all = found.map((f) => f.text).join() + [...store].map(([k, v]) => k + new TextDecoder().decode(v.body)).join();
   for (const key of Object.values(KEYS).filter(Boolean)) assert.ok(!all.includes(key), key);
 });
 
 test("only the paths that the templates use", async () => {
-  for (const path of ["mal/users/@me", "mangadex/user/me", "comicvine/search/", "metron/collection/", "theporndb/auth/user", "theporndb/scenes/1/collect"]) {
+  for (const path of ["mal/users/@me", "mangadex/user/me", "comicvine/search/", "metron/collection/", "porn/api/xhamster/search/x", "porn/videos/1", "porn/health"]) {
     assert.equal((await get(`/_catalog/${path}`, same)).status, 403, path);
   }
 });
@@ -116,18 +120,33 @@ test("Comic Vine says 200 for a wrong key or too many requests: an error, not ke
   assert.equal((await get("/_catalog/comicvine/volumes/?format=json", same)).status, 200);
 });
 
-test("no title about minors: a blocked scene never leaves the Worker", async () => {
-  const list = await (await get("/_catalog/theporndb/scenes?page=1", same)).json();
-  assert.deepEqual(list.data.map((s) => s._id), [1]);
-  assert.deepEqual(list.meta, { last_page: 1 });
-  assert.equal((await get("/_catalog/theporndb/scenes/1", same)).status, 200);
-  for (const id of [2, 3]) assert.equal((await get(`/_catalog/theporndb/scenes/${id}`, same)).status, 404);
+test("no title about minors: a blocked video never leaves the Worker", async () => {
+  const all = [CLEAN, BLOCKED, NAMED];
+  const list = await (await get("/_catalog/porn/videos?page=1", same)).json();
+  assert.deepEqual(list, { items: [CLEAN], page: 1, hasNext: false, total: null });
+  const found = await (await get(`/_catalog/porn/videos/${CLEAN.id}`, same)).json();
+  assert.deepEqual(found.related, [CLEAN]);
+  assert.deepEqual((await (await get("/_catalog/porn/channels/studio", same)).json()).videos.items, [CLEAN]);
+  for (const v of [BLOCKED, NAMED]) assert.equal((await get(`/_catalog/porn/videos/${v.id}`, same)).status, 404);
   current = site("adult");
-  assert.equal((await get("/title/1")).status, 200);
-  for (const id of [2, 3]) assert.equal((await get(`/title/${id}`)).status, 404);
+  assert.equal((await get(`/title/${CLEAN.id}`)).status, 200);
+  for (const v of [BLOCKED, NAMED]) assert.equal((await get(`/title/${v.id}`)).status, 404);
+  for (const id of ["1", "xh-", "zz-12345678"]) assert.equal((await get(`/title/${id}`)).status, 404, id);
   const sitemap = await (await get("/sitemap.xml")).text();
-  assert.match(sitemap, /\/title\/1</);
-  assert.doesNotMatch(sitemap, /\/title\/[23]</);
+  for (const v of all) assert.equal(sitemap.includes(`/title/${v.id}<`), v === CLEAN, v.id);
+});
+
+test("the porn_worker: only by the service binding, with its key, for the pages of the same domain", async () => {
+  const answer = await get("/_catalog/porn/videos?tag=anal&tag=pov&sort=top&page=2&api=x", same);
+  assert.equal(answer.status, 200);
+  assert.equal(String(asked[0].search), "?page=2&sort=top&tag=anal&tag=pov");
+  assert.ok(!JSON.stringify([...answer.headers]).includes("porn-secret") && !(await answer.text()).includes("porn-secret"));
+  assert.equal(calls.length, 0); // never by an address on the Internet
+  await get("/_catalog/porn/videos?sort=top&tag=anal&tag=pov&page=2", same);
+  assert.equal(asked.length, 1); // the second one comes from the cache
+  assert.equal((await get("/_catalog/porn/videos")).status, 403);
+  const without = await worker.handle(new Request("https://x.example/_catalog/porn/videos", { headers: same }), { ...env, PORN_API: undefined }, { waitUntil: (p) => p }, cache);
+  assert.equal(without.status, 404);
 });
 
 test("the safety list of the Worker is the list of the templates", async () => {

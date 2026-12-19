@@ -1,14 +1,14 @@
 // The SEO pages of the Manga, Comics, Adult and Anime Adult templates: /, /title/<id>, /title/<id>/<unit>, the sitemap.
-// AniList (manga, manga_adult, anime_adult), Comic Vine (comics, comics_adult) and ThePornDB (adult), with the same cache as
+// AniList (manga, manga_adult, anime_adult), Comic Vine (comics, comics_adult) and the porn_worker (adult), with the same cache as
 // the browsers. The Movies templates: movies.ts. The Anime templates: page.ts.
 import type { Site } from "../../kit/cms";
 import { wordsFor } from "../../kit/text";
 import { cachedAniList, plain, type Cache } from "./catalog";
-import { askCatalog } from "./keyed";
+import { askCatalog, type Keys } from "./keyed";
 import { otherPage, type PageInfo } from "./page";
-import { isBlocked, sceneIsPermitted, type Scene } from "./safety";
+import { isBlocked, type Video } from "./safety";
 
-export type Source = { site: Site; catalogs?: string; cache: Cache; aniList?: typeof fetch };
+export type Source = { site: Site; keys: Keys; cache: Cache; aniList?: typeof fetch };
 type Link = { id: string; name: string };
 type Found = Link & { text: string; image?: string; genres: string[]; date: string; type: string; similar: Link[] };
 /** null: the catalog has no such title; undefined: the catalog did not answer. */
@@ -64,7 +64,7 @@ function aniListOf(type: "MANGA" | "ANIME", adult: boolean): Catalog {
 
 // --- The catalogs with a key --------------------------------------------------------------------------------------------
 async function keyed<T>(s: Source, format: string, path: string, params: Record<string, string>): Answer<T> {
-  const answer = await askCatalog(s.catalogs, format, path, new URLSearchParams(params), s.cache);
+  const answer = await askCatalog(s.keys, format, path, new URLSearchParams(params), s.cache);
   if (answer.status === 404) return ((await answer.json()) as { error?: string }).error === "not found" ? null : undefined;
   return answer.ok ? ((await answer.json()) as T) : undefined;
 }
@@ -116,27 +116,28 @@ function comicsOf(adult: boolean): Catalog {
   };
 }
 
-const scenes: Catalog = {
-  name: "theporndb",
+/** The porn_worker. keyed.ts applies the safety rule to its answers. */
+const videos: Catalog = {
+  name: "porn",
   async links(s, page) {
-    const found = await keyed<{ data: Scene[] }>(s, "theporndb", "/scenes", { page: String(page), per_page: "24", orderBy: "recently_released" });
-    return (found?.data ?? []).filter((x) => x.title && sceneIsPermitted(x)).map((x) => ({ id: String(x._id ?? x.id), name: x.title ?? "" }));
+    const found = await keyed<{ items: Video[] }>(s, "porn", "/videos", { page: String(page) });
+    return toVideoLinks(found?.items);
   },
   async title(s, id) {
-    const found = await keyed<{ data?: Scene }>(s, "theporndb", `/scenes/${id}`, {});
+    const found = await keyed<Video & { related?: Video[] }>(s, "porn", `/videos/${id}`, {});
     if (!found) return found;
-    const x = found.data;
-    if (!x || !sceneIsPermitted(x)) return null;
     return {
-      id, name: x.title ?? "", text: plain(x.description), image: x.background?.large || x.background?.full || x.image, date: x.date ?? "",
-      genres: (x.tags ?? []).slice(0, 12).map((t) => t.name), type: "CreativeWork", similar: [],
+      id, name: found.title ?? "", text: plain(found.text), image: found.image, date: found.date ?? "",
+      genres: (found.tags ?? []).slice(0, 12), type: "CreativeWork", similar: toVideoLinks(found.related),
     };
   },
 };
 
+const toVideoLinks = (list: Video[] = []): Link[] => list.map((v) => ({ id: v.id ?? "", name: v.title ?? "" })).filter((l) => l.id && l.name);
+
 const CATALOGS: Record<string, Catalog> = {
   manga: aniListOf("MANGA", false), manga_adult: aniListOf("MANGA", true), anime_adult: aniListOf("ANIME", true),
-  comics: comicsOf(false), comics_adult: comicsOf(true), adult: scenes,
+  comics: comicsOf(false), comics_adult: comicsOf(true), adult: videos,
 };
 export const hasTitles = (site: Site) => site.category in CATALOGS;
 
@@ -168,7 +169,7 @@ export async function titlesPage(s: Source, path: string, noindex: (path: string
   }
   const [, id, unit] = path.match(/^\/title\/([^/]+)(?:\/([^/]+))?$/) ?? [];
   if (!id) return otherPage(site, path, noindex(path));
-  if (!/^\d{1,12}$/.test(id)) return 404;
+  if (!(catalog.name === "porn" ? /^xh-[A-Za-z0-9]{1,20}$/ : /^\d{1,12}$/).test(id)) return 404;
   if (hidden(site, catalog.name, id)) return 410;
   const found = await catalog.title(s, id).catch(() => undefined);
   const canonical = `/title/${id}`;

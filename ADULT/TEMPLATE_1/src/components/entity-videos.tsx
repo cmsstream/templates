@@ -3,7 +3,7 @@ import Link from "@/components/link";
 import { Pager } from "./pager";
 import { Empty, Unavailable } from "./states";
 import { VideoGrid } from "./video-card";
-import { facets, list } from "@/catalog";
+import { list } from "@/catalog";
 import type { Site } from "@/kit/cms";
 import { count } from "@/lib/format";
 import { PER_PAGE, SORTS, href, parseBrowse, type SP } from "@/lib/params";
@@ -13,8 +13,7 @@ type Filter = { maker?: string; person?: string };
 
 export async function loadEntityVideos(site: Site, filter: Filter, sp: SP) {
   const b = parseBrowse(sp);
-  const [page, fac] = await Promise.all([list(site, { ...filter, sort: b.sort || "newest", page: b.page }).catch(() => null), facets(site).catch(() => null)]);
-  return { page, fac };
+  return { page: await list(site, { ...filter, sort: b.sort || "newest", page: b.page }).catch(() => null) };
 }
 export type EntityVideosData = Awaited<ReturnType<typeof loadEntityVideos>>;
 
@@ -22,17 +21,14 @@ export function EntityVideos({ site, base, sp, data }: { site: Site; base: strin
   const t = textFor(site.language);
   const lang = site.language;
   const b = parseBrowse(sp);
-  const { page, fac } = data;
-  const label: Record<string, string> = {
-    newest: t.sortNewest, added: t.sortAdded, updated: t.sortUpdated, longest: t.sortLongest, shortest: t.sortShortest, oldest: t.sortOldest,
-  };
-  const sorts = (fac?.sorts ?? SORTS).filter((s) => label[s]);
+  const { page } = data;
+  const label: Record<string, string> = { newest: t.sortNewest, popular: t.sortPopular };
   const current = b.sort || "newest";
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <ul aria-label={t.sort} className="a1-scroll flex max-w-full gap-1.5 overflow-x-auto">
-          {sorts.map((s) => (
+          {SORTS.map((s) => (
             <li key={s} className="shrink-0">
               <Link
                 href={href(base, { sort: s === "newest" ? "" : s })} aria-current={current === s ? "true" : undefined}

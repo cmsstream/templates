@@ -1,7 +1,7 @@
 "use client";
 // Static build (ADR-002): the pages load their data in the browser, with the same code and the same views as the server
 // build. The Worker of Cloudflare adds the catalog keys (/_catalog/...) and writes the SEO tags.
-// The safety rules (catalog/safety.ts and permitted() in catalog/theporndb.ts) run here too: the same catalog code.
+// The safety rules (catalog/safety.ts and permitted() in catalog/porn.ts) run here too: the same catalog code.
 import { notFound, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useSite } from "@/components/site-context";

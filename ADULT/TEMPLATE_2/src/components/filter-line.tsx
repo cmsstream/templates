@@ -12,7 +12,7 @@ export function FilterLine({ base, state, facets, w, t, channelName, performerNa
 }) {
   const has = (k: string) => (facets.supports as string[]).includes(k);
   const sorts = has("sort") ? facets.sorts : [];
-  const current = state.sort || (state.q ? "relevant" : "newest");
+  const current = state.sort || (state.q ? "popular" : "newest");
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 16 }, (_, i) => thisYear - i);
   const chosen = state.tags.map((id) => facets.tags.find((x) => x.id === id)).filter((x) => !!x);

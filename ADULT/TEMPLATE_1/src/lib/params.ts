@@ -7,12 +7,12 @@ export type Browse = {
   q: string; type: Kind; tags: string[]; channel: string; performer: string; year: number | null; sort: string; page: number;
 };
 
-export const SORTS = ["newest", "added", "updated", "longest", "shortest", "oldest", "relevant"];
+export const SORTS = ["newest", "popular"];
 export const PER_PAGE = 24;
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 const many = (value: string | string[] | undefined) => (Array.isArray(value) ? value : value ? [value] : []);
-const id = (value: string) => (/^\d{1,12}$/.test(value) ? value : "");
+const id = (value: string) => (/^[\w-]{1,80}$/.test(value) ? value : "");
 
 export function parseBrowse(sp: SP, sorts: string[] = SORTS): Browse {
   const type = one(sp.type);
