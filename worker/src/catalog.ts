@@ -11,7 +11,11 @@ export type Title = {
   nextAiringEpisode?: { episode: number } | null; isAdult?: boolean;
 };
 
-export type Cache = { match(key: string): Promise<Response | undefined>; put(key: string, value: Response): Promise<void> };
+export type Cache = {
+  match(key: string): Promise<Response | undefined>; put(key: string, value: Response): Promise<void>;
+  old?(key: string): Promise<Response | undefined>; // with Redis (redis.ts): an old answer, when the catalog does not answer
+  backup?(key: string, body: string): Promise<void>;
+};
 
 async function sha256(text: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
@@ -23,11 +27,22 @@ export async function cachedAniList(body: string, cache: Cache, ask: typeof fetc
   const key = `https://anilist.cache/${await sha256(body)}`;
   const saved = await cache.match(key);
   if (saved) return saved;
-  const answer = await ask(ANILIST, {
-    method: "POST", body, headers: { "Content-Type": "application/json", Accept: "application/json" },
-  });
-  const text = await answer.text();
+  let answer: Response, text: string;
+  try {
+    answer = await ask(ANILIST, {
+      method: "POST", body, headers: { "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(15_000),
+    });
+    text = await answer.text();
+  } catch (error) {
+    const old = await cache.old?.(key);
+    if (old) return old;
+    throw error;
+  }
   const good = answer.status === 200 && !text.includes('"errors"');
+  if (!good && answer.status !== 404 && answer.status !== 400) { // a limit or a problem of AniList, not "no such title"
+    const old = await cache.old?.(key);
+    if (old) return old;
+  }
   const response = new Response(text, {
     status: answer.status,
     headers: { "Content-Type": "application/json", "Cache-Control": good ? `public, max-age=${CATALOG_SECONDS}` : "no-store" },

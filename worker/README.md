@@ -18,6 +18,11 @@ The CMS sends the domain of each website of the template to this Worker (Cloudfl
 The keys are in the secret `CATALOGS` of the Worker: `[{format, url, key}]`. The CMS writes it at "Save and publish" from the API
 links of the website. All the websites of one template on one Cloudflare account share the Worker, thus the same keys.
 
+The shared cache (optional, `redis.ts`): the secret `REDIS` = `{url, key}` of one Redis with a REST address (Upstash), from CMS ->
+Cache. Order: cache of Cloudflare (one for each location), Redis (one for all), the catalog. Only the catalog answers that
+visitors asked for. Redis deletes each one after 3 days. An old answer is used only when the catalog does not answer; the
+settings of a website are kept there as a backup for when the CMS does not answer. Without Redis, or if it fails: no change.
+
 Tests: `node --test worker-tests/` (fake Cloudflare, CMS and AniList; no network).
 Deploy: the GitHub Action `.github/workflows/static-templates.yml` makes a package of each template (a GitHub release
 named after the Worker). "Save and publish" in the CMS deploys it to the Cloudflare account of the website

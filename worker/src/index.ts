@@ -13,6 +13,7 @@ import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./
 import { handleCatalog } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
 import { hasTitles, titlePaths, titlesPage } from "./titles";
+import { sharedCache } from "./redis";
 import { episodePage, homePage, otherPage, robotsTxt, sitemapXml, titlePage, writePage, type PageInfo } from "./page";
 
 export type Env = {
@@ -20,6 +21,7 @@ export type Env = {
   CMS_URL: string; // the CMS (public settings of each domain)
   CMS_WORKER_KEY?: string; // from the CMS at deploy: the Worker asks AniList through the CMS
   CATALOGS?: string; // from the CMS at deploy (secret): [{format, url, key}] of the catalogs that need a key
+  REDIS?: string; // from the CMS at deploy (secret): {url, key} of the shared cache of all the websites (redis.ts)
 };
 
 /** AniList refuses requests from Cloudflare Workers ("manually blocked"). With the key of the CMS, the Worker asks
@@ -45,12 +47,20 @@ function cacheOf(): Cache {
 export async function siteOf(host: string, env: Env, cache: Cache): Promise<Site | null> {
   const key = `https://settings.cache/${host}`;
   const saved = await cache.match(key);
-  const answer = saved ?? await fetch(`${env.CMS_URL.replace(/\/+$/, "")}/api/catalog/public/site?site=${encodeURIComponent(host)}`);
-  if (answer.status === 404) return null;
-  if (!answer.ok) throw new Error(`CMS ${answer.status}`);
-  const text = await answer.clone().text();
+  let answer: Response, text: string;
+  try {
+    answer = saved ?? await fetch(`${env.CMS_URL.replace(/\/+$/, "")}/api/catalog/public/site?site=${encodeURIComponent(host)}`, { signal: AbortSignal.timeout(10_000) });
+    if (answer.status === 404) return null;
+    if (!answer.ok) throw new Error(`CMS ${answer.status}`);
+    text = await answer.clone().text();
+  } catch (error) { // the CMS does not answer: the last settings of this website, from Redis
+    const old = await cache.old?.(key);
+    if (old) return await old.json() as Site;
+    throw error;
+  }
   if (!saved) {
     await cache.put(key, new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${SITE_SECONDS}` } }));
+    await cache.backup?.(key, text);
   }
   return JSON.parse(text) as Site;
 }
@@ -125,7 +135,8 @@ async function pageInfo(site: Site, url: URL, cache: Cache, ask?: typeof fetch, 
 const text = (body: string, type: string, seconds: number, status = 200) =>
   new Response(body, { status, headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}` } });
 
-export async function handle(request: Request, env: Env, ctx: Context, cache: Cache = cacheOf()): Promise<Response> {
+export async function handle(request: Request, env: Env, ctx: Context, local: Cache = cacheOf()): Promise<Response> {
+  const cache = sharedCache(local, env.REDIS, (work) => ctx.waitUntil(work));
   const url = new URL(request.url);
   const path = url.pathname;
 

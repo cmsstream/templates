@@ -86,19 +86,20 @@ export async function askCatalog(catalogs: string | undefined, format: string, p
   const url = new URL(`${link.url.replace(/\/+$/, "")}${path}?${search}`);
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "cms-template" };
   rule.sign(url, headers, link.key ?? "");
+  const failed = async (status: number, reason: string) => (await cache.old?.(key)) ?? refuse(status, reason);
   try {
     const found = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(15_000) });
     if (found.status === 404) return refuse(404, "not found");
-    if (!found.ok) return refuse(found.status === 429 ? 429 : 502, `the catalog returned ${found.status}`);
+    if (!found.ok) return await failed(found.status === 429 ? 429 : 502, `the catalog returned ${found.status}`);
     const data = await found.json();
     const good = rule.check ? rule.check(data, path) : data;
     if (good === null) return refuse(404, "not found");
-    if (good === undefined) return refuse(502, "the catalog refused the request");
+    if (good === undefined) return await failed(502, "the catalog refused the request");
     const response = answer(JSON.stringify(good), 200, (rule.seconds ?? secondsOf)(path));
     await cache.put(key, response.clone());
     return response;
   } catch {
-    return refuse(502, "the catalog does not answer");
+    return failed(502, "the catalog does not answer");
   }
 }
 
