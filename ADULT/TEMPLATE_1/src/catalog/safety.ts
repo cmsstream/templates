@@ -5,7 +5,7 @@ const BLOCKED_TAGS = [
   "barely legal", "jailbait", "age regression", "mahou shoujo", "magical girl", "magical girls",
 ];
 const BLOCKED_WORDS =
-  /\b(lolis?|lolicon|shotas?|shotacon|under-?aged?|minors?|child(ren)?|kids?|toddlers?|pre-?teens?|teen(s|age|aged|ager|agers)?|school-?(girl|boy)s?|jailbait|barely legal|(middle|high|elementary) school(er|ers)?|(1[0-7]|[5-9])[- ]?(years?[- ]old|yo|y\/o))\b/i;
+  /\b(lolis?|lolicon|shotas?|shotacon|under-?aged?|minors?|child(ren)?|kids?|toddlers?|pre-?teens?|teen[a-z]*|school-?(girl|boy)s?|jailbait|barely legal|(middle|high|elementary) school(er|ers)?|(1[0-7]|[5-9])[- ]?(years?[- ]old|yo|y\/o))\b/i;
 
 export const tagIsBlocked = (tag: string) => BLOCKED_TAGS.includes(tag.trim().toLowerCase()) || BLOCKED_WORDS.test(tag);
 

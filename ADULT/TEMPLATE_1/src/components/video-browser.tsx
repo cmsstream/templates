@@ -35,7 +35,12 @@ export function VideoBrowser({ site, base, b, data }: { site: Site; base: string
   const sorts = fac?.sorts ?? SORTS;
   const tags = fac?.tags ?? [];
   const sortOf = b.sort || (b.q ? "popular" : "newest");
-  const label: Record<string, string> = { newest: t.sortNewest, popular: t.sortPopular };
+  const label: Record<string, string> = {
+    newest: t.sortNewest, popular: t.sortPopular, updated: t.sortUpdated, longest: t.sortLongest, shortest: t.sortShortest,
+    oldest: t.sortOldest,
+  };
+  const dateSorts = ["newest", "updated", "oldest"].filter((s) => sorts.includes(s));
+  const lengthSorts = ["longest", "shortest"].filter((s) => sorts.includes(s));
 
   // Active filters, each with a link that removes it.
   const names = new Map(tags.map((x) => [x.id, x.name]));
@@ -68,7 +73,11 @@ export function VideoBrowser({ site, base, b, data }: { site: Site; base: string
           <fieldset className="min-w-0">
             <legend className={heading}>{t.sort}</legend>
             <div className="grid gap-0.5">
-              {sorts.map((s) => <Radio key={s} value={s} on={sortOf === s} text={label[s]} />)}
+              {sorts.includes("popular") && <Radio value="popular" on={sortOf === "popular"} text={label.popular} />}
+              {dateSorts.length > 0 && <p className="mt-1.5 px-2 text-[11px] font-bold uppercase text-muted-foreground">{t.sortGroupDate}</p>}
+              {dateSorts.map((s) => <Radio key={s} value={s} on={sortOf === s} text={label[s]} />)}
+              {lengthSorts.length > 0 && <p className="mt-1.5 px-2 text-[11px] font-bold uppercase text-muted-foreground">{t.sortGroupLength}</p>}
+              {lengthSorts.map((s) => <Radio key={s} value={s} on={sortOf === s} text={label[s]} />)}
             </div>
           </fieldset>
           {tags.length > 0 && (

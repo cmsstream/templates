@@ -1,18 +1,21 @@
-// The stage of the video page: the streams of the porn_worker. Without a stream that can play, the stage says so.
+// The stage of the video page: the player of AdultEmbed in a frame. Their terms: nothing covers it, crops it or blocks its ads.
+// Without a player, the stage says so.
 import { VideoOff } from "lucide-react";
-import type { Stream } from "@/catalog/porn";
-import { VideoPlayer } from "@/components/video-player";
 
-export function PlayerStage({ streams, poster, label, empty }: { streams: Stream[]; poster: string; label: string; empty: string }) {
+export function PlayerStage({ player, poster, label, empty }: { player: string; poster: string; label: string; empty: string }) {
   return (
-    <div className="xv-stage" role="region" aria-label={label} data-ad-click="video">
-      <VideoPlayer streams={streams} poster={poster} label={label}>
-        {poster && <img className="xv-stage-bg" src={poster} alt="" width={1280} height={720} />}
-        <div className="xv-stage-msg kit-on-media">
-          <VideoOff size={30} aria-hidden />
-          <p>{empty}</p>
-        </div>
-      </VideoPlayer>
+    <div className="xv-stage" role="region" aria-label={label} style={player ? { borderRadius: 0 } : undefined}>
+      {player ? (
+        <iframe src={player} title={label} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 size-full border-0" />
+      ) : (
+        <>
+          {poster && <img className="xv-stage-bg" src={poster} alt="" width={1280} height={720} />}
+          <div className="xv-stage-msg kit-on-media">
+            <VideoOff size={30} aria-hidden />
+            <p>{empty}</p>
+          </div>
+        </>
+      )}
     </div>
   );
 }

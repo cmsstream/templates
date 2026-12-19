@@ -2,11 +2,9 @@
 // The CMS puts the keys in the secret CATALOGS at deploy. The Worker adds the key; the browser never receives it.
 // Only the paths that the templates use, only for the pages of the same domain: this is not an open proxy.
 import type { Cache } from "./catalog";
-import { videoIsPermitted, type Video } from "./safety";
+import { isBlocked, videoIsPermitted, type Video } from "./safety";
 
 export type Keyed = { format: string; url: string; key?: string };
-/** Where the catalogs are: the secret CATALOGS, and the porn_worker (a service binding: no address on the Internet). */
-export type Keys = { CATALOGS?: string; PORN_API?: { fetch(request: Request): Promise<Response> }; PORN_API_KEY?: string };
 type Rule = {
   paths: RegExp; params: RegExp; seconds?: (path: string) => number;
   sign(url: URL, headers: Record<string, string>, key: string): void;
@@ -45,21 +43,16 @@ const RULES: Record<string, Rule> = {
     paths: /^\/issue\/(\d{1,9}\/)?$/, params: /^cv_id$/, seconds: () => 24 * HOUR,
     sign: (_url, headers, key) => { headers.Authorization = `Basic ${base64(key)}`; }, // key: user:password
   },
-  // The porn_worker of this Cloudflare account (CMS/core/porn_worker.js): the catalog and the streams of the ADULT templates.
-  porn: {
-    paths: /^\/(videos(\/xh-[A-Za-z0-9]{1,20})?|(channels|performers)(\/[A-Za-z0-9][\w-]{0,79})?|tags)$/,
-    params: /^(q|tag|sort|page|letter)$/,
-    // The links of the streams stop after some hours: the page of a video is kept for a short time.
-    seconds: (path) => (path === "/tags" ? 24 * HOUR : path.startsWith("/videos/") ? HOUR / 2 : HOUR),
-    sign: (_url, headers, key) => { headers["X-Porn-Key"] = key; },
-    // The rule "no title about minors" (safety.ts), one more time: a blocked video never leaves the Worker.
-    check(data) {
-      const good = (list: Video[] | undefined) => list?.filter(videoIsPermitted);
-      if (!data || (data.id && !videoIsPermitted(data))) return null;
-      return {
-        ...data, ...(data.items && { items: good(data.items) }), ...(data.related && { related: good(data.related) }),
-        ...(data.videos && { videos: { ...data.videos, items: good(data.videos.items) } }),
-      };
+  adultembed: {
+    paths: /^\/(v1\/(search|videos\/\d{1,12}(\/related)?|performers\/[\w-]{1,80})|taxonomy\/(tags|performers|studios)\/)$/,
+    params: /^(query|orientation|tags|performers|studios|sort|page|per_page|limit|search|starts_with)$/,
+    seconds: (path) => (path === "/taxonomy/tags/" ? 24 * HOUR : HOUR),
+    sign: (_url, headers, key) => { if (key) headers["X-API-Key"] = key; },
+    // The rule "no title about minors" (safety.ts): a blocked video never leaves the Worker.
+    check(data, path) {
+      const fits = (x: Video) => (path.startsWith("/taxonomy/") ? !isBlocked([x.name], []) : videoIsPermitted(x));
+      if (Array.isArray(data?.results)) return { ...data, results: data.results.filter(fits) };
+      return data && !fits(data) ? null : data;
     },
   },
 };
@@ -70,10 +63,9 @@ const answer = (body: string, status: number, seconds: number) => new Response(b
 });
 const refuse = (status: number, reason: string) => answer(JSON.stringify({ error: reason }), status, 0);
 
-export function keyedOf(keys: Keys, format: string): Keyed | null {
-  if (format === "porn") return keys.PORN_API ? { format, url: "https://porn-worker.internal", key: keys.PORN_API_KEY } : null;
+export function keyedOf(catalogs: string | undefined, format: string): Keyed | null {
   try {
-    const found = (JSON.parse(keys.CATALOGS || "[]") as Keyed[]).find((k) => k.format === format && k.url);
+    const found = (JSON.parse(catalogs || "[]") as Keyed[]).find((k) => k.format === format && k.url);
     return found ?? null;
   } catch {
     return null;
@@ -81,9 +73,9 @@ export function keyedOf(keys: Keys, format: string): Keyed | null {
 }
 
 /** One answer of a catalog, from the shared cache when possible. The key is never in the answer or in the cache. */
-export async function askCatalog(keys: Keys, format: string, path: string, asked: URLSearchParams, cache: Cache): Promise<Response> {
+export async function askCatalog(catalogs: string | undefined, format: string, path: string, asked: URLSearchParams, cache: Cache): Promise<Response> {
   const rule = RULES[format];
-  const link = keyedOf(keys, format);
+  const link = keyedOf(catalogs, format);
   if (!rule || !link) return refuse(404, "no catalog");
   const params = [...asked].filter(([name]) => rule.params.test(name)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const search = new URLSearchParams(params);
@@ -96,8 +88,7 @@ export async function askCatalog(keys: Keys, format: string, path: string, asked
   rule.sign(url, headers, link.key ?? "");
   const failed = async (status: number, reason: string) => (await cache.old?.(key)) ?? refuse(status, reason);
   try {
-    const init = { headers, signal: AbortSignal.timeout(format === "porn" ? 25_000 : 15_000) };
-    const found = format === "porn" ? await keys.PORN_API!.fetch(new Request(url, init)) : await fetch(url.toString(), init);
+    const found = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(15_000) });
     if (found.status === 404) return refuse(404, "not found");
     if (!found.ok) return await failed(found.status === 429 ? 429 : 502, `the catalog returned ${found.status}`);
     const data = await found.json();
@@ -113,10 +104,10 @@ export async function askCatalog(keys: Keys, format: string, path: string, asked
 }
 
 /** The request of a browser: GET, and only from a page of this domain. */
-export function handleCatalog(request: Request, url: URL, keys: Keys, cache: Cache): Promise<Response> | Response {
+export function handleCatalog(request: Request, url: URL, catalogs: string | undefined, cache: Cache): Promise<Response> | Response {
   const site = request.headers.get("Sec-Fetch-Site");
   const same = site ? site === "same-origin" : (request.headers.get("Referer") ?? "").startsWith(`${url.protocol}//${url.host}/`);
   if (request.method !== "GET" || !same) return refuse(403, "not permitted");
   const [, format, path] = url.pathname.match(/^\/_catalog\/([a-z]+)(\/.*)?$/) ?? [];
-  return askCatalog(keys, format ?? "", path || "/", url.searchParams, cache);
+  return askCatalog(catalogs, format ?? "", path || "/", url.searchParams, cache);
 }

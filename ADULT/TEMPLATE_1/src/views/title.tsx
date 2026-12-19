@@ -54,7 +54,7 @@ export function TitleView({ site, data }: { site: Site; data: TitleData }) {
       <HistoryMark id={title.id} title={title.name} poster={title.cover} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="grid min-w-0 content-start gap-4">
-          <PlayerStage streams={title.streams} poster={title.banner || title.cover} reportHref={reportHref} t={t} />
+          <PlayerStage player={title.player} poster={title.banner || title.cover} reportHref={reportHref} t={t} />
           <div className="grid gap-2.5">
             <h1 className="break-words text-lg font-extrabold leading-snug md:text-2xl" dir="auto">{title.name}</h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">

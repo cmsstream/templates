@@ -7,6 +7,9 @@
   ],
   "framework": "Next.js 16, React 19, Tailwind 4",
   "license": "Own code",
+  "apis": {
+    "ADULTEMBED_URL": "adultembed"
+  },
   "pages": [
     "/",
     "/videos",

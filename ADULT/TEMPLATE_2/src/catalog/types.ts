@@ -3,7 +3,7 @@ export type Named = { id: string; name: string };
 export type Person = Named & { image: string; role: string };
 export type Title = {
   id: string; // unique in this website, used in /title/<id>
-  catalog: string; // anilist, tmdb, comicvine, porn: for hidden titles and reports
+  catalog: string; // anilist, tmdb, comicvine, adultembed: for hidden titles and reports
   catalogId: string; // the ID in that catalog
   kind: string; // TV, MOVIE, MANGA, ONE_SHOT, SERIES, SCENE...
   name: string;

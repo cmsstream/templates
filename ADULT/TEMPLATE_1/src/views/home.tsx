@@ -10,22 +10,23 @@ import { textFor } from "@/lib/words";
 
 /** The data of the home page: the server build asks it on the server, the static build in the browser. */
 export async function loadHome(site: Site) {
-  const [newest, popular, channelList, performerList, fac] = await Promise.all([
+  const [newest, popular, longest, channelList, performerList, fac] = await Promise.all([
     list(site).catch(() => null),
     list(site, { sort: "popular" }).catch(() => null),
+    list(site, { sort: "longest" }).catch(() => null),
     channels().catch(() => null),
     performers().catch(() => null),
     facets(site).catch(() => null),
   ]);
-  return { newest, popular, channelList, performerList, fac };
+  return { newest, popular, longest, channelList, performerList, fac };
 }
 export type HomeData = Awaited<ReturnType<typeof loadHome>>;
 
 export function HomeView({ site, data }: { site: Site; data: HomeData }) {
   const t = textFor(site.language);
   const lang = site.language;
-  const { newest, popular, channelList, performerList, fac } = data;
-  const nothing = !newest && !popular && !channelList && !performerList && !fac;
+  const { newest, popular, longest, channelList, performerList, fac } = data;
+  const nothing = !newest && !popular && !longest && !channelList && !performerList && !fac;
   const tiles = spread(fac?.tags ?? [], 18);
 
   return (
@@ -50,6 +51,12 @@ export function HomeView({ site, data }: { site: Site; data: HomeData }) {
           <ScrollRow listClass="gap-2.5">
             {tiles.map((tag) => <li key={tag.id} className="w-44 shrink-0 snap-start sm:w-52"><CategoryTile tag={tag} /></li>)}
           </ScrollRow>
+        </section>
+      )}
+      {longest && longest.items.length > 0 && (
+        <section>
+          <SectionHead title={t.longVideos} more={t.viewMore} href="/videos?sort=longest" />
+          <VideoGrid items={longest.items.slice(0, 10)} t={t} lang={lang} wide />
         </section>
       )}
       {performerList && performerList.items.length > 0 && (

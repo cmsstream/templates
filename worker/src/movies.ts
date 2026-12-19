@@ -3,7 +3,7 @@
 import type { Site } from "../../kit/cms";
 import { wordsFor } from "../../kit/text";
 import { plain, type Cache } from "./catalog";
-import { askCatalog, type Keys } from "./keyed";
+import { askCatalog } from "./keyed";
 import { otherPage, type PageInfo } from "./page";
 
 type Raw = {
@@ -12,7 +12,7 @@ type Raw = {
   vote_average?: number; vote_count?: number; recommendations?: { results?: Raw[] };
 };
 type Kind = "movie" | "tv";
-export type Movies = { site: Site; keys: Keys; cache: Cache };
+export type Movies = { site: Site; catalogs?: string; cache: Cache };
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
@@ -23,8 +23,8 @@ export const isMovies = (site: Site) => site.category === "movies";
 const hidden = (site: Site, id: string) => (site.hidden ?? []).some((h) => h.catalog === "tmdb" && h.id === id);
 
 /** The data; null: TMDB has no such item; undefined: the catalog did not answer. */
-async function ask<T>({ keys, cache, site }: Movies, path: string, params: Record<string, string> = {}): Promise<T | null | undefined> {
-  const found = await askCatalog(keys, "tmdb", path, new URLSearchParams({ language: site.language, ...params }), cache);
+async function ask<T>({ catalogs, cache, site }: Movies, path: string, params: Record<string, string> = {}): Promise<T | null | undefined> {
+  const found = await askCatalog(catalogs, "tmdb", path, new URLSearchParams({ language: site.language, ...params }), cache);
   if (found.status === 404) return (await found.json() as { error?: string }).error === "not found" ? null : undefined;
   return found.ok ? (await found.json()) as T : undefined;
 }

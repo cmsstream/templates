@@ -7,7 +7,7 @@ export type Browse = {
   q: string; type: Kind; tags: string[]; channel: string; performer: string; year: number | null; sort: string; page: number;
 };
 
-export const SORTS = ["newest", "popular"];
+export const SORTS = ["newest", "popular", "updated", "longest", "shortest", "oldest"];
 export const PER_PAGE = 24;
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";

@@ -1,8 +1,8 @@
 // Words of this template that kit/text.ts does not have, in the 15 languages. Genres and tags stay as the catalog gives them.
 const en = {
   tags: "Tags", allTags: "All tags", popularTags: "Popular tags", channels: "Channels", channel: "Channel", performers: "Performers",
-  performer: "Performer", sortNewest: "Newest", sortPopular: "Most viewed",
-  anyYear: "Any year", anyTag: "Any tag",
+  performer: "Performer", sortNewest: "Newest", sortPopular: "Most viewed", sortUpdated: "Recently updated", sortLongest: "Longest",
+  sortShortest: "Shortest", sortOldest: "Oldest", anyYear: "Any year", anyTag: "Any tag",
   anyChannel: "Any channel", relatedSearches: "Related searches", relatedVideos: "Related videos", copyLink: "Copy link",
   copied: "Link copied", min: "min", hourShort: "h", page: "Page", pages: "Pages", all: "All", more: "More", less: "Less",
   history: "History", clear: "Clear", remove: "Remove", noSource: "This video has no source yet.", playerStage: "Video player",
@@ -13,8 +13,8 @@ const en = {
 type W = typeof en;
 const fr: W = {
   tags: "Tags", allTags: "Tous les tags", popularTags: "Tags populaires", channels: "Chaînes", channel: "Chaîne", performers: "Interprètes",
-  performer: "Interprète", sortNewest: "Plus récentes", sortPopular: "Plus vues",
-  anyYear: "Toute année", anyTag: "Tout tag",
+  performer: "Interprète", sortNewest: "Plus récentes", sortPopular: "Plus vues", sortUpdated: "Mises à jour récemment", sortLongest: "Plus longues",
+  sortShortest: "Plus courtes", sortOldest: "Plus anciennes", anyYear: "Toute année", anyTag: "Tout tag",
   anyChannel: "Toute chaîne", relatedSearches: "Recherches associées", relatedVideos: "Vidéos associées", copyLink: "Copier le lien",
   copied: "Lien copié", min: "min", hourShort: "h", page: "Page", pages: "Pages", all: "Tout", more: "Plus", less: "Moins",
   history: "Historique", clear: "Vider", remove: "Retirer", noSource: "Cette vidéo n'a pas encore de source.", playerStage: "Lecteur vidéo",
@@ -24,8 +24,8 @@ const fr: W = {
 };
 const ar: W = {
   tags: "الوسوم", allTags: "كل الوسوم", popularTags: "وسوم شائعة", channels: "القنوات", channel: "القناة", performers: "المؤدّون",
-  performer: "المؤدّي", sortNewest: "الأحدث", sortPopular: "الأكثر مشاهدة",
-  anyYear: "أي سنة", anyTag: "أي وسم",
+  performer: "المؤدّي", sortNewest: "الأحدث", sortPopular: "الأكثر مشاهدة", sortUpdated: "حُدّث مؤخرًا", sortLongest: "الأطول",
+  sortShortest: "الأقصر", sortOldest: "الأقدم", anyYear: "أي سنة", anyTag: "أي وسم",
   anyChannel: "أي قناة", relatedSearches: "عمليات بحث ذات صلة", relatedVideos: "فيديوهات ذات صلة", copyLink: "نسخ الرابط",
   copied: "تم نسخ الرابط", min: "د", hourShort: "س", page: "صفحة", pages: "الصفحات", all: "الكل", more: "المزيد", less: "أقل",
   history: "السجل", clear: "مسح", remove: "إزالة", noSource: "هذا الفيديو بلا مصدر بعد.", playerStage: "مشغّل الفيديو",
@@ -35,8 +35,8 @@ const ar: W = {
 };
 const de: W = {
   tags: "Tags", allTags: "Alle Tags", popularTags: "Beliebte Tags", channels: "Kanäle", channel: "Kanal", performers: "Darsteller",
-  performer: "Darsteller", sortNewest: "Neueste", sortPopular: "Meistgesehen",
-  anyYear: "Jedes Jahr", anyTag: "Jeder Tag",
+  performer: "Darsteller", sortNewest: "Neueste", sortPopular: "Meistgesehen", sortUpdated: "Zuletzt aktualisiert", sortLongest: "Längste",
+  sortShortest: "Kürzeste", sortOldest: "Älteste", anyYear: "Jedes Jahr", anyTag: "Jeder Tag",
   anyChannel: "Jeder Kanal", relatedSearches: "Ähnliche Suchen", relatedVideos: "Ähnliche Videos", copyLink: "Link kopieren",
   copied: "Link kopiert", min: "Min.", hourShort: "Std.", page: "Seite", pages: "Seiten", all: "Alle", more: "Mehr", less: "Weniger",
   history: "Verlauf", clear: "Leeren", remove: "Entfernen", noSource: "Dieses Video hat noch keine Quelle.", playerStage: "Videoplayer",
@@ -46,8 +46,8 @@ const de: W = {
 };
 const nl: W = {
   tags: "Tags", allTags: "Alle tags", popularTags: "Populaire tags", channels: "Kanalen", channel: "Kanaal", performers: "Artiesten",
-  performer: "Artiest", sortNewest: "Nieuwste", sortPopular: "Meest bekeken",
-  anyYear: "Elk jaar", anyTag: "Elke tag",
+  performer: "Artiest", sortNewest: "Nieuwste", sortPopular: "Meest bekeken", sortUpdated: "Recent bijgewerkt", sortLongest: "Langste",
+  sortShortest: "Kortste", sortOldest: "Oudste", anyYear: "Elk jaar", anyTag: "Elke tag",
   anyChannel: "Elk kanaal", relatedSearches: "Gerelateerde zoekopdrachten", relatedVideos: "Gerelateerde video's", copyLink: "Link kopiëren",
   copied: "Link gekopieerd", min: "min", hourShort: "u", page: "Pagina", pages: "Pagina's", all: "Alle", more: "Meer", less: "Minder",
   history: "Geschiedenis", clear: "Wissen", remove: "Verwijderen", noSource: "Deze video heeft nog geen bron.", playerStage: "Videospeler",
@@ -57,8 +57,8 @@ const nl: W = {
 };
 const sv: W = {
   tags: "Taggar", allTags: "Alla taggar", popularTags: "Populära taggar", channels: "Kanaler", channel: "Kanal", performers: "Medverkande",
-  performer: "Medverkande", sortNewest: "Nyaste", sortPopular: "Mest visade",
-  anyYear: "Alla år", anyTag: "Alla taggar",
+  performer: "Medverkande", sortNewest: "Nyaste", sortPopular: "Mest visade", sortUpdated: "Nyligen uppdaterade", sortLongest: "Längsta",
+  sortShortest: "Kortaste", sortOldest: "Äldsta", anyYear: "Alla år", anyTag: "Alla taggar",
   anyChannel: "Alla kanaler", relatedSearches: "Relaterade sökningar", relatedVideos: "Relaterade videor", copyLink: "Kopiera länk",
   copied: "Länken kopierad", min: "min", hourShort: "tim", page: "Sida", pages: "Sidor", all: "Alla", more: "Mer", less: "Mindre",
   history: "Historik", clear: "Rensa", remove: "Ta bort", noSource: "Den här videon har ingen källa än.", playerStage: "Videospelare",
@@ -68,8 +68,8 @@ const sv: W = {
 };
 const da: W = {
   tags: "Tags", allTags: "Alle tags", popularTags: "Populære tags", channels: "Kanaler", channel: "Kanal", performers: "Medvirkende",
-  performer: "Medvirkende", sortNewest: "Nyeste", sortPopular: "Mest sete",
-  anyYear: "Alle år", anyTag: "Alle tags",
+  performer: "Medvirkende", sortNewest: "Nyeste", sortPopular: "Mest sete", sortUpdated: "Senest opdateret", sortLongest: "Længste",
+  sortShortest: "Korteste", sortOldest: "Ældste", anyYear: "Alle år", anyTag: "Alle tags",
   anyChannel: "Alle kanaler", relatedSearches: "Relaterede søgninger", relatedVideos: "Relaterede videoer", copyLink: "Kopiér link",
   copied: "Link kopieret", min: "min", hourShort: "t", page: "Side", pages: "Sider", all: "Alle", more: "Mere", less: "Mindre",
   history: "Historik", clear: "Ryd", remove: "Fjern", noSource: "Denne video har endnu ingen kilde.", playerStage: "Videoafspiller",
@@ -79,8 +79,8 @@ const da: W = {
 };
 const nb: W = {
   tags: "Tagger", allTags: "Alle tagger", popularTags: "Populære tagger", channels: "Kanaler", channel: "Kanal", performers: "Medvirkende",
-  performer: "Medvirkende", sortNewest: "Nyeste", sortPopular: "Mest sett",
-  anyYear: "Alle år", anyTag: "Alle tagger",
+  performer: "Medvirkende", sortNewest: "Nyeste", sortPopular: "Mest sett", sortUpdated: "Nylig oppdatert", sortLongest: "Lengste",
+  sortShortest: "Korteste", sortOldest: "Eldste", anyYear: "Alle år", anyTag: "Alle tagger",
   anyChannel: "Alle kanaler", relatedSearches: "Relaterte søk", relatedVideos: "Relaterte videoer", copyLink: "Kopier lenke",
   copied: "Lenken er kopiert", min: "min", hourShort: "t", page: "Side", pages: "Sider", all: "Alle", more: "Mer", less: "Mindre",
   history: "Historikk", clear: "Tøm", remove: "Fjern", noSource: "Denne videoen har ingen kilde ennå.", playerStage: "Videospiller",
@@ -90,8 +90,8 @@ const nb: W = {
 };
 const fi: W = {
   tags: "Tunnisteet", allTags: "Kaikki tunnisteet", popularTags: "Suositut tunnisteet", channels: "Kanavat", channel: "Kanava", performers: "Esiintyjät",
-  performer: "Esiintyjä", sortNewest: "Uusimmat", sortPopular: "Katsotuimmat",
-  anyYear: "Mikä tahansa vuosi", anyTag: "Mikä tahansa tunniste",
+  performer: "Esiintyjä", sortNewest: "Uusimmat", sortPopular: "Katsotuimmat", sortUpdated: "Viimeksi päivitetyt", sortLongest: "Pisimmät",
+  sortShortest: "Lyhimmät", sortOldest: "Vanhimmat", anyYear: "Mikä tahansa vuosi", anyTag: "Mikä tahansa tunniste",
   anyChannel: "Mikä tahansa kanava", relatedSearches: "Liittyvät haut", relatedVideos: "Liittyvät videot", copyLink: "Kopioi linkki",
   copied: "Linkki kopioitu", min: "min", hourShort: "t", page: "Sivu", pages: "Sivut", all: "Kaikki", more: "Lisää", less: "Vähemmän",
   history: "Historia", clear: "Tyhjennä", remove: "Poista", noSource: "Tällä videolla ei ole vielä lähdettä.", playerStage: "Videosoitin",
@@ -101,8 +101,8 @@ const fi: W = {
 };
 const es: W = {
   tags: "Etiquetas", allTags: "Todas las etiquetas", popularTags: "Etiquetas populares", channels: "Canales", channel: "Canal", performers: "Intérpretes",
-  performer: "Intérprete", sortNewest: "Más recientes", sortPopular: "Más vistos",
-  anyYear: "Cualquier año", anyTag: "Cualquier etiqueta",
+  performer: "Intérprete", sortNewest: "Más recientes", sortPopular: "Más vistos", sortUpdated: "Actualizados recientemente", sortLongest: "Más largos",
+  sortShortest: "Más cortos", sortOldest: "Más antiguos", anyYear: "Cualquier año", anyTag: "Cualquier etiqueta",
   anyChannel: "Cualquier canal", relatedSearches: "Búsquedas relacionadas", relatedVideos: "Vídeos relacionados", copyLink: "Copiar enlace",
   copied: "Enlace copiado", min: "min", hourShort: "h", page: "Página", pages: "Páginas", all: "Todo", more: "Más", less: "Menos",
   history: "Historial", clear: "Vaciar", remove: "Quitar", noSource: "Este vídeo aún no tiene fuente.", playerStage: "Reproductor de vídeo",
@@ -112,8 +112,8 @@ const es: W = {
 };
 const pt: W = {
   tags: "Etiquetas", allTags: "Todas as etiquetas", popularTags: "Etiquetas populares", channels: "Canais", channel: "Canal", performers: "Intérpretes",
-  performer: "Intérprete", sortNewest: "Mais recentes", sortPopular: "Mais vistos",
-  anyYear: "Qualquer ano", anyTag: "Qualquer etiqueta",
+  performer: "Intérprete", sortNewest: "Mais recentes", sortPopular: "Mais vistos", sortUpdated: "Atualizados recentemente", sortLongest: "Mais longos",
+  sortShortest: "Mais curtos", sortOldest: "Mais antigos", anyYear: "Qualquer ano", anyTag: "Qualquer etiqueta",
   anyChannel: "Qualquer canal", relatedSearches: "Pesquisas relacionadas", relatedVideos: "Vídeos relacionados", copyLink: "Copiar link",
   copied: "Link copiado", min: "min", hourShort: "h", page: "Página", pages: "Páginas", all: "Tudo", more: "Mais", less: "Menos",
   history: "Histórico", clear: "Limpar", remove: "Remover", noSource: "Este vídeo ainda não tem fonte.", playerStage: "Reprodutor de vídeo",
@@ -123,8 +123,8 @@ const pt: W = {
 };
 const it: W = {
   tags: "Tag", allTags: "Tutti i tag", popularTags: "Tag popolari", channels: "Canali", channel: "Canale", performers: "Interpreti",
-  performer: "Interprete", sortNewest: "Più recenti", sortPopular: "Più visti",
-  anyYear: "Qualsiasi anno", anyTag: "Qualsiasi tag",
+  performer: "Interprete", sortNewest: "Più recenti", sortPopular: "Più visti", sortUpdated: "Aggiornati di recente", sortLongest: "Più lunghi",
+  sortShortest: "Più brevi", sortOldest: "Più vecchi", anyYear: "Qualsiasi anno", anyTag: "Qualsiasi tag",
   anyChannel: "Qualsiasi canale", relatedSearches: "Ricerche correlate", relatedVideos: "Video correlati", copyLink: "Copia link",
   copied: "Link copiato", min: "min", hourShort: "h", page: "Pagina", pages: "Pagine", all: "Tutti", more: "Altro", less: "Meno",
   history: "Cronologia", clear: "Svuota", remove: "Rimuovi", noSource: "Questo video non ha ancora una fonte.", playerStage: "Lettore video",
@@ -134,8 +134,8 @@ const it: W = {
 };
 const ru: W = {
   tags: "Теги", allTags: "Все теги", popularTags: "Популярные теги", channels: "Каналы", channel: "Канал", performers: "Исполнители",
-  performer: "Исполнитель", sortNewest: "Новые", sortPopular: "Самые просматриваемые",
-  anyYear: "Любой год", anyTag: "Любой тег",
+  performer: "Исполнитель", sortNewest: "Новые", sortPopular: "Самые просматриваемые", sortUpdated: "Недавно обновлённые", sortLongest: "Самые длинные",
+  sortShortest: "Самые короткие", sortOldest: "Самые старые", anyYear: "Любой год", anyTag: "Любой тег",
   anyChannel: "Любой канал", relatedSearches: "Похожие запросы", relatedVideos: "Похожие видео", copyLink: "Копировать ссылку",
   copied: "Ссылка скопирована", min: "мин", hourShort: "ч", page: "Страница", pages: "Страницы", all: "Все", more: "Ещё", less: "Меньше",
   history: "История", clear: "Очистить", remove: "Удалить", noSource: "У этого видео пока нет источника.", playerStage: "Видеоплеер",
@@ -145,8 +145,8 @@ const ru: W = {
 };
 const pl: W = {
   tags: "Tagi", allTags: "Wszystkie tagi", popularTags: "Popularne tagi", channels: "Kanały", channel: "Kanał", performers: "Wykonawcy",
-  performer: "Wykonawca", sortNewest: "Najnowsze", sortPopular: "Najczęściej oglądane",
-  anyYear: "Dowolny rok", anyTag: "Dowolny tag",
+  performer: "Wykonawca", sortNewest: "Najnowsze", sortPopular: "Najczęściej oglądane", sortUpdated: "Ostatnio zaktualizowane", sortLongest: "Najdłuższe",
+  sortShortest: "Najkrótsze", sortOldest: "Najstarsze", anyYear: "Dowolny rok", anyTag: "Dowolny tag",
   anyChannel: "Dowolny kanał", relatedSearches: "Powiązane wyszukiwania", relatedVideos: "Powiązane filmy", copyLink: "Kopiuj link",
   copied: "Link skopiowany", min: "min", hourShort: "godz.", page: "Strona", pages: "Strony", all: "Wszystkie", more: "Więcej", less: "Mniej",
   history: "Historia", clear: "Wyczyść", remove: "Usuń", noSource: "Ten film nie ma jeszcze źródła.", playerStage: "Odtwarzacz wideo",
@@ -156,8 +156,8 @@ const pl: W = {
 };
 const tr: W = {
   tags: "Etiketler", allTags: "Tüm etiketler", popularTags: "Popüler etiketler", channels: "Kanallar", channel: "Kanal", performers: "Oyuncular",
-  performer: "Oyuncu", sortNewest: "En yeni", sortPopular: "En çok izlenen",
-  anyYear: "Herhangi bir yıl", anyTag: "Herhangi bir etiket",
+  performer: "Oyuncu", sortNewest: "En yeni", sortPopular: "En çok izlenen", sortUpdated: "Son güncellenen", sortLongest: "En uzun",
+  sortShortest: "En kısa", sortOldest: "En eski", anyYear: "Herhangi bir yıl", anyTag: "Herhangi bir etiket",
   anyChannel: "Herhangi bir kanal", relatedSearches: "İlgili aramalar", relatedVideos: "İlgili videolar", copyLink: "Bağlantıyı kopyala",
   copied: "Bağlantı kopyalandı", min: "dk", hourShort: "sa", page: "Sayfa", pages: "Sayfalar", all: "Tümü", more: "Daha fazla", less: "Daha az",
   history: "Geçmiş", clear: "Temizle", remove: "Kaldır", noSource: "Bu videonun henüz kaynağı yok.", playerStage: "Video oynatıcı",
