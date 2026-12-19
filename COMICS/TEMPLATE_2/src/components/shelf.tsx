@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowRight } from "lucide-react";
 import type { Title } from "@/catalog/types";
 import { toCard, type Logos } from "@/components/card-data";

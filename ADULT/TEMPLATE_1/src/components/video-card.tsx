@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Rating } from "./rating";
 import { SaveButton } from "./save-button";
 import { Thumb } from "./thumb";

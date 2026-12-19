@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, SearchX, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Facets, Page, Query, Title } from "@/catalog";
 import { PosterCard, type Labels } from "@/components/poster-card";
 import { TagDialog } from "@/components/tag-dialog";

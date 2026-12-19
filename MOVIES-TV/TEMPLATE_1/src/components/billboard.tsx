@@ -1,5 +1,5 @@
 import { Info, Play } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Title } from "@/catalog/types";
 import { ListButton } from "@/components/list-button";
 import { duration } from "@/lib/format";

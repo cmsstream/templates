@@ -1,5 +1,5 @@
 import { Clapperboard, Clock, Flag, Layers, Play, SkipBack, SkipForward, Star, Tv } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Details, type Unit } from "@/catalog";
 import { HistoryMark } from "@/components/history-mark";
 import type { Labels } from "@/components/poster-card";

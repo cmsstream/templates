@@ -1,5 +1,5 @@
 import { BookX } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { MyWords } from "@/lib/words";
 import type { ReaderSettings } from "./settings";
 

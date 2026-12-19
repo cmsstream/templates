@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, Flag, List, Maximize2, Minimize2, SkipForward, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
 

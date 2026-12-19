@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId } from "react";
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from "lucide-react";
@@ -26,12 +26,17 @@ export function ReaderNav({ hrefs, options, current, base, keys }: { hrefs: Href
     const go = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || el?.closest("input, select, textarea, [contenteditable]")) return;
-      const to = e.key === "ArrowLeft" ? hrefs.prev : e.key === "ArrowRight" ? hrefs.next : null;
-      if (to) router.push(to);
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      // Start from the issue in the address: after a fast second key, this page can still show the issue before.
+      const place = (href: string | null) => options.findIndex((o) => href?.endsWith(`/${o.id}`));
+      const here = place(`${base}/${current}`), now = place(window.location.pathname);
+      const forward = hrefs.next ? place(hrefs.next) - here : here - place(hrefs.prev);
+      const to = options[now + (e.key === "ArrowRight" ? forward : -forward)];
+      if (now >= 0 && (hrefs.next || hrefs.prev) && to) router.push(`${base}/${to.id}`);
     };
     window.addEventListener("keydown", go);
     return () => window.removeEventListener("keydown", go);
-  }, [keys, hrefs.prev, hrefs.next, router]);
+  }, [keys, hrefs.prev, hrefs.next, options, base, current, router]);
   return (
     <nav className="cf-readnav" aria-label={w.issuesWord}>
       <Step to={hrefs.first} label={w.first}><ChevronFirst size={18} className="rtl:rotate-180" aria-hidden /><span>{w.first}</span></Step>

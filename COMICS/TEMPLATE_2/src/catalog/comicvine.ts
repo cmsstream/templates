@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { CatalogDown, getJson, linkOf } from "./http";
 import { isBlocked } from "./safety";
 import { blank, emptyPage, plain, type Details, type Facets, type Named, type Page, type Person, type Query, type Title, type Unit } from "./types";
@@ -133,7 +133,7 @@ export async function issue(id: string, adult = false): Promise<Issue | null> {
 async function metronFacts(comicVineId: string): Promise<{ key: string; value: string }[]> {
   const link = linkOf("metron");
   if (!link?.key) return [];
-  const headers = { Authorization: `Basic ${Buffer.from(link.key).toString("base64")}`, "User-Agent": "cms-template" };
+  const headers = { Authorization: `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(link.key)))}`, "User-Agent": "cms-template" };
   const found = await getJson<Raw>(`${link.url}/issue/?cv_id=${comicVineId}`, { headers }, 24 * 3600).catch(() => null);
   const id = found?.results?.[0]?.id;
   const data = id ? await getJson<Raw>(`${link.url}/issue/${id}/`, { headers }, 24 * 3600).catch(() => null) : null;

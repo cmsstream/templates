@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { wordsFor } from "@/kit/text";
 
 /** Previous and next page as links (the page number is in the address). */

@@ -1,6 +1,6 @@
 // Server-safe building blocks of the pages. They hold no state: the pages give them words and data.
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Character, type Publisher, type Title, type Unit } from "@/catalog";
 import { Cover } from "@/components/cover";
 import { dateText, numberText, searchOf } from "@/lib/format";

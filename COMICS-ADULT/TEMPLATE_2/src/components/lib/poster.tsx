@@ -1,5 +1,5 @@
 import { BookOpen } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Title, Unit } from "@/catalog";
 import type { MyWords } from "@/lib/words";
 import { fill, href as link } from "@/lib/params";

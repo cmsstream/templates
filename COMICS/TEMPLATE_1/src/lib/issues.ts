@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { newIssues } from "@/catalog";
 import { isHidden, type Site } from "@/kit/cms";
 

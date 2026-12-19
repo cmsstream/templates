@@ -13,3 +13,16 @@ A soft, rounded comics shop (layout inspired by GlobalComix: store shelves, publ
 **Own route:** `src/app/api/suggest/route.ts` (search suggestions). Words of this template: `src/lib/words.ts` (15 languages).
 
 **Missing:** the pictures of the pages (the reader stage takes a typed `pages` prop, empty today). Publisher logos are shown where the publishers list has them, otherwise a letter mark.
+
+
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code and asks `/_catalog/comicvine/...` and `/_catalog/metron/...` of its own domain; the Worker
+  (`TEMPLATES/worker/src/keyed.ts`) adds the keys. The pages ask the same lists as the server build.
+- `npm run build`: the server program (Railway), as before.
+- The body and the data of each page are in `src/views/`: the two builds use the same code. Files with `.server.` or `.static.` are
+  for one build only. `next.config.mjs` replaces 4 files in the static build (`load-suggest` gives the search panel its data:
+  the server build asks `/api/suggest`, the static build asks the catalog).
+
+## Missing (static build)
+- The report form needs `/api/report`, which the Worker does not have yet.

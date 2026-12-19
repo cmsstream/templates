@@ -19,6 +19,19 @@ main element. Blueprint for the layout: the gallery index of E-Hentai (structure
 AniList manga (adult only), chapters from MangaDex when the API link `mangadex` exists. `src/catalog/**` is unchanged,
 including `safety.ts`. API link needed: `mangadex` (optional, for chapter lists); `mal` (optional, for the MAL score fact).
 
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code (`src/catalog/**`, with `safety.ts` and the fixed `notTags` as they are): it asks AniList through `/_anilist` of its
+  own domain and MAL and MangaDex through `/_catalog/<format>/...`; the Worker adds the key (`TEMPLATES/worker/src/keyed.ts`).
+- `npm run build`: the server program (Railway), as before.
+- The data and the body of each page are in `src/views/`: the two builds use the same code. `views/gallery.tsx` is the gallery of the
+  four list pages (`loadGallery` + `GalleryView`). Files with `.server.` or `.static.` are for one build only. `next.config.mjs`
+  replaces 3 files in the static build.
+- Static build: `/random` is a page (`random/page.static.tsx`) that makes the same choice as the route and changes the address.
+  The display mode cookie `eh-view` is read from `document.cookie`; the address wins over the cookie. The search box and the
+  jump-to-page form change the address without a page load (`useSoftForms`). The age gate is the same (cookie `adult`).
+
 ## Missing
 The reader has no pages yet: `ReaderStage` takes a `pages` prop (empty today) and shows an honest empty state.
 Tag tokens need JavaScript (the rest of the search form works without it).
+- Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the other templates).

@@ -1,6 +1,6 @@
 "use client";
 // The frame of all pages: a top bar that is transparent over the big picture, the pages, a quiet footer.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteProvider } from "@/components/site-context";
@@ -20,7 +20,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
     <SiteProvider site={site}>
       {site.age_group === "18" && <AgeGate t={t} />}
       {!player && <SiteHeader />}
-      {!player && <AdPlace label={t.ad} ads={site.ads} place="header" className="kit-ads mt-[var(--hdr)]" />}
+      {!player && <AdPlace label={t.ad} ads={site.ads} place="header" className="kit-ads pt-[calc(var(--hdr)+0.5rem)]" />}
       <main data-main={mainIsDark(site) ? "dark" : "light"}>{children}</main>
       {!player && (
         <>

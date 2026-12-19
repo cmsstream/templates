@@ -3,11 +3,11 @@
 import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { loadSearch, type Found } from "@/lib/load-search";
 import { fill } from "@/lib/params";
 import type { MyWords } from "@/lib/words";
 
 type Hit = { href: string; label: string; sub: string; image: string; group: "series" | "publishers" };
-type Found = { series: { id: string; name: string; year: number | null; cover: string; maker: string }[]; publishers: { id: string; name: string; image: string }[] };
 
 export function InstantSearch({ w, t, initial = "" }: { w: MyWords; t: { search: string; close: string }; initial?: string }) {
   const router = useRouter();
@@ -25,8 +25,7 @@ export function InstantSearch({ w, t, initial = "" }: { w: MyWords; t: { search:
     if (query.length < 2 || !open) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/library/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : null))
+      loadSearch(query, controller.signal)
         .then((data) => { setFound(data); setActive(-1); })
         .catch(() => undefined);
     }, 200);

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Title } from "@/catalog";
 import { Cover } from "./cover";
 import { accent, authorLine } from "@/lib/ui";

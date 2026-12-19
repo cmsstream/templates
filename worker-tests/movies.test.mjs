@@ -26,9 +26,15 @@ const worker = await import(pathToFileURL(join(out, "worker/src/index.mjs")).hre
 
 // --- Fakes ------------------------------------------------------------------------------------------------------------
 const SHELL = `<!DOCTYPE html><html><head><title> </title></head><body><div id="kit-seo" class="min-h-screen"></div></body></html>`;
+const FILES = ["/__next.!KHNpdGUp.__PAGE__.txt", "/title/_/__next.!KHNpdGUp.title.$d$id.__PAGE__.txt", "/browse/films/__next.!KHNpdGUp.@modal.__DEFAULT__.txt"];
 const PAGES = ["/", "/title/_", "/title/_/watch", "/browse/films", "/search"];
 const ASSETS = { async fetch(request) {
   const path = new URL(typeof request === "string" ? request : request.url).pathname;
+  const file = decodeURIComponent(path);
+  if (FILES.includes(file)) { // like Cloudflare: another spelling of the address is redirected
+    const right = file.split("/").map(encodeURIComponent).join("/");
+    return path === right ? new Response("data") : new Response(null, { status: 307, headers: { Location: right } });
+  }
   return new Response(SHELL, { status: PAGES.includes(path) ? 200 : 404 });
 } };
 const SITE = {
@@ -69,11 +75,25 @@ const asked = (host) => calls.filter((c) => c.url.host === host);
 
 // --- Tests ------------------------------------------------------------------------------------------------------------
 test("addresses: one page for all titles, the player, and the data files of the app", () => {
-  assert.equal(worker.assetPath("/title/movie-27205"), "/title/_");
-  assert.equal(worker.assetPath("/title/tv-1396/watch"), "/title/_/watch");
-  assert.equal(worker.assetPath("/title/tv-1396/watch/__next._tree.txt"), "/title/_/watch/__next._tree.txt");
-  assert.equal(worker.assetPath("/title/tv-1/__next.!KHNpdGUp.title.$d$id.__PAGE__.txt"), "/title/_/__next.!KHNpdGUp/title/$d$id/__PAGE__.txt");
-  assert.equal(worker.assetPath("/__next.!KHNpdGUp.__PAGE__.txt"), "/__next.!KHNpdGUp/__PAGE__.txt");
+  const at = worker.keyedAssetPath;
+  assert.equal(at("/title/movie-27205"), "/title/_");
+  assert.equal(at("/title/tv-1396/watch"), "/title/_/watch");
+  assert.equal(at("/title/17/17001"), "/title/_/_");
+  assert.equal(at("/title/_/_"), "/title/_/_");
+  assert.equal(at("/title/17/17001/__next._tree.txt"), "/title/_/_/__next._tree.txt");
+  assert.equal(at("/title/tv-1396/watch/__next._tree.txt"), "/title/_/watch/__next._tree.txt");
+  assert.equal(at("/genre/Slice%20of%20Life"), "/genre/_");
+  assert.equal(at("/title/17.txt"), "/title/_.txt");
+  assert.equal(at("/title/17/17001.txt"), "/title/_/_.txt");
+  assert.equal(at("/title/tv-5/watch.txt"), "/title/_/watch.txt");
+  assert.equal(at("/genre/Drama.txt"), "/genre/_.txt");
+  for (const same of ["/", "/publishers", "/browse/films", "/new", "/publishers/__next._tree.txt", "/publishers.txt", "/_next/static/a.js"]) assert.equal(at(same), same);
+});
+
+test("the data files have flat names on GitHub: 200 at once, no redirect", async () => {
+  for (const path of ["/__next.!KHNpdGUp.__PAGE__.txt", "/title/movie-5/__next.!KHNpdGUp.title.$d$id.__PAGE__.txt", "/browse/films/__next.!KHNpdGUp.@modal.__DEFAULT__.txt"]) {
+    assert.equal((await get(`${path}?_rsc=x`)).status, 200, path);
+  }
 });
 
 test("the Worker adds the key; the browser and the cache never receive it", async () => {

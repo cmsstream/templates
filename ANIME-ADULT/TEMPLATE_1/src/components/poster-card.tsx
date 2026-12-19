@@ -1,5 +1,5 @@
 import { ExternalLink, Star } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Title } from "@/catalog";
 import { SaveButton } from "@/components/save-button";
 import type { Words } from "@/kit/text";

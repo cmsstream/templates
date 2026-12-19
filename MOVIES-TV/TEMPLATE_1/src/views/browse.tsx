@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { LayoutGrid, Rows3 } from "lucide-react";
 import { CatalogDown, facets, list } from "@/catalog";
 import type { Page, Title } from "@/catalog";

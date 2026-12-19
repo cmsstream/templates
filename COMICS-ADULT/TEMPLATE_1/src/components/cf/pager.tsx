@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { href } from "@/lib/cf";
 import type { MyWords } from "@/lib/words";

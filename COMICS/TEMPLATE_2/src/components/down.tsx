@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { RefreshCw } from "lucide-react";
 
 /** The catalog does not answer: the frame stays, with a retry link. */

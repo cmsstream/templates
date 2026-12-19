@@ -2,7 +2,7 @@
 // The full-screen reader: bars that show and hide with a tap in the middle, a settings panel, a pages overview and a keyboard help.
 // It has no source of pictures yet: `pages` is empty and the stage says so. Nothing here is a fake page.
 import { ArrowLeft, ChevronLeft, ChevronRight, Grid3x3, Keyboard, Maximize, Minimize, Settings, SkipBack, SkipForward, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";

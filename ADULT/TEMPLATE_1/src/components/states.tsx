@@ -1,5 +1,5 @@
 import { SearchX, WifiOff } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { T } from "@/lib/words";
 
 /** The catalog does not answer: the frame stays, with a retry link. */

@@ -1,6 +1,6 @@
 import { BookCopy, Heart, Home, Library, X } from "lucide-react";
-import Link from "next/link";
-import { publishers, type Publisher } from "@/catalog";
+import Link from "@/components/link";
+import type { Publisher } from "@/catalog";
 import type { Site } from "@/kit/cms";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
@@ -9,9 +9,9 @@ import type { MyWords } from "@/lib/words";
 import { Cover } from "./media";
 import { DrawerClose, NavLink } from "./nav-link";
 
-/** The permanent left drawer (a popover on a phone): name, main places, the publishers as libraries, theme switch. */
-export async function Drawer({ site, t, w }: { site: Site; t: Words; w: MyWords }) {
-  const libraries: Publisher[] = await publishers().catch(() => []);
+/** The permanent left drawer (a popover on a phone): name, main places, the publishers as libraries, theme switch.
+ * libraries: null while the static build still loads them (no "no libraries" text yet). */
+export function Drawer({ site, t, w, libraries }: { site: Site; t: Words; w: MyWords; libraries: Publisher[] | null }) {
   const icon = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
   return (
     <aside id="drawer" popover="auto" className="lb-drawer" aria-label={t.menu}>
@@ -34,8 +34,8 @@ export async function Drawer({ site, t, w }: { site: Site; t: Words; w: MyWords 
         <NavLink href="/series"><Library {...icon} />{w.allSeries}</NavLink>
         <NavLink href="/issues"><BookCopy {...icon} />{w.issues}</NavLink>
         <p className="lb-drawer-label">{w.libraries}</p>
-        {libraries.length === 0 && <p className="lb-drawer-empty">{w.noLibraries}</p>}
-        {libraries.map((library) => (
+        {libraries?.length === 0 && <p className="lb-drawer-empty">{w.noLibraries}</p>}
+        {libraries?.map((library) => (
           <NavLink key={library.id} href={`/library/${library.id}`} prefix>
             <span className="lb-lib-pic"><Cover src={library.image} alt="" width={20} height={20} className="lb-lib-img" /></span>
             <span className="lb-nav-text" dir="auto">{library.name}</span>

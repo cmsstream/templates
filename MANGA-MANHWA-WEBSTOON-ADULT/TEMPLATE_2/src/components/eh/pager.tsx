@@ -1,5 +1,5 @@
 // "First / previous / page / next" bar, with a "jump to page" form (a plain GET form, no JavaScript needed).
-import Link from "next/link";
+import Link from "@/components/link";
 import { href, type State, type View } from "@/lib/gallery";
 import type { Words } from "@/kit/text";
 import type { MyWords } from "@/lib/words";

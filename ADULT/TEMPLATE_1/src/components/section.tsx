@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 
 /** The head of a section: the title at the start, "view more" at the end. */
 export function SectionHead({ title, more, href }: { title: string; more?: string; href?: string }) {

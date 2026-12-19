@@ -1,5 +1,5 @@
 // A small tag that links to the search with this tag (or genre) on.
-import Link from "next/link";
+import Link from "@/components/link";
 
 export function TagLink({ tag, small }: { tag: { name: string; kind: "genres" | "tags" }; small?: boolean }) {
   return (

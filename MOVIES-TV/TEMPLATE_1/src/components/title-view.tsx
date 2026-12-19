@@ -1,5 +1,5 @@
 import { Play, Flag, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Details, Title, Unit } from "@/catalog/types";
 import { EpisodeList } from "@/components/episodes";
 import { HistoryMark } from "@/components/history-mark";

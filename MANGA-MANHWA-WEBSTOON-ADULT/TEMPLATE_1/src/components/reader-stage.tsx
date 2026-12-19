@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReaderSettings } from "@/lib/reader-settings";
 
 export type ReaderPage = { src: string; width: number; height: number };

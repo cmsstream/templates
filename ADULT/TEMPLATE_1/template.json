@@ -29,5 +29,7 @@
     "footer",
     "page"
   ],
-  "blueprint": "Pornhub"
+  "blueprint": "Pornhub",
+  "static": true,
+  "worker": "cms-tpl-adult-template-1"
 }

@@ -1,5 +1,5 @@
 // Channels and performers as a grid, with an optional search field and letter index. Used by /channels, /performers and /search.
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChannelCard, PerformerCard } from "./cards";
 import { Pager } from "./pager";
 import { ScrollRow } from "./scroll-row";
@@ -11,11 +11,16 @@ import { fill, textFor } from "@/lib/words";
 
 type Kind = "channels" | "performers";
 
-export async function Directory({ kind, language, base, q, letter, page, keep = {}, tools = false }: {
+/** The list of channels or performers. null: the catalog does not answer. */
+export const loadDirectory = (kind: Kind, q: string, page: number, letter: string) =>
+  (kind === "channels" ? channels(q, page, letter) : performers(q, page, letter)).catch(() => null);
+export type DirectoryData = Awaited<ReturnType<typeof loadDirectory>>;
+
+export function Directory({ kind, language, base, q, letter, page, keep = {}, tools = false, found }: {
   kind: Kind; language: string; base: string; q: string; letter: string; page: number; keep?: Record<string, string>; tools?: boolean;
+  found: DirectoryData;
 }) {
   const t = textFor(language);
-  const found = await (kind === "channels" ? channels(q, page, letter) : performers(q, page, letter)).catch(() => null);
   const link = (patch: Record<string, string | number>) => href(base, { ...keep, q, letter, ...patch });
   const chip = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border border-border px-2.5 text-xs font-bold hover:border-[var(--brand)]";
   return (

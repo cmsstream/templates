@@ -27,5 +27,7 @@
     "header",
     "footer",
     "page"
-  ]
+  ],
+  "static": true,
+  "worker": "cms-tpl-manga-manhwa-webstoon-adult-template-1"
 }

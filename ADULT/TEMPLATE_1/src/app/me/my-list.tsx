@@ -1,6 +1,6 @@
 "use client";
 import { Trash2, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Thumb } from "@/components/thumb";
 import { useFavorites } from "@/kit/favorites";
 import { useHistory } from "@/lib/history";

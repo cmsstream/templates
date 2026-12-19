@@ -1,6 +1,6 @@
 "use client";
 import { Menu, Search, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";

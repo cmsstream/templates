@@ -2,15 +2,17 @@
 // sends each domain of these websites to it (a Cloudflare route). The files of the template are its static assets.
 //   /api/country        the country of the visitor (ads for some countries)
 //   /_anilist           the AniList requests of the browsers, through one shared cache
-//   /_catalog/<format>  the catalogs that need a key (TMDB, OMDb): the Worker adds the key (keyed.ts)
+//   /_catalog/<format>  the catalogs of the API links (TMDB, Comic Vine, ...): the Worker adds the key (keyed.ts)
 //   /robots.txt, /sitemap.xml   for this domain
-//   /anime/<id>         the one page of all titles (/anime/_); /title/<id> for the Movies templates (movies.ts)
+//   /anime/<id>         the one page of all titles (/anime/_); /title/<id> for the other templates (movies.ts,
+//                       titles.ts)
 //   HTML pages          the settings of the website (window.__SITE__), its style on <html>, the SEO tags and the main
 //                       text and links of the page (Google reads them first, then the app starts)
 import type { Site } from "../../kit/cms";
 import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
 import { handleCatalog } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
+import { hasTitles, titlePaths, titlesPage } from "./titles";
 import { episodePage, homePage, otherPage, robotsTxt, sitemapXml, titlePage, writePage, type PageInfo } from "./page";
 
 export type Env = {
@@ -31,7 +33,9 @@ type Context = { waitUntil(promise: Promise<unknown>): void };
 
 const SITE_SECONDS = 300; // the settings of a website: 5 minutes (the same as the CMS answer)
 const PAGE_SECONDS = 300;
-const NO_INDEX = ["/search", "/me", "/report"];
+const NO_INDEX = ["/search", "/me", "/report", "/random"];
+// The templates with a catalog of the API links: the pages with one exported file for all the addresses (/genre/_, /title/_/_).
+const DYNAMIC = /^\/(title|genre|decade|country|channel|performer|publisher|publishers|year|library)\/([^/]+)(?:\/([^/]+))?((?:\/.*)?)$/;
 
 function cacheOf(): Cache {
   return (globalThis as unknown as { caches: { default: Cache } }).caches.default;
@@ -51,17 +55,35 @@ export async function siteOf(host: string, env: Env, cache: Cache): Promise<Site
   return JSON.parse(text) as Site;
 }
 
-/** The address of the exported file for an address of the website. */
+/** The address of the exported file for an address of the website, for the templates with a catalog of the API links.
+ *  GitHub builds the data files with flat names (__next.a.b.__PAGE__.txt), and Cloudflare wants $ and @ as %24 and %40. */
+export function keyedAssetPath(path: string): string {
+  // The app also asks for a whole page as one data file: /title/17.txt is /title/_.txt.
+  const page = path.match(/^([^.]*[^/.])\.txt$/)?.[1];
+  if (page && DYNAMIC.test(page)) return `${keyedAssetPath(page)}.txt`;
+  const isFile = (part: string | undefined) => !!part && part.startsWith("__next.");
+  const found = path.match(DYNAMIC);
+  if (found && !isFile(found[2])) {
+    const [, page, , unit, rest] = found;
+    path = `/${page}/_${unit === undefined ? "" : `/${isFile(unit) || unit === "watch" ? unit : "_"}`}${rest}`;
+  }
+  if (!path.includes("/__next.")) return path;
+  try {
+    return path.split("/").map((part) => encodeURIComponent(decodeURIComponent(part))).join("/");
+  } catch {
+    return path;
+  }
+}
+
+/** The same for the Anime templates. */
 export function assetPath(path: string): string {
   // /anime/<id> and /anime/<slug>-<id>: one page for all titles. The same for its data files (__next.*).
   const title = path.match(/^\/anime\/(?!watch(?:\/|$)|_(?:\/|$))[^/]+(\/.*)?$/);
   if (title) path = `/anime/_${title[1] ?? ""}`;
-  const movie = path.match(/^\/title\/(?!_(?:\/|$))[^/]+(\/.*)?$/);
-  if (movie) path = `/title/_${movie[1] ?? ""}`;
   // The data files of the app: the browser asks "__next.a.b.__PAGE__.txt", the export has "__next.a/b/__PAGE__.txt".
   return path.replace(/\/__next\.([^/]+)\.txt$/, (whole, name: string) => {
     const parts = name.split(".");
-    if (parts.length < 3 && !(parts.length === 2 && name.startsWith("!"))) return whole; // __next._tree.txt; "!": a route group
+    if (parts.length < 3) return whole; // __next._tree.txt, __next.__PAGE__.txt
     return `/__next.${parts[0]}/${parts.slice(1).join("/")}.txt`;
   });
 }
@@ -77,6 +99,7 @@ function hiddenTitle(site: Site, id: number) {
 async function pageInfo(site: Site, url: URL, cache: Cache, ask?: typeof fetch, catalogs?: string): Promise<PageInfo | number> {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isMovies(site)) return moviesPage({ site, catalogs, cache }, path, noIndex);
+  if (hasTitles(site)) return titlesPage({ site, catalogs, cache, aniList: ask }, path, noIndex);
   const catalog = site.search?.api === "anilist";
   if (path === "/") return homePage(site, catalog ? await popular(1, 30, site.age_group === "18", cache, ask) : []);
   if (isTitlePath(path)) {
@@ -128,7 +151,7 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ca
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
 
   // Files of the app (JavaScript, CSS, fonts, images, data files): the same for all websites.
-  const asset = assetPath(path);
+  const asset = env.CATALOGS ? keyedAssetPath(path) : assetPath(path);
   if (asset.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(asset) && !asset.endsWith(".html") && path !== "/robots.txt" && path !== "/sitemap.xml") {
     const file = new URL(asset, url);
     file.search = "";
@@ -145,11 +168,12 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ca
 
   if (path === "/robots.txt") return text(robotsTxt(site), "text/plain; charset=utf-8", SITE_SECONDS);
   if (path === "/sitemap.xml") {
-    const titles = site.search?.api === "anilist"
+    const titles = site.search?.api === "anilist" && !hasTitles(site)
       ? (await Promise.all([1, 2].map((p) => popular(p, 50, site!.age_group === "18", cache, aniListVia(env))))).flat()
         .filter((t) => !hiddenTitle(site!, t.id))
       : [];
-    const more = isMovies(site) ? await movieLinks({ site, catalogs: env.CATALOGS, cache }) : [];
+    const source = { site, catalogs: env.CATALOGS, cache, aniList: aniListVia(env) };
+    const more = isMovies(site) ? await movieLinks(source) : hasTitles(site) ? await titlePaths(source) : [];
     return text(sitemapXml(site, titles, more), "application/xml; charset=utf-8", CATALOG_SECONDS);
   }
 

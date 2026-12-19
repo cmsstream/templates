@@ -1,5 +1,5 @@
 // The results block: view switch, the list in the chosen view, and the previous/next links. Used by /search, /latest, /new.
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronLeft, ChevronRight, LayoutGrid, List, Rows3, SearchX } from "lucide-react";
 import type { Page, Title } from "@/catalog/types";
 import type { Words } from "@/kit/text";

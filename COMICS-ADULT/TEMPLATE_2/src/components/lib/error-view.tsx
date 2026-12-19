@@ -1,6 +1,6 @@
 "use client";
 import { TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSite } from "@/components/site-context";
 
 /** A page failed to load. The visitor can try again or go home. */

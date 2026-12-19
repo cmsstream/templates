@@ -1,6 +1,6 @@
 "use client";
 import { Play } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import type { Unit } from "@/catalog/types";
 import { useSite } from "@/components/site-context";

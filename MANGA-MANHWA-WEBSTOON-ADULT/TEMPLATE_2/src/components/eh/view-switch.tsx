@@ -1,6 +1,6 @@
 "use client";
 // The four display modes: they are links (the mode is in the address); a click also saves the mode in a cookie.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSite } from "@/components/site-context";
 import { VIEW_COOKIE, VIEWS, viewLabel, type View } from "@/lib/gallery";
 import { myWords } from "@/lib/words";

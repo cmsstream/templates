@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronLeft, ChevronRight, ChevronsLeft } from "lucide-react";
 
 type Labels = { nav: string; first: string; prev: string; next: string; page: (n: number) => string };

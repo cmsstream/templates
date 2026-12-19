@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { isHidden, type Site } from "@/kit/cms";
 import type { Details, Facets, Page, Query, Title } from "./types";
 import * as theporndb from "./theporndb";

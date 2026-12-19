@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { CatalogDown, facets, list } from "@/catalog";
 import type { Page, Query, Title } from "@/catalog";
 import { AutoForm } from "@/components/auto-form";

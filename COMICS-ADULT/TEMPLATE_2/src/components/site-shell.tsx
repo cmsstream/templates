@@ -12,9 +12,9 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
   return (
     <SiteProvider site={site}>
       {site.age_group === "18" && <AgeGate t={t} />}
-      <AdPlace label={t.ad} ads={site.ads} place="header" className="kit-ads lb-ads" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="header" className="kit-ads lb-ads" /></div>
       {children}
-      <AdPlace label={t.ad} ads={site.ads} place="footer" className="kit-ads lb-ads" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="footer" className="kit-ads lb-ads" /></div>
       <ClickAds ads={site.ads} />
       <PageScripts ads={site.ads} />
     </SiteProvider>

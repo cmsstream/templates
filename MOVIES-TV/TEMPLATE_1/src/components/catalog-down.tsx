@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { wordsFor } from "@/kit/text";
 
 /** The catalog does not answer: the page keeps its frame and gives a retry link. */

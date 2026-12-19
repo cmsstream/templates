@@ -1,5 +1,5 @@
 // The videos of one channel or one performer: sort tabs, grid, pages.
-import Link from "next/link";
+import Link from "@/components/link";
 import { Pager } from "./pager";
 import { Empty, Unavailable } from "./states";
 import { VideoGrid } from "./video-card";
@@ -9,11 +9,20 @@ import { count } from "@/lib/format";
 import { PER_PAGE, SORTS, href, parseBrowse, type SP } from "@/lib/params";
 import { fill, textFor } from "@/lib/words";
 
-export async function EntityVideos({ site, base, filter, sp }: { site: Site; base: string; filter: { maker?: string; person?: string }; sp: SP }) {
+type Filter = { maker?: string; person?: string };
+
+export async function loadEntityVideos(site: Site, filter: Filter, sp: SP) {
+  const b = parseBrowse(sp);
+  const [page, fac] = await Promise.all([list(site, { ...filter, sort: b.sort || "newest", page: b.page }).catch(() => null), facets(site).catch(() => null)]);
+  return { page, fac };
+}
+export type EntityVideosData = Awaited<ReturnType<typeof loadEntityVideos>>;
+
+export function EntityVideos({ site, base, sp, data }: { site: Site; base: string; sp: SP; data: EntityVideosData }) {
   const t = textFor(site.language);
   const lang = site.language;
   const b = parseBrowse(sp);
-  const [page, fac] = await Promise.all([list(site, { ...filter, sort: b.sort || "newest", page: b.page }).catch(() => null), facets(site).catch(() => null)]);
+  const { page, fac } = data;
   const label: Record<string, string> = {
     newest: t.sortNewest, added: t.sortAdded, updated: t.sortUpdated, longest: t.sortLongest, shortest: t.sortShortest, oldest: t.sortOldest,
   };

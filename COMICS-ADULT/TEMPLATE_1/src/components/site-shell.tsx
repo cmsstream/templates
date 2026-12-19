@@ -1,8 +1,9 @@
 "use client";
 // The frame of all pages: a hand-made directory header with folder tabs. Every mechanism of the kit stays.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { BookMarked, Building2, LibraryBig, Newspaper, Search } from "lucide-react";
+import { SoftForm } from "@/components/cf/soft-form";
 import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
@@ -34,11 +35,11 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
               ? <img src={site.logo_url} alt={site.name} height={36} style={{ height: "2.25rem", width: "auto", maxWidth: "12rem" }} />
               : <span dir="auto">{site.name}</span>}
           </Link>
-          <form action="/search" method="get" role="search" className="cf-search">
+          <SoftForm action="/search" role="search" className="cf-search">
             <label className="sr-only" htmlFor="cf-q">{t.search}</label>
             <input id="cf-q" type="search" name="q" placeholder={t.searchPlaceholder} maxLength={80} autoComplete="off" />
             <button type="submit" aria-label={t.find}><Search size={18} aria-hidden /></button>
-          </form>
+          </SoftForm>
           <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="kit-mode cf-mode" />
         </div>
         <nav aria-label={t.menu} className="cf-tabs">
@@ -49,9 +50,9 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           ))}
         </nav>
       </header>
-      <AdPlace label={t.ad} ads={site.ads} place="header" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="header" /></div>
       <main id="main" className="cf-main">{children}</main>
-      <AdPlace label={t.ad} ads={site.ads} place="footer" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="footer" /></div>
       <footer className="cf-footer">
         <p className="cf-footer-name" dir="auto">{site.name}</p>
         <nav aria-label={t.legal} className="cf-footer-links">

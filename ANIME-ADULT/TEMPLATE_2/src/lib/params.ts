@@ -59,3 +59,13 @@ export const paramsOf = (query: Query) => ({
   q: query.q, genre: query.genres, tag: query.tags, kind: query.kind, status: query.status, year: query.year, yearTo: query.yearTo,
   minScore: query.minScore, sort: query.sort,
 });
+
+/** The parameters of an address in the browser, in the same shape as `searchParams` of the server: a repeated key is a list. */
+export function paramsFromSearch(search: URLSearchParams): Params {
+  const found: Params = {};
+  for (const key of new Set(search.keys())) {
+    const all = search.getAll(key);
+    found[key] = all.length > 1 ? all : all[0];
+  }
+  return found;
+}

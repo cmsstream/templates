@@ -1,7 +1,7 @@
 "use client";
 // The frame of all pages: a drawer on the side (a tab bar on phones), a top bar with the page title and the search.
 import { Bookmark, ChevronsLeft, ChevronsRight, Compass, Home, Search, Shuffle, Tags } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SearchOverlay } from "@/components/search-overlay";

@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Title } from "@/catalog";
 import { PosterCard, type Labels } from "@/components/poster-card";
 import { Rail } from "@/components/rail";

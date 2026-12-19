@@ -1,6 +1,6 @@
 "use client";
 // "Popular new titles": a blurred cover as the background, the cover at the start side, a numbered slide with arrows.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Star, Users } from "lucide-react";
 import { useSite } from "@/components/site-context";

@@ -1,5 +1,5 @@
 // The catalog does not answer: the page keeps its frame and shows this.
-import Link from "next/link";
+import Link from "@/components/link";
 import { RefreshCw } from "lucide-react";
 import type { Words } from "@/kit/text";
 

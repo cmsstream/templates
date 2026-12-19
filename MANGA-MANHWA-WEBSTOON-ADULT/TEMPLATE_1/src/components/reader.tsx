@@ -1,8 +1,8 @@
 "use client";
 // The reader screen: a thin bar on top and at the bottom, the stage in the middle, a settings dialog, a chapter list dialog.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, List, Settings, X } from "lucide-react";
 import { ReaderStage, type ReaderPage } from "@/components/reader-stage";
 import { useSite } from "@/components/site-context";
@@ -40,8 +40,9 @@ export function Reader({ titleName, titlePath, reportHref, units, index, pages, 
   const last = units.length - 1;
   const go = useCallback((i: number) => { if (i >= 0 && i <= last && i !== index) router.push(unitPath(titlePath, units[i])); }, [index, last, router, titlePath, units]);
 
-  // Arrow keys change the chapter. The side follows the "turning side" setting.
-  useEffect(() => {
+  // Arrow keys change the chapter. The side follows the "turning side" setting. Layout effect: the keys work as soon as the
+  // reader shows, also right after a change of chapter.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector("dialog[open]")) return;
       const target = e.target as HTMLElement | null;

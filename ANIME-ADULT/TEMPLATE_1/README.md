@@ -9,11 +9,25 @@ The words are neutral; all pictures come from the catalog.
 - `/search` text results with the same filters. `/tags` cards for each tag group. `/random` redirects to a real title.
 - `/title/[id]` and `/title/[id]/[unit]` watch layout: player stage, episode strip, facts, tags, related series, similar titles.
 - `/me` favorites and history (this browser), `/report`, `/legal`, `not-found`, `error`, `loading`.
-- `src/app/api/suggest/route.ts` gives the search overlay a few suggestions.
+- `src/app/api/suggest/route.server.ts` gives the search overlay a few suggestions (the static build asks the catalog itself: `src/lib/load-suggest.ts`).
 
 ## Catalog
 AniList anime, adult only (`src/catalog`, with the safety filter), MyAnimeList facts when the `mal` API link exists.
 
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code: AniList through `/_anilist` of its own domain (`ANILIST_TEST_URL` is set only in this build) and MyAnimeList through
+  `/_catalog/mal/...`; the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key.
+- `npm run build`: the server program (Railway), as before.
+- The data and the body of each page are in `src/views/`: the two builds use the same code. Files with `.server.` or `.static.` are
+  for one build only. `next.config.mjs` replaces 4 files in the static build.
+- Safety: `src/catalog/safety.ts`, `permitted()` and the fixed `notTags` of `anilist.ts` are the same code in both builds, so every
+  list, title, related title, suggestion, tag and random choice is filtered in the browser too. The age gate is a client component:
+  the page is inert until the visitor accepts, and the answer is kept in the cookie `adult`.
+- `/random`: `page.static.tsx` makes the same choice as the server page (page 1 to 6 of the popular list, 30 per page, fallback `/browse`).
+- `/title/_` and `/title/_/_` serve all the titles and episodes; the values come from the address in the browser.
+
 ## Missing
+- Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the Anime templates).
 - No video: `Stage` (`src/components/stage.tsx`) takes a typed `sources` list that is empty today and shows "no video yet".
 - No studios list page: the catalog has no list of studios, so there is none.

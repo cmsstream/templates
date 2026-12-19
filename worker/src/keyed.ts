@@ -1,10 +1,18 @@
-// The catalogs that need a secret key (TMDB, OMDb), for the browsers: /_catalog/<format>/<path>.
+// The catalogs of the API links (most need a secret key: TMDB, Comic Vine, ...), for the browsers: /_catalog/<format>/<path>.
 // The CMS puts the keys in the secret CATALOGS at deploy. The Worker adds the key; the browser never receives it.
 // Only the paths that the templates use, only for the pages of the same domain: this is not an open proxy.
 import type { Cache } from "./catalog";
+import { isBlocked, sceneIsPermitted, type Scene } from "./safety";
 
 export type Keyed = { format: string; url: string; key?: string };
-type Rule = { paths: RegExp; params: RegExp; sign(url: URL, headers: Record<string, string>, key: string): void };
+type Rule = {
+  paths: RegExp; params: RegExp; seconds?: (path: string) => number;
+  sign(url: URL, headers: Record<string, string>, key: string): void;
+  /** The answer to give (and to keep). null: "not found". undefined: an error, not kept. */
+  check?(data: any, path: string): unknown;
+};
+const HOUR = 3600;
+const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
 const RULES: Record<string, Rule> = {
   tmdb: {
@@ -15,10 +23,40 @@ const RULES: Record<string, Rule> = {
       headers.Authorization = `Bearer ${key}`;
     },
   },
-  omdb: { paths: /^\/$/, params: /^i$/, sign: (url, _headers, key) => url.searchParams.set("apikey", key) },
+  omdb: { paths: /^\/$/, params: /^i$/, sign: (url, _headers, key) => url.searchParams.set("apikey", key), seconds: () => 24 * HOUR },
+  mal: {
+    paths: /^\/(anime|manga)\/\d{1,9}$/, params: /^fields$/, seconds: () => 6 * HOUR,
+    sign: (_url, headers, key) => { headers["X-MAL-CLIENT-ID"] = key; },
+  },
+  mangadex: {
+    paths: /^\/manga(\/[0-9a-f-]{36}\/feed)?$/, params: /^(limit|title|contentRating\[\]|translatedLanguage\[\]|order\[chapter\])$/,
+    sign: () => undefined, // no key
+  },
+  comicvine: {
+    paths: /^\/((volumes|issues|publishers|characters)|(volume|issue|publisher)\/40\d\d-\d{1,9})\/$/,
+    params: /^(format|field_list|limit|offset|filter|sort)$/, seconds: (path) => (path.startsWith("/publisher") ? 24 : 6) * HOUR,
+    sign: (url, _headers, key) => url.searchParams.set("api_key", key),
+    // Comic Vine answers 200 also for a wrong key or too many requests: only a good answer (1) or "not found" (101) is kept.
+    check: (data) => (data?.status_code === 1 || data?.status_code === 101 ? data : undefined),
+  },
+  metron: {
+    paths: /^\/issue\/(\d{1,9}\/)?$/, params: /^cv_id$/, seconds: () => 24 * HOUR,
+    sign: (_url, headers, key) => { headers.Authorization = `Basic ${base64(key)}`; }, // key: user:password
+  },
+  theporndb: {
+    paths: /^\/(scenes(\/\d{1,12}(\/similar)?)?|(sites|performers)(\/\d{1,12})?|tags)$/,
+    params: /^(q|page|per_page|orderBy|tags\[\d{1,9}\]|tag_and|site_id|performer_id|year|letter|age|age_operation)$/,
+    seconds: (path) => (path === "/tags" ? 24 * HOUR : HOUR),
+    sign: (_url, headers, key) => { headers.Authorization = `Bearer ${key}`; },
+    // The rule "no title about minors" (safety.ts): a blocked scene never leaves the Worker.
+    check(data, path) {
+      const fits = (x: Scene & { name?: string }) => (path.startsWith("/scenes") ? sceneIsPermitted(x) : !isBlocked([x.name], []));
+      if (Array.isArray(data?.data)) return { ...data, data: data.data.filter(fits) };
+      return data?.data && !fits(data.data) ? null : data;
+    },
+  },
 };
-const HOUR = 3600;
-const secondsOf = (path: string) => (path.startsWith("/genre/") || path === "/" ? 24 * HOUR : HOUR);
+const secondsOf = (path: string) => (path.startsWith("/genre/") ? 24 * HOUR : HOUR);
 
 const answer = (body: string, status: number, seconds: number) => new Response(body, {
   status, headers: { "Content-Type": "application/json", "Cache-Control": seconds ? `public, max-age=${seconds}` : "no-store" },
@@ -41,18 +79,22 @@ export async function askCatalog(catalogs: string | undefined, format: string, p
   if (!rule || !link) return refuse(404, "no catalog");
   const params = [...asked].filter(([name]) => rule.params.test(name)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const search = new URLSearchParams(params);
-  if (!rule.paths.test(path) || search.toString().length > 1500) return refuse(403, "not permitted");
+  if (!rule.paths.test(path) || search.toString().length > 4000) return refuse(403, "not permitted");
   const key = `https://keyed.cache/${format}${path}?${search}`;
   const saved = await cache.match(key);
   if (saved) return saved;
   const url = new URL(`${link.url.replace(/\/+$/, "")}${path}?${search}`);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "cms-template" };
   rule.sign(url, headers, link.key ?? "");
   try {
     const found = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(15_000) });
     if (found.status === 404) return refuse(404, "not found");
     if (!found.ok) return refuse(found.status === 429 ? 429 : 502, `the catalog returned ${found.status}`);
-    const response = answer(JSON.stringify(await found.json()), 200, secondsOf(path));
+    const data = await found.json();
+    const good = rule.check ? rule.check(data, path) : data;
+    if (good === null) return refuse(404, "not found");
+    if (good === undefined) return refuse(502, "the catalog refused the request");
+    const response = answer(JSON.stringify(good), 200, (rule.seconds ?? secondsOf)(path));
     await cache.put(key, response.clone());
     return response;
   } catch {

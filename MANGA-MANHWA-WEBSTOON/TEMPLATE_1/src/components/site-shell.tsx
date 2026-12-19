@@ -1,6 +1,6 @@
 "use client";
 // The frame of all pages: a clean header with tabs as the main navigation, and a quiet footer.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { List, Search } from "lucide-react";
 import { SiteProvider } from "@/components/site-context";

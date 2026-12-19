@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf } from "@/catalog";
 import type { Title } from "@/catalog/types";
 import { Still } from "@/components/still";

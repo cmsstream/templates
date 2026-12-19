@@ -1,6 +1,6 @@
 "use client";
 // Chapters grouped by volume, in collapsible blocks with dense rows.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { useSite } from "@/components/site-context";

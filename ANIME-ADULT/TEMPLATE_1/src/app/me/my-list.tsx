@@ -1,6 +1,6 @@
 "use client";
 import { Trash2, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSite } from "@/components/site-context";
 import { useFavorites, type Favorite } from "@/kit/favorites";
 import { useHistory, type Seen } from "@/lib/history";

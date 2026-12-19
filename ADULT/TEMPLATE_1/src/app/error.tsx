@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useT } from "@/lib/use-t";
 
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {

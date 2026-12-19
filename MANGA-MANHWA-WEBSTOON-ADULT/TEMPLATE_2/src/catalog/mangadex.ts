@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { getJson, linkOf } from "./http";
 import type { Unit } from "./types";
 

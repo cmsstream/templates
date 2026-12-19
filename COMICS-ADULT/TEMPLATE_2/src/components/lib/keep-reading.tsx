@@ -1,6 +1,6 @@
 "use client";
 import { BookOpen } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSite } from "@/components/site-context";
 import { useHistory } from "@/lib/history";
 import type { MyWords } from "@/lib/words";

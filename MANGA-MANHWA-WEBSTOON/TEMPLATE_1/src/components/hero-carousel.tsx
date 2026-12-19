@@ -1,7 +1,7 @@
 "use client";
 // The promotional carousel: banner cards, a picture on one side and a flat color on the other.
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useSite } from "@/components/site-context";
 import { myWords } from "@/lib/words";

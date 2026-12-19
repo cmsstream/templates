@@ -1,10 +1,10 @@
 import { SearchX } from "lucide-react";
-import Link from "next/link";
-import { context } from "@/lib/context";
+import Link from "@/components/link";
+import type { Words } from "@/kit/text";
+import type { MyWords } from "@/lib/words";
 
 /** The page does not exist: the frame stays, the visitor has a way back. */
-export async function NotFoundView() {
-  const { t, w } = await context();
+export function NotFoundView({ t, w }: { t: Words; w: MyWords }) {
   return (
     <div className="lb-page">
       <div className="lb-state">

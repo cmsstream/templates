@@ -1,7 +1,7 @@
 "use client";
 // The mega menu row: four sections with dropdown panels on computers, a drawer with folding lists on phones.
 import { ChevronDown, Menu, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";

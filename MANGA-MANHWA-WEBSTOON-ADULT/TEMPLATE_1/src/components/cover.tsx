@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 
 /** One cover with its caption plate. No score, no icons. `meta` shows when the plate opens (hover or focus). */
 export function Cover({ href, name, src, meta, first = false }: { href: string; name: string; src: string; meta?: string; first?: boolean }) {

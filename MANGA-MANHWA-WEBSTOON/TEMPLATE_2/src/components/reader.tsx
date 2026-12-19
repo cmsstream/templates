@@ -1,7 +1,7 @@
 "use client";
 // The reader screen: a hideable header, the stage, and an openable right-hand menu.
 // The settings work on the empty stage and stay in localStorage.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, EyeOff, PanelRight, X } from "lucide-react";

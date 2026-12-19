@@ -1,6 +1,6 @@
 "use client";
 // The frame of all pages: a quiet magazine masthead, wide margins, thin rules. Every mechanism of the kit stays.
-import Link from "next/link";
+import Link from "@/components/link";
 import { SiteProvider } from "@/components/site-context";
 import { SiteHeader } from "@/components/site-header";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";

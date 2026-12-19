@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { channel } from "@/catalog";
+import { getSite } from "@/kit/cms";
+import type { SP } from "@/lib/params";
+import { EntityView, loadEntity } from "@/views/entity";
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<SP> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const found = await channel((await params).id).catch(() => null);
+  return found ? { title: found.name, description: found.text.slice(0, 160) || undefined } : { robots: { index: false } };
+}
+
+export default async function Page({ params, searchParams }: Props) {
+  const site = await getSite();
+  const { id } = await params;
+  const sp = await searchParams;
+  const data = await loadEntity("channel", site, id, sp);
+  if (!data) notFound();
+  return <EntityView kind="channel" site={site} sp={sp} data={data} />;
+}

@@ -1,5 +1,5 @@
 // A short list on the front page: kind label, title, stars.
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Title } from "@/catalog";
 import { KindLabel, Stars } from "./bits";
 import type { Ctx } from "./results";

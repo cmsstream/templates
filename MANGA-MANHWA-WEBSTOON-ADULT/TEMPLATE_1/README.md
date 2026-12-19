@@ -19,3 +19,15 @@ crossed out and ignored. Several tag or genre parts match titles that have any o
 - The reader has no pages yet: `ReaderStage` takes a typed `pages` prop (empty today) and shows an honest message.
 - No "last page" button in the pager: the catalog does not tell the number of pages.
 - Artists are not links (the catalog cannot search by person). History can only be cleared as a whole (`lib/history.ts` has no remove).
+
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code. AniList goes through `/_anilist` of its own domain (`ANILIST_TEST_URL` is set only in this build), MangaDex (the only API link of this template) through
+  `/_catalog/<format>`; the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key. `safety.ts`, `permitted()` and the fixed `notTags`
+  of `catalog/anilist.ts` are the same files in both builds. The age check is the kit one (`SiteShell`).
+- `npm run build`: the server program (Railway), as before.
+- The body and the data of each page are in `src/views/`: the two builds use the same code. Files with `.server.` or `.static.` are
+  for one build only. `next.config.mjs` replaces 3 files in the static build.
+- `/random` is a route (a 307) on the server. In the static build `RandomStatic` (`components/static-pages.tsx`) makes the same choice
+  in the browser and calls `router.replace`. `/title/[id]` and `/title/[id]/[unit]` are one page each; the ID and the chapter come from the address.
+- Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the Anime templates).

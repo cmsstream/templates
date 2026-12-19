@@ -43,6 +43,7 @@ html[dir="rtl"] .xv-search button { border-radius: var(--xv-r) 0 0 var(--xv-r); 
 
 /* Tag block under the header */
 .xv-tagstrip { position: relative; padding: 0.35rem 0.5rem 0.35rem; background: var(--kit-bg); border-bottom: 1px solid var(--xv-line); }
+.xv-tagstrip-wait { min-height: 3.6rem; } /* static build: the place of the strip while the tags load */
 .xv-tags { display: flex; flex-wrap: wrap; gap: 0 0.15rem; }
 .xv-tags a { display: inline-block; padding: 0.2rem 0.4rem; min-height: 1.6rem; line-height: 1.2rem; color: var(--kit-muted); }
 .xv-tags a:hover { color: var(--xv-hover); text-decoration: underline; }
@@ -202,7 +203,7 @@ html[dir="rtl"] .xv-mini-search button { border-radius: var(--xv-r) 0 0 var(--xv
 .xv-foot nav { display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
 .xv-foot a { display: inline-flex; align-items: center; min-height: 1.75rem; text-decoration: underline; }
 .xv-foot { margin-top: 0; }
-@media (min-width: 1280px) { .xv-foot, .xv-frame + .kit-ads { padding-inline-start: calc(var(--xv-side) + 0.75rem); } }
+@media (min-width: 1280px) { .xv-foot, .xv-frame + div > .kit-ads { padding-inline-start: calc(var(--xv-side) + 0.75rem); } }
 
 /* Text pages and forms */
 .xv-prose { max-width: 46rem; padding-top: 0.5rem; }

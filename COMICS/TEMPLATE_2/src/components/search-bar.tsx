@@ -1,14 +1,16 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { Suggestions } from "@/app/api/suggest/route";
 import { PublisherMark } from "@/components/cover";
+import { useSite } from "@/components/site-context";
 import { useWords } from "@/components/use-words";
+import { loadSuggest, type Suggestions } from "@/lib/load-suggest";
 
 /** The wide pill search of the top bar. It is a GET form to /search; the panel is only a help. */
 export function SearchBar({ initial = "", id = "q" }: { initial?: string; id?: string }) {
   const { t, w } = useWords();
+  const { site } = useSite();
   const [text, setText] = useState(initial);
   const [found, setFound] = useState<Suggestions | null>(null);
   const [open, setOpen] = useState(false);
@@ -18,14 +20,13 @@ export function SearchBar({ initial = "", id = "q" }: { initial?: string; id?: s
 
   useEffect(() => {
     const q = text.trim();
-    if (q.length < 2) return;
+    if (q.length < 2 || !site) return;
     const control = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal: control.signal })
-        .then((r) => r.json()).then((data: Suggestions) => setFound(data)).catch(() => {});
+      loadSuggest(site, q, control.signal).then((data) => setFound(data)).catch(() => {});
     }, 220);
     return () => { clearTimeout(timer); control.abort(); };
-  }, [text]);
+  }, [text, site]);
 
   const empty = !found || (!found.series.length && !found.publishers.length);
   const shown = open && text.trim().length >= 2 && found !== null && !empty;

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSite } from "@/components/site-context";
 
 export default function Error({ reset }: { error: Error; reset: () => void }) {

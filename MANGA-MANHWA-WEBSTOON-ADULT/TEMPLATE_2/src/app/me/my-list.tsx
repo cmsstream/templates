@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Trash2 } from "lucide-react";
 import { useSite } from "@/components/site-context";
 import { Cover } from "@/components/eh/bits";

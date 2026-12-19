@@ -1,6 +1,6 @@
 "use client";
 import { User } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { HeaderSearch } from "@/components/header-search";

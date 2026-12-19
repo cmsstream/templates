@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Play } from "lucide-react";
 import { CatalogDown, list } from "@/catalog";
 import type { Page, Title } from "@/catalog";

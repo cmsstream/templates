@@ -1,5 +1,5 @@
 // Small pieces used on many pages. No client code here: they render on the server.
-import Link from "next/link";
+import Link from "@/components/link";
 import { Star, Users } from "lucide-react";
 import type { Title } from "@/catalog/types";
 import { enumWord, type MyWords } from "@/lib/words";

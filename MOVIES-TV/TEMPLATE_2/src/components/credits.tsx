@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Details } from "@/catalog";
 import type { Words } from "@/kit/text";
 import { countryName, minutesText, number, scoreText } from "@/lib/format";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Title } from "@/catalog";
 import { fmtDate, fmtNumber } from "@/lib/cf";
 import type { MyWords } from "@/lib/words";

@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { CatalogDown, getJson, linkOf } from "./http";
 import { isBlocked, tagIsBlocked } from "./safety";
 import { blank, emptyPage, plain, type Details, type Facets, type Named, type Page, type Query, type Title } from "./types";

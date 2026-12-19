@@ -1,5 +1,5 @@
 // The four display modes of the result list. Server components.
-import Link from "next/link";
+import Link from "@/components/link";
 import { pathOf, type Title } from "@/catalog";
 import { KindLabel, Stars, Cover } from "./bits";
 import { TagLink } from "./tags";

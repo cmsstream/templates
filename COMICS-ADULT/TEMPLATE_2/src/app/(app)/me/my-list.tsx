@@ -1,6 +1,6 @@
 "use client";
 import { Trash2, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSite } from "@/components/site-context";
 import { Cover } from "@/components/lib/media";
 import { Empty } from "@/components/lib/state";

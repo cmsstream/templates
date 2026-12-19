@@ -1,6 +1,6 @@
 "use client";
 // The frame of all pages: one line of text links, the page, a small footer. All mechanisms of the kit stay.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { Heart } from "lucide-react";
 import { SiteProvider } from "@/components/site-context";
@@ -45,9 +45,9 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           </div>
         </div>
       </header>
-      <AdPlace label={t.ad} ads={site.ads} place="header" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="header" /></div>
       <main id="main" className="eh-main">{children}</main>
-      <AdPlace label={t.ad} ads={site.ads} place="footer" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="footer" /></div>
       <footer className="eh-foot">
         <div className="eh-wrap">
           <span>© {site.name}</span>

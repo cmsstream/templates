@@ -1,5 +1,5 @@
 import { VideoOff } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { T } from "@/lib/words";
 
 /** One playable address of a video. Empty today: a later task fills it. */

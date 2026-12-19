@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { X } from "lucide-react";
 import { useWords } from "@/components/use-words";
 import { Cover } from "@/components/cover";

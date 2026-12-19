@@ -1,7 +1,7 @@
 "use client";
 // The frame of all pages: a black utility strip, a main bar with the centered logo, and the sticky mega menu row.
 import { Search, User } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MegaNav, MenuDrawer } from "@/components/mega-nav";
 import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";

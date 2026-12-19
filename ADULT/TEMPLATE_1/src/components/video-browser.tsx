@@ -1,6 +1,6 @@
 // The videos with the filter column, the toolbar and the pages. Used by /videos and /search (type videos).
 import { X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { FilterForm, TagPicker } from "./filter-form";
 import { Pager } from "./pager";
 import { Empty, Unavailable } from "./states";
@@ -13,15 +13,22 @@ import { fill, textFor } from "@/lib/words";
 
 const heading = "mb-2 text-xs font-extrabold uppercase tracking-wide text-muted-foreground";
 
-export async function VideoBrowser({ site, base, b }: { site: Site; base: string; b: Browse }) {
-  const t = textFor(site.language);
-  const lang = site.language;
+/** The data of the videos list. Each part is caught alone: page is null when the catalog does not answer. */
+export async function loadBrowser(site: Site, b: Browse) {
   const [page, fac, channelFound, performerFound] = await Promise.all([
     list(site, toQuery(b)).catch(() => null),
     facets(site).catch(() => null),
     b.channel ? channel(b.channel).catch(() => null) : null,
     b.performer ? performer(b.performer).catch(() => null) : null,
   ]);
+  return { page, fac, channelFound, performerFound };
+}
+export type BrowserData = Awaited<ReturnType<typeof loadBrowser>>;
+
+export function VideoBrowser({ site, base, b, data }: { site: Site; base: string; b: Browse; data: BrowserData }) {
+  const t = textFor(site.language);
+  const lang = site.language;
+  const { page, fac, channelFound, performerFound } = data;
   const here = (patch: Record<string, string | number | string[] | null> = {}) => href(base, withBrowse(b, patch));
   if (!page) return <Unavailable t={t} retry={here()} />;
 

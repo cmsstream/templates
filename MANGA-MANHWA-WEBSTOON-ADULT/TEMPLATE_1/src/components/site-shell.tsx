@@ -1,6 +1,6 @@
 "use client";
 // The frame of all pages: one thin bar and a quiet footer. The mechanisms (provider, age check, ads, scripts) are the kit ones.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { HeaderSearch } from "@/components/header-search";
 import { SiteProvider } from "@/components/site-context";
@@ -39,9 +39,9 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           </div>
         </header>
       )}
-      <AdPlace label={t.ad} ads={site.ads} place="header" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="header" /></div>
       <main id="main">{children}</main>
-      <AdPlace label={t.ad} ads={site.ads} place="footer" />
+      <div style={{ display: "contents" }}><AdPlace label={t.ad} ads={site.ads} place="footer" /></div>
       {!reading && (
         <footer className="mt-10 border-t border-border py-5 text-sm text-muted-foreground">
           <div className="wrap flex flex-wrap items-center justify-center gap-x-1 gap-y-0">

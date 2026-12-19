@@ -26,7 +26,21 @@ channel, performer. State is in the address.
 ## Words
 `src/lib/words.ts` (15 languages) on top of `kit/text.ts`. Arabic uses logical classes and turned arrows.
 
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code and asks `/_catalog/theporndb/...` of its own domain; the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key and
+  filters the answer too. `catalog/safety.ts` and `permitted()` in `catalog/theporndb.ts` run in the browser as on the server.
+- The age gate (`kit/age-gate.tsx`) shows on the first visit in both builds; the page below is `inert` until the visitor accepts.
+  The answer stays in the cookie `adult`.
+- `npm run build`: the server program (Railway), as before.
+- The body and the data of each page are in `src/views/` (and the load functions of `video-browser`, `directory`, `entity-videos`):
+  the two builds use the same code. Files with `.server.` or `.static.` are for one build only. `next.config.mjs` replaces 3 files in
+  the static build. `/channel/[id]`, `/performer/[id]` and `/title/[id]` are one exported page (`_`); the ID comes from the address.
+- The header data (`lib/nav-load.ts`) is read on the server in the server build and in the browser in the static build
+  (`components/static-site.tsx`); the markup is the same (`components/site-frame.tsx`).
+
 ## What is missing
 - The video source: `PlayerStage` takes `sources` (empty today) and shows an honest "no source yet" state.
 - Search suggestions while typing (the catalog has no suggestion endpoint; the field is a plain GET form).
 - The catalog has no tag pictures: category tiles use an abstract picture made from the name.
+- Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the other templates).

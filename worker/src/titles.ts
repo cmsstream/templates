@@ -1,0 +1,194 @@
+// The SEO pages of the Manga, Comics, Adult and Anime Adult templates: /, /title/<id>, /title/<id>/<unit>, the sitemap.
+// AniList (manga, manga_adult, anime_adult), Comic Vine (comics, comics_adult) and ThePornDB (adult), with the same cache as
+// the browsers. The Movies templates: movies.ts. The Anime templates: page.ts.
+import type { Site } from "../../kit/cms";
+import { wordsFor } from "../../kit/text";
+import { cachedAniList, plain, type Cache } from "./catalog";
+import { askCatalog } from "./keyed";
+import { otherPage, type PageInfo } from "./page";
+import { isBlocked, sceneIsPermitted, type Scene } from "./safety";
+
+export type Source = { site: Site; catalogs?: string; cache: Cache; aniList?: typeof fetch };
+type Link = { id: string; name: string };
+type Found = Link & { text: string; image?: string; genres: string[]; date: string; type: string; similar: Link[] };
+/** null: the catalog has no such title; undefined: the catalog did not answer. */
+type Answer<T> = Promise<T | null | undefined>;
+type Catalog = { name: string; links(s: Source, page: number): Promise<Link[]>; title(s: Source, id: string): Answer<Found> };
+
+const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
+// --- AniList ----------------------------------------------------------------------------------------------------------
+type Media = {
+  id: number; type: string; isAdult: boolean; title: { romaji?: string; english?: string }; synonyms?: string[]; description?: string | null;
+  coverImage?: { extraLarge?: string }; bannerImage?: string | null; genres?: string[]; tags?: { name: string }[]; startDate?: { year?: number };
+  recommendations?: { nodes: { mediaRecommendation: Media | null }[] };
+};
+const MEDIA = `id type isAdult title { romaji english } synonyms description(asHtml: false) coverImage { extraLarge } bannerImage genres
+  tags { name } startDate { year }`;
+
+function aniListOf(type: "MANGA" | "ANIME", adult: boolean): Catalog {
+  const permitted = (m: Media | null | undefined): m is Media => !!m && m.type === type && !!m.isAdult === adult && (!adult
+    || !isBlocked([m.title.english, m.title.romaji, ...(m.synonyms ?? []), plain(m.description)], (m.tags ?? []).map((t) => t.name)));
+  const toLink = (m: Media): Link => ({ id: String(m.id), name: m.title.english || m.title.romaji || "" });
+  const ask = async <T,>(s: Source, query: string, variables: Record<string, unknown>): Answer<T> => {
+    try {
+      const answer = await cachedAniList(JSON.stringify({ query: query.replace(/\s+/g, " "), variables }), s.cache, s.aniList);
+      if (answer.status === 404) return null;
+      return answer.status === 200 ? ((await answer.json()) as { data?: T }).data : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  return {
+    name: "anilist",
+    async links(s, page) {
+      const data = await ask<{ Page: { media: Media[] } }>(s, `query ($page: Int, $type: MediaType, $adult: Boolean) { Page(page: $page, perPage: 40) {
+        media(type: $type, isAdult: $adult, sort: [POPULARITY_DESC]) { ${MEDIA} } } }`, { page, type, adult });
+      return (data?.Page.media ?? []).filter(permitted).map(toLink);
+    },
+    async title(s, id) {
+      const data = await ask<{ Media: Media | null }>(s, `query ($id: Int) { Media(id: $id) { ${MEDIA}
+        recommendations(perPage: 12, sort: RATING_DESC) { nodes { mediaRecommendation { ${MEDIA} } } } } }`, { id: Number(id) });
+      if (!data) return data;
+      const m = data.Media;
+      if (!permitted(m)) return null;
+      return {
+        ...toLink(m), text: plain(m.description), image: m.coverImage?.extraLarge || m.bannerImage || undefined, genres: m.genres ?? [],
+        date: m.startDate?.year ? String(m.startDate.year) : "", type: type === "MANGA" ? "ComicSeries" : "TVSeries",
+        similar: (m.recommendations?.nodes ?? []).map((n) => n.mediaRecommendation).filter(permitted).map(toLink),
+      };
+    },
+  };
+}
+
+// --- The catalogs with a key --------------------------------------------------------------------------------------------
+async function keyed<T>(s: Source, format: string, path: string, params: Record<string, string>): Answer<T> {
+  const answer = await askCatalog(s.catalogs, format, path, new URLSearchParams(params), s.cache);
+  if (answer.status === 404) return ((await answer.json()) as { error?: string }).error === "not found" ? null : undefined;
+  return answer.ok ? ((await answer.json()) as T) : undefined;
+}
+
+// Comic Vine: the same publishers, fields and questions as src/catalog/comicvine.ts of the templates (one answer for the two).
+const ADULT_PUBLISHERS = ["Eros Comix", "Amerotica", "Slipshine", "Class Comics", "Last Gasp", "Iron Circus Comics"];
+const ADULT_ONLY = ["Eros Comix", "Amerotica", "Slipshine", "Class Comics"];
+const FIELDS = "id,name,image,deck,description,start_year,publisher,count_of_issues,date_last_updated,aliases";
+type Volume = {
+  id: number; name?: string; image?: Record<string, string>; deck?: string | null; description?: string | null; start_year?: string;
+  publisher?: { id: number; name: string } | null; aliases?: string | null;
+};
+
+function comicsOf(adult: boolean): Catalog {
+  const ask = <T,>(s: Source, path: string, params: Record<string, string>) =>
+    keyed<{ status_code: number; results: T }>(s, "comicvine", `${path}/`, { format: "json", ...params });
+  const permitted = (v: Volume) => {
+    const maker = v.publisher?.name ?? "";
+    return adult ? ADULT_PUBLISHERS.includes(maker) && !isBlocked([v.name, v.deck, plain(v.description), v.aliases], []) : !ADULT_ONLY.includes(maker);
+  };
+  const toLinks = (volumes: Volume[] | undefined) => (volumes ?? []).filter((v) => v.name && permitted(v)).map((v) => ({ id: String(v.id), name: v.name ?? "" }));
+  return {
+    name: "comicvine",
+    async links(s, page) {
+      if (!adult) {
+        const found = await ask<Volume[]>(s, "/volumes", { field_list: FIELDS, limit: "30", offset: String((page - 1) * 30), sort: "date_last_updated:desc" });
+        return toLinks(found?.results);
+      }
+      if (page > 1) return [];
+      const makers = (await Promise.all(ADULT_PUBLISHERS.map((n) =>
+        ask<{ id: number; name: string }[]>(s, "/publishers", { field_list: "id,name,image,deck", filter: `name:${n}`, limit: "10" }))))
+        .flatMap((d) => d?.results ?? []).filter((p) => ADULT_PUBLISHERS.includes(p.name));
+      const ids = (await Promise.all(makers.map(async (p) =>
+        ((await ask<{ volumes?: { id: number }[] }>(s, `/publisher/4010-${p.id}`, { field_list: "volumes" }))?.results?.volumes ?? [])
+          .map((v) => Number(v.id)).sort((a, b) => b - a)))).flat().slice(0, 100);
+      if (!ids.length) return [];
+      return toLinks((await ask<Volume[]>(s, "/volumes", { field_list: FIELDS, limit: "100", filter: `id:${ids.join("|")}` }))?.results);
+    },
+    async title(s, id) {
+      const found = await ask<Volume>(s, `/volume/4050-${id}`, { field_list: `${FIELDS},characters,people` });
+      if (!found) return found;
+      const v = found.results;
+      if (!v?.id || !permitted(v)) return null;
+      return {
+        id, name: v.name ?? "", text: plain(v.description || v.deck), image: v.image?.medium_url || v.image?.original_url, genres: [],
+        date: v.start_year ?? "", type: "ComicSeries", similar: [],
+      };
+    },
+  };
+}
+
+const scenes: Catalog = {
+  name: "theporndb",
+  async links(s, page) {
+    const found = await keyed<{ data: Scene[] }>(s, "theporndb", "/scenes", { page: String(page), per_page: "24", orderBy: "recently_released" });
+    return (found?.data ?? []).filter((x) => x.title && sceneIsPermitted(x)).map((x) => ({ id: String(x._id ?? x.id), name: x.title ?? "" }));
+  },
+  async title(s, id) {
+    const found = await keyed<{ data?: Scene }>(s, "theporndb", `/scenes/${id}`, {});
+    if (!found) return found;
+    const x = found.data;
+    if (!x || !sceneIsPermitted(x)) return null;
+    return {
+      id, name: x.title ?? "", text: plain(x.description), image: x.background?.large || x.background?.full || x.image, date: x.date ?? "",
+      genres: (x.tags ?? []).slice(0, 12).map((t) => t.name), type: "CreativeWork", similar: [],
+    };
+  },
+};
+
+const CATALOGS: Record<string, Catalog> = {
+  manga: aniListOf("MANGA", false), manga_adult: aniListOf("MANGA", true), anime_adult: aniListOf("ANIME", true),
+  comics: comicsOf(false), comics_adult: comicsOf(true), adult: scenes,
+};
+export const hasTitles = (site: Site) => site.category in CATALOGS;
+
+// --- The pages ----------------------------------------------------------------------------------------------------------
+const hidden = (site: Site, catalog: string, id: string) => (site.hidden ?? []).some((h) => h.catalog === catalog && h.id === id);
+const list = (links: Link[]) => `<ul>${links.map((l) => `<li><a href="/title/${l.id}">${escape(l.name)}</a></li>`).join("")}</ul>`;
+
+async function linksOf(s: Source, page = 1) {
+  const catalog = CATALOGS[s.site.category];
+  return (await catalog.links(s, page).catch(() => [])).filter((l) => l.name && !hidden(s.site, catalog.name, l.id));
+}
+export const titlePaths = async (s: Source) =>
+  [...new Set((await Promise.all([linksOf(s, 1), linksOf(s, 2)])).flat().map((l) => `/title/${l.id}`))];
+
+/** The SEO data of one address. A number: the status of the page (404, 410). */
+export async function titlesPage(s: Source, path: string, noindex: (path: string) => boolean): Promise<PageInfo | number> {
+  const { site } = s;
+  const catalog = CATALOGS[site.category];
+  const t = wordsFor(site.language);
+  if (path === "/") {
+    return {
+      title: site.name, description: clip(site.description, 160), canonical: "/",
+      jsonLd: [{
+        "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: `https://${site.host}/`,
+        potentialAction: { "@type": "SearchAction", target: `https://${site.host}/search?q={query}`, "query-input": "required name=query" },
+      }],
+      content: `<h1>${escape(site.name)}</h1><p>${escape(site.description)}</p>${list((await linksOf(s)).slice(0, 40))}`,
+    };
+  }
+  const [, id, unit] = path.match(/^\/title\/([^/]+)(?:\/([^/]+))?$/) ?? [];
+  if (!id) return otherPage(site, path, noindex(path));
+  if (!/^\d{1,12}$/.test(id)) return 404;
+  if (hidden(site, catalog.name, id)) return 410;
+  const found = await catalog.title(s, id).catch(() => undefined);
+  const canonical = `/title/${id}`;
+  if (found === undefined) return otherPage(site, canonical, !!unit); // no catalog now: the browser loads the title
+  if (!found) return 404;
+  const url = `https://${site.host}${canonical}`;
+  const similar = found.similar.filter((l) => l.name && !hidden(site, catalog.name, l.id));
+  return {
+    title: `${found.name} | ${site.name}`, description: clip(found.text || found.name, 160), canonical, image: found.image,
+    noindex: !!unit, // the reader and the player have no content of their own yet
+    jsonLd: unit ? [] : [
+      { "@context": "https://schema.org", "@type": found.type, name: found.name, url, ...(found.text ? { description: clip(found.text, 300) } : {}),
+        ...(found.image ? { image: found.image } : {}), ...(found.genres.length ? { genre: found.genres } : {}),
+        ...(found.date ? { [found.type === "CreativeWork" ? "datePublished" : "startDate"]: found.date } : {}) },
+      { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: site.name, item: `https://${site.host}/` },
+        { "@type": "ListItem", position: 2, name: found.name, item: url }] },
+    ],
+    content: `<h1>${escape(found.name)}</h1><p>${escape(found.text)}</p>`
+      + (found.genres.length ? `<p>${escape(t.genres)}: ${escape(found.genres.join(", "))}</p>` : "")
+      + (similar.length ? `<h2>${escape(t.recommended)}</h2>${list(similar)}` : ""),
+  };
+}

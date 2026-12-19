@@ -1,11 +1,11 @@
 "use client";
 import { Clock, Search, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
+import { loadSuggest, type Hit } from "@/lib/load-suggest";
 
 const KEY = "lists:searches";
-type Hit = { id: string; name: string; year: number | null; cover: string; href: string };
 
 const readRecent = (): string[] => {
   try {
@@ -25,7 +25,7 @@ const writeRecent = (list: string[]) => {
 
 /** Full search overlay: a native dialog with a GET form, recent searches of this browser and live suggestions. */
 export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t, w } = useSite();
+  const { t, w, site } = useSite();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
@@ -48,11 +48,10 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
     if (q.length < 2) return void setHits([]);
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((r) => r.json()).then((list) => Array.isArray(list) && setHits(list)).catch(() => {});
+      loadSuggest(site, q, controller.signal).then(setHits).catch(() => {});
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [text]);
+  }, [text, site]);
 
   const remember = (value: string) => {
     const q = value.trim();

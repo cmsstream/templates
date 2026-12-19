@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Trash2, X } from "lucide-react";
 import { Pic } from "@/components/cf/pic";
 import { useSite } from "@/components/site-context";

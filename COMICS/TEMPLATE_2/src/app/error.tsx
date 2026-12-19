@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useWords } from "@/components/use-words";
 
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {

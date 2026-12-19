@@ -28,5 +28,7 @@
     "footer",
     "page"
   ],
-  "blueprint": "GlobalComix"
+  "blueprint": "GlobalComix",
+  "static": true,
+  "worker": "cms-tpl-comics-template-2"
 }

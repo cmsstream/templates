@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { replicasFromEnv } from "@/kit/replicas";
 
 /** The catalog does not answer, or its API link is missing (CMS → API links). The pages show t.noCatalog. */
@@ -22,7 +22,9 @@ export async function getJson<T>(url: string, init: RequestInit = {}, seconds = 
   if (running) return running as Promise<T>;
   const ask = (async () => {
     try {
-      const answer = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+      // Static build: the browser keeps the answers of the Worker too (fewer requests).
+      const cache = process.env.NEXT_PUBLIC_STATIC === "1" ? "default" : "no-store";
+      const answer = await fetch(url, { ...init, cache, signal: AbortSignal.timeout(15_000) });
       if (answer.status === 404) return null;
       if (!answer.ok) throw new CatalogDown(`status ${answer.status}`);
       const value = await answer.json();

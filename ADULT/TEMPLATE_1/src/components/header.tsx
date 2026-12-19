@@ -1,7 +1,7 @@
 "use client";
 // Header of three levels: logo, big search and icons / main menu with wide panels / thin row of tags.
 import { Bookmark, ChevronDown, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CategoryTile, ChannelCard, PerformerCard } from "./cards";

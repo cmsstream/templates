@@ -2,7 +2,7 @@
 // The reader frame: a slim dark bar that hides when you scroll down, the episode drawer, the reading settings,
 // and the centered column for the pictures.
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, List, SlidersHorizontal, X } from "lucide-react";
 import { useSite } from "@/components/site-context";
 import { myWords } from "@/lib/words";

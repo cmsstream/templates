@@ -28,5 +28,7 @@
     "footer",
     "page"
   ],
-  "blueprint": "E-Hentai Galleries"
+  "blueprint": "E-Hentai Galleries",
+  "static": true,
+  "worker": "cms-tpl-manga-manhwa-webstoon-adult-template-2"
 }

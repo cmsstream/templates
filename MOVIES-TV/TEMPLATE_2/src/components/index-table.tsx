@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 
 export type Row = { href: string; name: string; year: string; country: string; score: string; still: string };

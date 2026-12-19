@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { count } from "@/lib/format";
 import { fill, type T } from "@/lib/words";
 

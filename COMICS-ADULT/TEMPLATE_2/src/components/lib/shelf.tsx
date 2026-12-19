@@ -1,6 +1,6 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, useRef } from "react";
 
 /** A shelf of the dashboard: a title and a row that scrolls sideways inside itself, with arrow buttons on computers. */

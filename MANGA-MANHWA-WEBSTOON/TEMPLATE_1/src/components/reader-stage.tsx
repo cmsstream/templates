@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { href } from "@/lib/ui";
 
 /** The pictures of one episode. `pages` is empty today (no source yet): the stage then says so. A later task fills it. */

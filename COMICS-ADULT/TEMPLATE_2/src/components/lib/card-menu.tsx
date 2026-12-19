@@ -1,6 +1,6 @@
 "use client";
 import { Flag, MoreVertical, SquareArrowOutUpRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { MyWords } from "@/lib/words";
 import { Menu } from "./menu";
 import { SaveItem } from "./save-button";

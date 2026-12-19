@@ -1,5 +1,5 @@
 // The three result views (list, compact list, cover grid), the home columns, and helpers for titles.
-import Link from "next/link";
+import Link from "@/components/link";
 import { BookOpen } from "lucide-react";
 import { pathOf } from "@/catalog";
 import type { Title } from "@/catalog/types";

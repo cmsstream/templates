@@ -1,4 +1,4 @@
-// What the header needs from the catalog (the shell reads it on the server, the header only shows it).
+// What the header needs from the catalog (lib/nav-load.ts reads it, the header only shows it).
 export type NavItem = { id: string; name: string; image?: string };
 export type NavData = {
   chips: NavItem[]; // tags of the thin row

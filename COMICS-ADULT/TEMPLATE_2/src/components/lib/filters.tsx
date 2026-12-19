@@ -1,5 +1,5 @@
 import { ArrowUpDown, Check, SlidersHorizontal, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Publisher } from "@/catalog";
 import type { Words } from "@/kit/text";
 import { href, type ListParams } from "@/lib/params";

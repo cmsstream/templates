@@ -4,12 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useSite } from "@/components/site-context";
+import { loadSuggest, type Hint } from "@/lib/load-suggest";
 import { myWords } from "@/lib/words";
 
-type Hint = { id: string; name: string; cover: string; genre: string };
-
 export function SearchBox({ defaultValue = "", className = "", big = false, autoFocus = false }: { defaultValue?: string; className?: string; big?: boolean; autoFocus?: boolean }) {
-  const { t, language } = useSite();
+  const { t, language, site } = useSite();
   const w = myWords(language);
   const [value, setValue] = useState(defaultValue);
   const [hints, setHints] = useState<Hint[]>([]);
@@ -24,13 +23,12 @@ export function SearchBox({ defaultValue = "", className = "", big = false, auto
     if (q.length < 2) { setHints([]); return; }
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : []))
-        .then((found: Hint[]) => { setHints(Array.isArray(found) ? found : []); setActive(-1); })
+      loadSuggest(site, q, controller.signal)
+        .then((found) => { setHints(found); setActive(-1); })
         .catch(() => {});
     }, 220);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [value]);
+  }, [value, site]);
 
   useEffect(() => {
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };

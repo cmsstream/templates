@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { getJson, linkOf } from "./http";
 
 /** MyAnimeList: the score and the rank of a title (from the MAL ID of AniList). Empty without the API link "mal"

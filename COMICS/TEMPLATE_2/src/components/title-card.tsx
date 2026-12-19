@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BookOpen, Check, Plus } from "lucide-react";
 import { Cover, PublisherMark } from "@/components/cover";
 import type { CardTitle, Logos } from "@/components/card-data";

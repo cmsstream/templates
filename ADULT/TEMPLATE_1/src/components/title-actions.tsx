@@ -1,6 +1,6 @@
 "use client";
 import { Check, Flag, Share2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { SaveButton } from "./save-button";
 import { useHistory } from "@/lib/history";

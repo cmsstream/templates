@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { getSite } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 import { myWords } from "@/lib/words";

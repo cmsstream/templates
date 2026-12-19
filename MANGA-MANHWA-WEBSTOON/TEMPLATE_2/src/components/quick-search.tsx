@@ -1,22 +1,21 @@
 "use client";
 // The search panel: a large dialog with live results. It opens with Ctrl+K or a click on the search field of the top bar.
 // Without JavaScript the field of the top bar is a normal GET form to /search.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useSite } from "@/components/site-context";
+import { loadQuick, type QuickHit } from "@/lib/load-quick";
 import { myWords } from "@/lib/words";
 import { CountryTag } from "@/components/ui";
 
-type Hit = { id: string; name: string; cover: string; year: number | null; kind: string; country: string; count: number | null };
-
 export function QuickSearch() {
-  const { t, language } = useSite();
+  const { t, language, site } = useSite();
   const w = myWords(language);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[]>([]);
+  const [hits, setHits] = useState<QuickHit[]>([]);
   const [state, setState] = useState<"idle" | "busy" | "down">("idle");
 
   const open = useCallback(() => {
@@ -38,8 +37,7 @@ export function QuickSearch() {
     const timer = setTimeout(async () => {
       setState("busy");
       try {
-        const answer = await fetch(`/api/quick?q=${encodeURIComponent(q.trim())}`, { signal: stop.signal });
-        const data = await answer.json();
+        const data = await loadQuick(site, q.trim(), stop.signal);
         setHits(data.items ?? []);
         setState(data.down ? "down" : "idle");
       } catch {
@@ -47,7 +45,7 @@ export function QuickSearch() {
       }
     }, 220);
     return () => { clearTimeout(timer); stop.abort(); };
-  }, [q]);
+  }, [q, site]);
 
   const shown = q.trim().length < 2 ? [] : hits;
 

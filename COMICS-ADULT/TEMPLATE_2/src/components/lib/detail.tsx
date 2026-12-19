@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Person } from "@/catalog";
 
 export type Fact = { key: string; label: string; value: React.ReactNode };

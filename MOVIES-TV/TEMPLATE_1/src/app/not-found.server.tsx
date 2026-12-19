@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { getSite } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 

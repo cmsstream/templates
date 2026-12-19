@@ -28,5 +28,7 @@
     "footer",
     "page"
   ],
-  "blueprint": "XVideos"
+  "blueprint": "XVideos",
+  "static": true,
+  "worker": "cms-tpl-adult-template-2"
 }

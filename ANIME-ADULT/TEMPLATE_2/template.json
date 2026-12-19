@@ -29,5 +29,7 @@
     "footer",
     "page"
   ],
-  "blueprint": "HentaiHaven"
+  "blueprint": "HentaiHaven",
+  "static": true,
+  "worker": "cms-tpl-anime-adult-template-2"
 }

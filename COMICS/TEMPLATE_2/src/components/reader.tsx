@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BookX, ChevronLeft, ChevronRight, Info, List, Maximize2, Minimize2, Rows3, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useWords } from "@/components/use-words";

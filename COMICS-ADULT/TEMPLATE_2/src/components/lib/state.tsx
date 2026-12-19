@@ -1,5 +1,5 @@
 import { BookX, CloudOff } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 
 /** The catalog does not answer: the frame stays and the visitor can try again. */
 export function Down({ text, retry, href }: { text: string; retry: string; href: string }) {

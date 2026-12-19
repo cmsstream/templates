@@ -27,5 +27,7 @@
     "footer",
     "page"
   ],
-  "blueprint": "Hanime"
+  "blueprint": "Hanime",
+  "static": true,
+  "worker": "cms-tpl-anime-adult-template-1"
 }

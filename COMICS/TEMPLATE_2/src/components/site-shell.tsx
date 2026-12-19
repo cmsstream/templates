@@ -1,6 +1,6 @@
 "use client";
 // The frame of all pages: a sticky bar with a wide pill search, a row of rounded chips, and a soft footer.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { Heart } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";

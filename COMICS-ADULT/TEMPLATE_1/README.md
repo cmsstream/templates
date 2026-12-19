@@ -16,3 +16,17 @@ Filters and sorts shown are only those of `facets()` (text, publisher, sort). No
 **API links needed.** `comicvine` (key). `metron` is optional (pages and rating of an issue).
 
 **Missing.** The reader stage (`components/cf/stage.tsx`, prop `pages`) is empty: no source yet. No year filter: the catalog cannot filter by year.
+
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code and asks `/_catalog/comicvine/...` of its own domain (the CMS gives this category only `comicvine`, so
+  the issue page has no pages or rating, as on a server without `metron`); the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key.
+- `npm run build`: the server program (Railway), as before.
+- The body and the data of each page are in `src/views/`: the two builds use the same code. Files with `.server.` or `.static.` are
+  for one build only. `next.config.mjs` replaces 3 files in the static build.
+- The age gate and `src/catalog/safety.ts` (`permitted`, `unitPermitted`, `ADULT_PUBLISHERS`) run in the browser the same way as on the
+  server. The only change in `comicvine.ts` is `btoa` in place of `Buffer` (the same result).
+- The filter form of the directory (`components/cf/soft-form.tsx`) changes the address without a page load in the static build.
+
+## Missing
+- Static build: the report form needs `/api/report`, which the Worker does not have yet.

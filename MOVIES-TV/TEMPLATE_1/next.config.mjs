@@ -10,6 +10,7 @@ const STATIC_OUTPUT = "export";
 const ext = (mode) => [`${mode}.tsx`, `${mode}.ts`, "tsx", "ts"];
 // The static build replaces the code that needs a server.
 const ALIASES = {
+  "@/components/link": "./src/components/static-link.tsx",
   "@/lib/server-only": "./src/lib/static-empty.ts",
   "@/kit/cms": "./src/lib/static-cms.ts",
   "@/kit/replicas": "./src/lib/static-replicas.ts",

@@ -1,7 +1,7 @@
 "use client";
 // The frame of all pages: a collapsible left sidebar with grouped links, a thin top bar with the page name and the search field.
 // The reader page (/title/<id>/<unit>) has its own full screen frame.
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BookMarked, Clock, Dices, Home, Menu, PanelLeftClose, PanelLeftOpen, PlusSquare, SearchCode, X } from "lucide-react";

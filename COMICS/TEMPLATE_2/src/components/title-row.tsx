@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Title } from "@/catalog/types";
 import { Cover, PublisherMark } from "@/components/cover";
 import type { Logos } from "@/components/card-data";

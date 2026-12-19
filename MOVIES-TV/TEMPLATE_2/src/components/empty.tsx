@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Words } from "@/kit/text";
 
 /** The catalog does not answer: the frame stays, the visitor can try again. */

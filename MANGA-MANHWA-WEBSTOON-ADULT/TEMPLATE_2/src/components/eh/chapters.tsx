@@ -1,5 +1,5 @@
 // The chapter list of a title: a compact table with pages (the page is in the address, so it renders on the server).
-import Link from "next/link";
+import Link from "@/components/link";
 import type { Unit } from "@/catalog";
 import { formatDate } from "@/lib/gallery";
 import type { Words } from "@/kit/text";

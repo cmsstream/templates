@@ -1,6 +1,7 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRef, useState } from "react";
+import { loadMag } from "@/lib/load-mag";
 
 type Entry = { code: string; name: string };
 
@@ -13,7 +14,7 @@ export function CountryList({ entries, label }: { entries: Entry[]; label: strin
   async function show(code: string) {
     latest.current = code;
     if (!cache.current.has(code)) {
-      const found = await fetch(`/api/mag?country=${code}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const found = await loadMag(code);
       cache.current.set(code, found?.src ? found : null);
     }
     if (latest.current === code) setShown(cache.current.get(code) ?? null);
