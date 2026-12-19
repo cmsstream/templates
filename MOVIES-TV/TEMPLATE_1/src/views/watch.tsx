@@ -1,35 +1,21 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { CatalogDown } from "@/catalog";
-import { CatalogDownNote } from "@/components/catalog-down";
+import type { Details, Unit } from "@/catalog/types";
 import { EpisodeList } from "@/components/episodes";
 import { HistoryMark } from "@/components/history-mark";
 import { PlayerStage, type Source } from "@/components/player-stage";
-import { getSite } from "@/kit/cms";
+import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
-import { loadTitle } from "@/lib/title-data";
 import { href } from "@/lib/tiles";
 import { myWords } from "@/lib/words";
-
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ s?: string; e?: string }> };
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const site = await getSite();
-  const found = await loadTitle(site, (await params).id).catch(() => null);
-  return { title: found ? `${wordsFor(site.language).watch}: ${found.title.name}` : undefined, robots: { index: false } };
-}
 
 // Streaming is not part of this template yet: no source, so the stage says it honestly.
 const sources: Source[] = [];
 
-export default async function WatchPage({ params, searchParams }: Props) {
-  const site = await getSite();
+type Found = { title: Details; season: number; units: Unit[] };
+
+/** The player of one title. e: the number of the episode in the address. */
+export function WatchView({ site, id, found, e }: { site: Site; id: string; found: Found; e?: string }) {
   const t = wordsFor(site.language);
   const m = myWords(site.language);
-  const [{ id }, { s, e }] = await Promise.all([params, searchParams]);
-  const found = await loadTitle(site, id, s).catch((err) => (err instanceof CatalogDown ? ("down" as const) : Promise.reject(err)));
-  if (found === "down") return <div className="pt-[var(--hdr)]"><h1 className="sr-only" dir="auto">{site.name}</h1><CatalogDownNote language={site.language} /></div>;
-  if (!found) notFound();
   const { title, season, units } = found;
   const tv = title.kind === "TV" && units.length > 0;
   const index = tv ? Math.max(0, units.findIndex((u) => u.number === e)) : -1;

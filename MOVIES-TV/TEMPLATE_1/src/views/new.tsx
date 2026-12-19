@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { CatalogDown, list } from "@/catalog";
@@ -6,24 +5,16 @@ import type { Page, Title } from "@/catalog";
 import { CatalogDownNote } from "@/components/catalog-down";
 import { ListButton } from "@/components/list-button";
 import { Pager } from "@/components/pager";
-import { getSite } from "@/kit/cms";
+import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 import { dateText, duration } from "@/lib/format";
 import { href } from "@/lib/tiles";
 import { myWords } from "@/lib/words";
 
-type SP = { tab?: string; kind?: string; page?: string };
+export type NewParams = { tab?: string; kind?: string; page?: string };
 const TABS = ["trending", "newest", "popular", "score"] as const;
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: myWords((await getSite()).language).newPopular, alternates: { canonical: "/new" } };
-}
-
-export default async function NewPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
-  const site = await getSite();
-  const t = wordsFor(site.language);
-  const m = myWords(site.language);
+export async function loadNew(site: Site, sp: NewParams) {
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as (typeof TABS)[number]) : "trending";
   const wanted = sp.kind === "MOVIE" || sp.kind === "TV" ? sp.kind : "";
   const kind = tab === "trending" ? wanted : wanted || "MOVIE"; // only trending gives films and series together
@@ -34,6 +25,14 @@ export default async function NewPage({ searchParams }: { searchParams: Promise<
   } catch (error) {
     if (!(error instanceof CatalogDown)) throw error;
   }
+  return { tab, wanted, kind, result };
+}
+export type NewData = Awaited<ReturnType<typeof loadNew>>;
+
+export function NewView({ site, data }: { site: Site; data: NewData }) {
+  const { tab, wanted, kind, result } = data;
+  const t = wordsFor(site.language);
+  const m = myWords(site.language);
   const label: Record<string, string> = { trending: m.trendingNow, newest: m.sortNewest, popular: m.sortPopular, score: m.sortTopRated };
   const pill = (on: boolean) => `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${on ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
   const kinds = [...(tab === "trending" ? [{ v: "", l: m.allKinds }] : []), { v: "MOVIE", l: m.films }, { v: "TV", l: m.series }];

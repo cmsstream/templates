@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Unit } from "@/catalog/types";
 import { useSite } from "@/components/site-context";
 import { dateText, duration } from "@/lib/format";
+import { loadSeason } from "@/lib/load-season";
 import { fill } from "@/lib/words";
 
 type Props = {
@@ -25,12 +26,11 @@ export function EpisodeList({ id, seasons, initial, units: first, mode = "info",
     if (first_.current) { first_.current = false; return; }
     const stop = new AbortController();
     setState("busy");
-    fetch(`/api/movies/season?id=${encodeURIComponent(id)}&n=${number}`, { signal: stop.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data: { units: Unit[] }) => { setUnits(data.units); setState(""); setAll(false); })
-      .catch((e) => { if (e?.name !== "AbortError") setState("down"); });
+    loadSeason(language, id, number, stop.signal)
+      .then((found) => { if (!stop.signal.aborted) { setUnits(found); setState(""); setAll(false); } })
+      .catch(() => { if (!stop.signal.aborted) setState("down"); });
     return () => stop.abort();
-  }, [id, number]);
+  }, [id, number, language]);
 
   const shown = mode === "watch" || all ? units : units.slice(0, limit);
   const watch = (u: Unit) => `/title/${id}/watch?s=${u.season ?? number}&e=${u.number}`;

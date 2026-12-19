@@ -4,15 +4,14 @@ import { Billboard } from "@/components/billboard";
 import { CatalogDownNote } from "@/components/catalog-down";
 import { ContinueRow } from "@/components/continue-row";
 import { Row } from "@/components/row";
-import { getSite } from "@/kit/cms";
+import type { Site } from "@/kit/cms";
 import { toTile } from "@/lib/tiles";
 import { myWords } from "@/lib/words";
 
 const safe = <T,>(job: Promise<T>) => job.catch(() => null);
 
-export default async function Home() {
-  const site = await getSite();
-  const m = myWords(site.language);
+/** The data of the home page: the server build asks it on the server, the static build in the browser. */
+export async function loadHome(site: Site) {
   const [trending, films, series, rated, fresh, filters] = await Promise.all([
     safe(list(site, { sort: "trending" })),
     safe(list(site, { kind: "MOVIE", sort: "popular" })),
@@ -24,14 +23,21 @@ export default async function Home() {
   const hero: Title | undefined = trending?.items.find((t) => t.banner);
   // The logo and the maturity mark exist only in the details of the title.
   const full = hero ? await safe(details(site, hero.id)) : null;
+  const genre = filters?.genres.find((g) => g.name) ?? null;
+  const byGenre = genre ? await safe(list(site, { kind: "MOVIE", genres: [genre.id], sort: "popular" })) : null;
+  return { trending, films, series, rated, fresh, hero, full, genre, byGenre };
+}
+export type HomeData = Awaited<ReturnType<typeof loadHome>>;
+
+export function HomeView({ site, data }: { site: Site; data: HomeData }) {
+  const { trending, films, series, rated, fresh, hero, full, genre, byGenre } = data;
+  const m = myWords(site.language);
   const rows = [
     { id: "popular-films", title: m.popularFilms, items: films?.items, href: "/browse/films" },
     { id: "popular-series", title: m.popularSeries, items: series?.items, href: "/browse/series" },
     { id: "top-rated", title: m.topRatedFilms, items: rated?.items, href: "/browse/films?view=grid&sort=score" },
     { id: "new-series", title: m.newSeries, items: fresh?.items, href: "/new?tab=newest&kind=TV" },
   ];
-  const genre = filters?.genres.find((g) => g.name) ?? null;
-  const byGenre = genre ? await safe(list(site, { kind: "MOVIE", genres: [genre.id], sort: "popular" })) : null;
   if (!trending && !films && !series && !rated && !fresh) {
     return (
       <div className="pt-[var(--hdr)]">

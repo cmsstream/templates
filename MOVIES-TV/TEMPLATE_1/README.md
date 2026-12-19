@@ -22,6 +22,15 @@ The idea: an edge-to-edge, dark-first streaming screen in the style of the Netfl
 ## Catalog and API links
 TMDB (`tmdb`, token) and OMDb (`omdb`, key, only for the maturity mark and the other scores).
 
+## Two builds (ADR-002)
+- `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
+  catalog code and asks `/_catalog/tmdb/...` of its own domain; the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key.
+  `TitleDialog` (`components/static-pages.tsx`) does the work of the intercepting route.
+- `npm run build`: the server program (Railway), as before.
+- The body and the data of each page are in `src/views/`: the two builds use the same code. Files with `.server.` or `.static.` are
+  for one build only. `next.config.mjs` replaces 4 files in the static build.
+
 ## Missing
+- Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the Anime templates).
 - No video source: the player says so (`PlayerStage` waits for `sources`).
 - TMDB list answers have no runtime, so the length shows only on title pages and for items that have it.

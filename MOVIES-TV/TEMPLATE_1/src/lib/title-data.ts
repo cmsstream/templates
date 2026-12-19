@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { details, season as seasonOf } from "@/catalog";
 import type { Details, Unit } from "@/catalog";
 import type { Site } from "@/kit/cms";

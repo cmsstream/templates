@@ -1,4 +1,4 @@
-import "server-only";
+import "@/lib/server-only";
 import { CatalogDown, getJson, linkOf } from "./http";
 import { blank, emptyPage, plain, type Details, type Facets, type Page, type Person, type Query, type Title, type Unit } from "./types";
 

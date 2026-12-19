@@ -1,0 +1,13 @@
+"use client";
+import Link from "next/link";
+import { useSite } from "@/components/site-context";
+
+export default function NotFound() {
+  const { t } = useSite();
+  return (
+    <div className="flex min-h-[70svh] flex-col items-center justify-center gap-5 px-[var(--gutter)] pt-[var(--hdr)] text-center">
+      <h1 className="text-[clamp(2rem,6vw,4rem)] font-black leading-tight">{t.lost}</h1>
+      <Link href="/" className="kit-button">{t.goHome}</Link>
+    </div>
+  );
+}

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { CatalogDown, facets, list } from "@/catalog";
 import type { Page, Query, Title } from "@/catalog";
@@ -6,37 +5,25 @@ import { AutoForm } from "@/components/auto-form";
 import { CatalogDownNote } from "@/components/catalog-down";
 import { Pager } from "@/components/pager";
 import { TileGrid } from "@/components/tile-grid";
-import { getSite } from "@/kit/cms";
+import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 import { countryName, percent } from "@/lib/format";
 import { href, toTile } from "@/lib/tiles";
 import { myWords, type MyWords } from "@/lib/words";
 
-type SP = { q?: string; kind?: string; genre?: string; year?: string; country?: string; score?: string; sort?: string; page?: string };
-
-export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
-  const { q } = await searchParams;
-  const t = wordsFor((await getSite()).language);
-  return { title: q?.trim() ? `${t.results} ${q.trim().slice(0, 60)}` : t.search, robots: { index: false }, alternates: { canonical: "/search" } };
-}
+export type SearchParams = { q?: string; kind?: string; genre?: string; year?: string; country?: string; score?: string; sort?: string; page?: string };
 
 const sortWord = (m: MyWords): Record<string, string> => ({
   trending: m.sortTrending, popular: m.sortPopular, score: m.sortTopRated, newest: m.sortNewest, oldest: m.sortOldest, az: m.sortAz, votes: m.sortMostVoted,
 });
 const select = "min-h-11 w-full min-w-0 rounded-[calc(var(--kit-radius)*0.5)] border border-border bg-secondary px-3 text-sm text-foreground disabled:opacity-45";
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
-  const site = await getSite();
-  const t = wordsFor(site.language);
-  const m = myWords(site.language);
+export async function loadSearch(site: Site, sp: SearchParams) {
   const q = (sp.q ?? "").trim().slice(0, 100);
   const kind = sp.kind === "MOVIE" || sp.kind === "TV" ? sp.kind : "";
   const page = Math.max(1, Math.min(500, Number(sp.page) || 1));
   const filters = await facets(site).catch(() => null);
-  if (!filters) {
-    return <div className="pt-[var(--hdr)]"><h1 className="sr-only">{t.search}</h1><CatalogDownNote language={site.language} to={href("/search", sp)} /></div>;
-  }
+  if (!filters) return { filters, sp };
 
   const year = /^\d{4}$/.test(sp.year ?? "") ? Number(sp.year) : 0;
   const country = filters.countries.includes(sp.country ?? "") ? (sp.country as string) : "";
@@ -76,6 +63,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     }
   }
   const explore = [...related.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+
+  return { filters, q, kind, year, country, score, filtered, genreList, genre, requestedSort, sort, result, down, explore };
+}
+export type SearchData = Awaited<ReturnType<typeof loadSearch>>;
+
+export function SearchView({ site, data }: { site: Site; data: SearchData }) {
+  const t = wordsFor(site.language);
+  const m = myWords(site.language);
+  if (!data.filters) {
+    return <div className="pt-[var(--hdr)]"><h1 className="sr-only">{t.search}</h1><CatalogDownNote language={site.language} to={href("/search", data.sp)} /></div>;
+  }
+  const { filters, q, kind, year, country, score, filtered, genreList, genre, requestedSort, sort, result, down, explore } = data;
 
   const years = Array.from({ length: new Date().getFullYear() + 1 - 1950 }, (_, i) => new Date().getFullYear() - i);
   const keep = { q, kind, genre, year: year || "", country, score: score || "", sort: requestedSort };

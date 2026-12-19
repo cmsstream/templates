@@ -128,8 +128,8 @@ export function robotsTxt(site: Site) {
     `Sitemap: https://${site.host}/sitemap.xml`, ""].join("\n");
 }
 
-export function sitemapXml(site: Site, titles: Title[]) {
-  const urls = ["/", ...titles.map((t) => `/anime/${t.id}`)];
+export function sitemapXml(site: Site, titles: Title[], more: string[] = []) {
+  const urls = ["/", ...titles.map((t) => `/anime/${t.id}`), ...more];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
     + urls.map((u) => `<url><loc>https://${escape(site.host)}${u}</loc></url>`).join("\n") + "\n</urlset>\n";
 }

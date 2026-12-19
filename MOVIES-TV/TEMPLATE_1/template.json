@@ -28,5 +28,7 @@
     "header",
     "footer",
     "page"
-  ]
+  ],
+  "static": true,
+  "worker": "cms-tpl-movies-tv-template-1"
 }

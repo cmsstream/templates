@@ -7,11 +7,16 @@ The CMS sends the domain of each website of the template to this Worker (Cloudfl
 |---|---|
 | HTML pages | The exported page + `window.__SITE__` (public settings of the domain, 5 min cache), the style on `<html>`, title, description, canonical, Open Graph, JSON-LD, noindex rules, and the main text and links in `#kit-seo` (Google reads them first). Pages: 5 min cache. |
 | `/anime/<id>` | The page `/anime/_` (one page for all titles). Hidden title: 410. |
+| `/title/<id>`, `/title/<id>/watch` | Movies templates: the page `/title/_` (one page for all titles). Hidden title: 410. SEO data from TMDB (`movies.ts`). |
 | `/_next/*` | Directly from the assets (not through the Worker: free). |
 | `__next.*.txt` | The data files of the app (dots → folders). |
 | `/robots.txt`, `/sitemap.xml` | For each domain. |
 | `/api/country` | The country of the visitor (ads). |
 | `/_anilist` | AniList through one cache for all visitors (only for the pages of the same domain). |
+| `/_catalog/<format>/...` | The catalogs that need a key (TMDB, OMDb; `keyed.ts`): the Worker adds the key. GET only, only for the pages of the same domain, only the paths that the templates use. One cache for all visitors (1 hour, genres and ratings 24 hours). |
+
+The keys are in the secret `CATALOGS` of the Worker: `[{format, url, key}]`. The CMS writes it at "Save and publish" from the API
+links of the website. All the websites of one template on one Cloudflare account share the Worker, thus the same keys.
 
 Tests: `node --test worker-tests/` (fake Cloudflare, CMS and AniList; no network).
 Deploy: the GitHub Action `.github/workflows/static-templates.yml` makes a package of each template (a GitHub release

@@ -1,13 +1,7 @@
-import type { Metadata } from "next";
-import { getSite } from "@/kit/cms";
+import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: wordsFor((await getSite()).language).legal, alternates: { canonical: "/legal" } };
-}
-
-export default async function Legal() {
-  const site = await getSite();
+export function LegalView({ site }: { site: Site }) {
   const t = wordsFor(site.language);
   return (
     <article className="max-w-3xl px-[var(--gutter)] pb-8 pt-[calc(var(--hdr)+1.5rem)]">
