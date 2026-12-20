@@ -18,7 +18,7 @@ export const tr: Words = {
   broke: "Bu sayfa yüklenemedi", adultTitle: "Bu site yetişkinler içindir", adultText: "Girmek için 18 yaşında veya daha büyük olmalısınız.",
   enter: "18 yaşında veya daha büyüğüm", leave: "Çık", blockerTitle: "Reklam engelleyici algılandı",
   blockerText: "Bu siteyi reklamlar finanse ediyor. Gösterebilir miyiz? Kabul edersen ExoClick, reklamları seçmek için IP adresini alır.",
-  blockerYes: "Evet, reklamları göster", blockerNo: "Hayır, reklamsız devam et", backToTitle: "Tüm bölümler", loginFirst: "Başlıkları kaydetmek ve izlemeye devam etmek için giriş yapın.",
+  blockerYes: "Evet, reklamları göster", blockerOff: "Reklam engelleyicimi kapattım", backToTitle: "Tüm bölümler", loginFirst: "Başlıkları kaydetmek ve izlemeye devam etmek için giriş yapın.",
   wrong_login: "Kullanıcı adı veya şifre hatalı.", username_exists: "Bu kullanıcı adı zaten var. Başka bir ad seçin.",
   too_many_attempts: "Çok fazla deneme yapıldı. 15 dakika bekleyin.", failed: "İşlem başarısız oldu. Tekrar deneyin.",
   untitled: "Adsız", learnMore: "Daha fazla bilgi", scoreWord: "Puan", estimatedSchedule: "Tahmini yayın takvimi",

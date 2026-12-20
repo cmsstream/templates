@@ -25,35 +25,34 @@ async function hasBlocker() {
 }
 
 const KEY = "ads-choice";
-const DAYS = { yes: 30, no: 1 }; // ask again after this time
-function savedChoice(): boolean | null {
+const DAYS = 30; // ask again after this time
+function accepted(): boolean {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as { yes: boolean; until: number } | null;
-    return saved && saved.until > Date.now() ? saved.yes : null;
+    return !!saved?.yes && saved.until > Date.now();
   } catch {
-    return null;
+    return false;
   }
 }
 
-let answer: ((yes: boolean) => void) | null = null; // the question waits for this visitor
+let answer: (() => void) | null = null; // the question waits for this visitor
 let show: (() => void) | null = null;
 let decided: Promise<string> | undefined;
 
-/** The path of the ads on this domain, or "" (no blocker, not accepted, or not enabled). Decided once for each page load. */
+/** The path of the ads on this domain, or "" (no blocker, or not enabled). It waits until the visitor accepts. Decided once for each page load. */
 function neverBlock(): Promise<string> {
   return (decided ??= (async () => {
     const site = settings();
     if (!site?.never_block || !site.ads?.some((ad) => ad.zone) || !(await hasBlocker())) return "";
-    const saved = savedChoice();
-    if (saved !== null) return saved ? site.never_block : "";
+    if (accepted()) return site.never_block;
     while (site.age_group === "18" && !document.cookie.split("; ").includes("adult=1")) await wait(500); // the age gate first
-    const yes = await new Promise<boolean>((done) => { answer = done; show?.(); });
+    await new Promise<void>((done) => { answer = done; show?.(); });
     try {
-      localStorage.setItem(KEY, JSON.stringify({ yes, until: Date.now() + (yes ? DAYS.yes : DAYS.no) * 86_400_000 }));
+      localStorage.setItem(KEY, JSON.stringify({ yes: true, until: Date.now() + DAYS * 86_400_000 }));
     } catch {
       // no memory: the question comes again on the next page
     }
-    return yes ? site.never_block : "";
+    return site.never_block;
   })());
 }
 
@@ -67,7 +66,7 @@ export function useNeverBlock() {
   return path;
 }
 
-/** "Ad blocker detected": the visitor accepts the ads, or continues without them. */
+/** "Ad blocker detected": the visitor accepts the ads, or turns the blocker off (then the normal ads show). No other way. */
 export function AdQuestion() {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -86,16 +85,15 @@ export function AdQuestion() {
   }, [open]);
   if (!open) return null;
   const t = wordsFor(settings()?.language ?? "en");
-  const choose = (yes: boolean) => { setOpen(false); answer?.(yes); answer = null; };
+  const accept = () => { setOpen(false); answer?.(); answer = null; };
   return createPortal(
-    <div className="kit-gate" role="dialog" aria-modal="true" aria-labelledby="kit-question-title" aria-describedby="kit-question-text"
-      onKeyDown={(event) => { if (event.key === "Escape") choose(false); }}>
+    <div className="kit-gate" role="dialog" aria-modal="true" aria-labelledby="kit-question-title" aria-describedby="kit-question-text">
       <div>
         <h1 id="kit-question-title">{t.blockerTitle}</h1>
         <p id="kit-question-text">{t.blockerText}</p>
         <div className="kit-actions">
-          <button ref={button} className="kit-button" onClick={() => choose(true)}>{t.blockerYes}</button>
-          <button className="kit-button kit-quiet" onClick={() => choose(false)}>{t.blockerNo}</button>
+          <button ref={button} className="kit-button" onClick={accept}>{t.blockerYes}</button>
+          <button className="kit-button kit-quiet" onClick={() => window.location.reload()}>{t.blockerOff}</button>
         </div>
       </div>
     </div>, document.body);

@@ -18,7 +18,7 @@ export const de: Words = {
   broke: "Diese Seite wurde nicht geladen", adultTitle: "Diese Website ist für Erwachsene", adultText: "Du musst mindestens 18 Jahre alt sein, um einzutreten.",
   enter: "Ich bin 18 oder älter", leave: "Verlassen", blockerTitle: "Werbeblocker erkannt",
   blockerText: "Werbung finanziert diese Website. Dürfen wir sie anzeigen? Wenn du zustimmst, erhält ExoClick deine IP-Adresse, um die Werbung auszuwählen.",
-  blockerYes: "Ja, Werbung anzeigen", blockerNo: "Nein, ohne Werbung fortfahren", backToTitle: "Alle Episoden", loginFirst: "Melde dich an, um Titel zu speichern und weiterzuschauen.",
+  blockerYes: "Ja, Werbung anzeigen", blockerOff: "Ich habe den Werbeblocker deaktiviert", backToTitle: "Alle Episoden", loginFirst: "Melde dich an, um Titel zu speichern und weiterzuschauen.",
   wrong_login: "Der Benutzername oder das Passwort ist nicht korrekt.", username_exists: "Dieser Benutzername existiert bereits. Wähle einen anderen.",
   too_many_attempts: "Zu viele Versuche. Warte 15 Minuten.", failed: "Das hat nicht funktioniert. Versuche es erneut.",
   untitled: "Ohne Titel", learnMore: "Mehr erfahren", scoreWord: "Wertung", estimatedSchedule: "Voraussichtlicher Zeitplan",

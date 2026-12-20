@@ -18,7 +18,7 @@ export const nb: Words = {
   broke: "Denne siden ble ikke lastet", adultTitle: "Denne nettsiden er for voksne", adultText: "Du må være 18 år eller eldre for å komme inn.",
   enter: "Jeg er 18 eller eldre", leave: "Gå ut", blockerTitle: "Annonseblokkering oppdaget",
   blockerText: "Annonsene betaler for nettstedet. Kan vi vise dem? Hvis du godtar, mottar ExoClick IP-adressen din for å velge annonser.",
-  blockerYes: "Ja, vis annonser", blockerNo: "Nei, fortsett uten annonser", backToTitle: "Alle episoder", loginFirst: "Logg inn for å lagre titler og fortsette å se.",
+  blockerYes: "Ja, vis annonser", blockerOff: "Jeg har slått av annonseblokkeringen", backToTitle: "Alle episoder", loginFirst: "Logg inn for å lagre titler og fortsette å se.",
   wrong_login: "Brukernavnet eller passordet er feil.", username_exists: "Dette brukernavnet finnes allerede. Velg et annet.",
   too_many_attempts: "For mange forsøk. Vent 15 minutter.", failed: "Dette fungerte ikke. Prøv igjen.",
   untitled: "Uten tittel", learnMore: "Les mer", scoreWord: "Poeng", estimatedSchedule: "Anslått program",

@@ -18,7 +18,7 @@ export const sv: Words = {
   broke: "Den här sidan laddades inte", adultTitle: "Den här webbplatsen är för vuxna", adultText: "Du måste vara 18 år eller äldre för att gå in.",
   enter: "Jag är 18 eller äldre", leave: "Lämna", blockerTitle: "Annonsblockerare upptäckt",
   blockerText: "Annonserna betalar för webbplatsen. Får vi visa dem? Om du godkänner får ExoClick din IP-adress för att välja annonser.",
-  blockerYes: "Ja, visa annonser", blockerNo: "Nej, fortsätt utan annonser", backToTitle: "Alla avsnitt", loginFirst: "Logga in för att spara titlar och fortsätta titta.",
+  blockerYes: "Ja, visa annonser", blockerOff: "Jag har stängt av annonsblockeraren", backToTitle: "Alla avsnitt", loginFirst: "Logga in för att spara titlar och fortsätta titta.",
   wrong_login: "Användarnamnet eller lösenordet är fel.", username_exists: "Användarnamnet finns redan. Välj ett annat.",
   too_many_attempts: "För många försök. Vänta 15 minuter.", failed: "Det fungerade inte. Försök igen.",
   untitled: "Namnlös", learnMore: "Läs mer", scoreWord: "Betyg", estimatedSchedule: "Beräknat schema",

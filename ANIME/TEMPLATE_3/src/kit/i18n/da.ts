@@ -18,7 +18,7 @@ export const da: Words = {
   broke: "Siden blev ikke indlæst", adultTitle: "Dette websted er for voksne", adultText: "Du skal være 18 år eller ældre for at komme ind.",
   enter: "Jeg er 18 eller ældre", leave: "Forlad", blockerTitle: "Annonceblokering registreret",
   blockerText: "Annoncerne betaler for webstedet. Må vi vise dem? Hvis du accepterer, modtager ExoClick din IP-adresse for at vælge annoncerne.",
-  blockerYes: "Ja, vis annoncer", blockerNo: "Nej, fortsæt uden annoncer", backToTitle: "Alle afsnit", loginFirst: "Log ind for at gemme titler og fortsætte med at se.",
+  blockerYes: "Ja, vis annoncer", blockerOff: "Jeg har slået annonceblokeringen fra", backToTitle: "Alle afsnit", loginFirst: "Log ind for at gemme titler og fortsætte med at se.",
   wrong_login: "Brugernavnet eller adgangskoden er ikke korrekt.", username_exists: "Brugernavnet findes allerede. Vælg et andet.",
   too_many_attempts: "For mange forsøg. Vent 15 minutter.", failed: "Det virkede ikke. Prøv igen.",
   untitled: "Uden titel", learnMore: "Læs mere", scoreWord: "Score", estimatedSchedule: "Forventet tidsplan",
