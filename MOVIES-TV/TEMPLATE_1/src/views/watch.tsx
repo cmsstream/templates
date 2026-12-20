@@ -1,14 +1,11 @@
 import type { Details, Unit } from "@/catalog/types";
 import { EpisodeList } from "@/components/episodes";
 import { HistoryMark } from "@/components/history-mark";
-import { PlayerStage, type Source } from "@/components/player-stage";
+import { PlayerStage } from "@/components/player-stage";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 import { href } from "@/lib/tiles";
 import { myWords } from "@/lib/words";
-
-// Streaming is not part of this template yet: no source, so the stage says it honestly.
-const sources: Source[] = [];
 
 type Found = { title: Details; season: number; units: Unit[] };
 
@@ -26,10 +23,13 @@ export function WatchView({ site, id, found, e }: { site: Site; id: string; foun
   const next = after ? { href: to(season, after.number), label: after.name || `${t.episode} ${after.number}` }
     : nextSeason ? { href: to(nextSeason.number, "1"), label: `${t.season} ${nextSeason.number}` } : null;
   const subtitle = now ? `${t.season} ${season} · ${t.episode} ${now.number}${now.name ? `: ${now.name}` : ""}` : [title.year].filter(Boolean).join(" · ");
+  // The Movie replica finder: /watch/movie/{tmdbId} or /watch/tv/{tmdbId}/{season}/{episode} (catalogId: movie-550, tv-1396).
+  const tmdbId = title.catalogId.split("-")[1] ?? "";
+  const streamPath = tv ? `/watch/tv/${tmdbId}/${season}/${now?.number ?? 1}` : `/watch/movie/${tmdbId}`;
   return (
     <>
       <PlayerStage
-        sources={sources} title={title.name} subtitle={subtitle} backHref={`/title/${id}`}
+        workers={site.proxy_workers ?? []} streamPath={streamPath} title={title.name} subtitle={subtitle} backHref={`/title/${id}`}
         reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}
         next={next}
         panel={tv ? <EpisodeList id={id} seasons={title.seasons} initial={season} units={units} mode="watch" current={now ? { season, episode: now.number } : undefined} /> : null}

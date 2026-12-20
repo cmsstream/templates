@@ -20,5 +20,5 @@ export default async function Watch({ params, searchParams }: Props) {
   const found = await loadWatch(site, id, sp.season);
   if (found === "down") return <TitleDown site={site} href={`/title/${id}/watch`} />;
   if (!found) notFound();
-  return <WatchView data={found} language={site.language} episode={sp.episode} />;
+  return <WatchView data={found} language={site.language} episode={sp.episode} workers={site.proxy_workers ?? []} />;
 }

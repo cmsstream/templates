@@ -162,5 +162,5 @@ export function WatchStatic() {
   if (found === undefined) return <PageSkeleton />;
   if (found === "down") return <TitleDown site={site as Site} href={`/title/${id}/watch`} />;
   if (!found) notFound();
-  return <WatchView data={found} language={language} episode={search.get("episode")} />;
+  return <WatchView data={found} language={language} episode={search.get("episode")} workers={(site as Site).proxy_workers ?? []} />;
 }

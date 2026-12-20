@@ -1,25 +1,112 @@
 "use client";
+import Hls from "hls.js";
 import { ArrowLeft, Flag, List, Maximize2, Minimize2, SkipForward, X } from "lucide-react";
 import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
 
-/** A video file or stream. Empty today: a later task fills it. */
-export type Source = { url: string; type: string; label: string };
+/** A stream from the video proxy Workers of the website (CMS -> PROXY -> Cloudflare: signed /proxy?…&sig=… links). */
+export type Source = {
+  url: string;
+  type: "hls" | "mp4";
+  server: string;
+  quality?: string;
+  language?: string;
+  subtitles?: { url: string; language: string }[];
+};
+
+/** The streams from the proxy Workers: the first Worker that answers (the same as static-api.ts of the anime templates). */
+async function loadStreams(workers: string[], path: string): Promise<{ streams: Source[]; note: string }> {
+  const list = workers.map((url) => url.replace(/\/+$/, "")).filter(Boolean);
+  if (!list.length) return { streams: [], note: "no video source: select a Cloudflare account and the Movie replica API link, then publish" };
+  let note = "";
+  for (const worker of list) {
+    try {
+      const answer = await fetch(`${worker}${path}`, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
+      if (!answer.ok) {
+        note = `HTTP ${answer.status}`;
+        continue;
+      }
+      const data = await answer.json();
+      const streams = (Array.isArray(data?.streams) ? data.streams : []).filter(
+        (stream: Source) => stream && typeof stream.url === "string" && (stream.type === "hls" || stream.type === "mp4"),
+      ) as Source[];
+      if (streams.length) return { streams, note: "" };
+      note = data?.trace?.[0]?.note || "no stream";
+    } catch (error) {
+      note = error instanceof Error ? error.message : String(error);
+    }
+  }
+  return { streams: [], note };
+}
 
 type Props = {
-  sources: Source[]; title: string; subtitle: string; backHref: string; reportHref: string;
+  workers: string[]; streamPath: string; title: string; subtitle: string; backHref: string; reportHref: string;
   next: { href: string; label: string } | null;
   panel: React.ReactNode | null; // the episode list (series)
 };
 
 /** The player screen: a black stage, a back arrow and the title on top, a bar at the bottom with episodes, next episode, full screen. */
-export function PlayerStage({ sources, title, subtitle, backHref, reportHref, next, panel }: Props) {
+export function PlayerStage({ workers, streamPath, title, subtitle, backHref, reportHref, next, panel }: Props) {
   const { t, m } = useSite();
   const stage = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [full, setFull] = useState(false);
+  const [streams, setStreams] = useState<Source[]>([]);
+  const [chosen, setChosen] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [note, setNote] = useState("");
+  const workerKey = workers.join(",");
+
+  // The streams of this title / episode: the proxy Worker of the website asks the Movie replica finder.
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setStreams([]);
+    setChosen(0);
+    setNote("");
+    loadStreams(workers, streamPath).then((found) => {
+      if (!current) return;
+      setStreams(found.streams);
+      setNote(found.note);
+      setLoading(false);
+    });
+    return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workerKey, streamPath]);
+
+  // hls.js for the .m3u8 playlists, the <video> element for the MP4 files. A server that fails gives the next one.
+  const stream = streams[chosen];
+  useEffect(() => {
+    const element = video.current;
+    if (!element || !stream) return;
+    let hls: Hls | null = null;
+    const nextServer = () => {
+      if (chosen + 1 < streams.length) setChosen(chosen + 1);
+      else setNote("playback error");
+    };
+    if (stream.type === "hls" && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true });
+      hls.loadSource(stream.url);
+      hls.attachMedia(element);
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return;
+        hls?.destroy();
+        hls = null;
+        nextServer();
+      });
+    } else {
+      element.src = stream.url;
+    }
+    return () => {
+      hls?.destroy();
+      element.removeAttribute("src");
+      element.load();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stream?.url]);
 
   useEffect(() => {
     const change = () => setFull(document.fullscreenElement === stage.current);
@@ -51,12 +138,30 @@ export function PlayerStage({ sources, title, subtitle, backHref, reportHref, ne
       </div>
 
       <div className="grid flex-1 place-items-center p-6">
-        {sources.length ? (
-          <video className="size-full bg-black" controls playsInline autoPlay>
-            {sources.map((s) => <source key={s.url} src={s.url} type={s.type} />)}
+        {stream ? (
+          <video
+            ref={video}
+            key={stream.url}
+            className="size-full bg-black"
+            controls
+            playsInline
+            autoPlay
+            onError={() => {
+              if (stream.type !== "hls" || !Hls.isSupported()) {
+                if (chosen + 1 < streams.length) setChosen(chosen + 1);
+                else setNote("playback error");
+              }
+            }}
+          >
+            {(stream.subtitles ?? []).map((subtitle) => (
+              <track key={subtitle.url} kind="subtitles" src={subtitle.url} label={subtitle.language || "Subtitles"} srcLang="en" />
+            ))}
           </video>
         ) : (
-          <p role="status" className="max-w-md text-center text-base opacity-80 md:text-lg">{m.noSource}</p>
+          <p role="status" className="max-w-md text-center text-base opacity-80 md:text-lg" title={note || undefined}>
+            {loading ? "…" : m.noSource}
+            {!loading && note ? <span className="sr-only"> {note}</span> : null}
+          </p>
         )}
       </div>
 
@@ -72,6 +177,18 @@ export function PlayerStage({ sources, title, subtitle, backHref, reportHref, ne
             <span>{m.nextEpisode}<span className="sr-only">: {next.label}</span></span>
           </Link>
         )}
+        {streams.length > 1 && streams.map((option, index) => (
+          <button
+            key={option.url}
+            type="button"
+            onClick={() => setChosen(index)}
+            aria-pressed={index === chosen}
+            className={bar}
+            style={{ background: index === chosen ? "rgba(255,255,255,.22)" : undefined }}
+          >
+            {option.server}{option.language ? ` · ${option.language}` : ""}
+          </button>
+        ))}
         <span className="ms-auto flex items-center gap-1">
           <Link href={reportHref} prefetch={false} className={bar} aria-label={t.report} title={t.report}><Flag className="size-5" aria-hidden="true" /></Link>
           <button type="button" aria-label={m.fullscreen} title={m.fullscreen} className={bar}

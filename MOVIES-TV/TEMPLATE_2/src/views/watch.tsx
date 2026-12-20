@@ -5,7 +5,7 @@ import { Credits } from "@/components/credits";
 import { FavButton } from "@/components/fav-button";
 import { Still } from "@/components/still";
 import { Track } from "@/components/track";
-import { WatchStage } from "@/components/watch-stage";
+import { WatchPlayer } from "@/components/watch-player";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
 import { line, minutesText } from "@/lib/format";
@@ -32,8 +32,10 @@ export async function loadWatch(site: Site, id: string, seasonText?: string | nu
   return { title, units, current };
 }
 
-/** The player page. episode: the number of the episode in the address. */
-export function WatchView({ data, language, episode }: { data: WatchData; language: string; episode?: string | null }) {
+/** The player page. episode: the number of the episode in the address. workers: the video proxy Workers of the website. */
+export function WatchView({ data, language, episode, workers = [] }: {
+  data: WatchData; language: string; episode?: string | null; workers?: string[];
+}) {
   const t = wordsFor(language);
   const w = myWords(language);
   const { title, units, current } = data;
@@ -41,6 +43,11 @@ export function WatchView({ data, language, episode }: { data: WatchData; langua
   const base = pathOf(title);
   const at = Math.max(0, units.findIndex((u) => u.number === episode));
   const unit = tv ? units[at] : undefined;
+  // The Movie replica finder: /watch/movie/{tmdbId} or /watch/tv/{tmdbId}/{season}/{episode} (catalogId: movie-550, tv-1396).
+  const tmdbId = title.catalogId.split("-")[1] ?? "";
+  const streamPath = tv
+    ? `/watch/tv/${tmdbId}/${current ?? 1}/${encodeURIComponent(String(unit?.number ?? episode ?? 1))}`
+    : `/watch/movie/${tmdbId}`;
   const link = (u: (typeof units)[number]) => `${base}/watch?season=${u.season ?? current ?? 1}&episode=${u.number}`;
   const prev = tv && at > 0 ? units[at - 1] : undefined;
   const next = tv ? units[at + 1] : undefined;
@@ -57,7 +64,7 @@ export function WatchView({ data, language, episode }: { data: WatchData; langua
       </header>
       <div className="mag-watch">
         <div style={{ minWidth: 0 }}>
-          <WatchStage sources={[]} poster={title.banner || title.cover} t={t} w={w} />
+          <WatchPlayer workers={workers} path={streamPath} poster={title.banner || title.cover || ""} t={t} w={w} />
           <div className="mag-controls">
             {prev && <Link href={link(prev)} className="mag-link"><ArrowLeft size={14} aria-hidden="true" className="rtl:rotate-180" /> {t.previousShort}</Link>}
             {next && <Link href={link(next)} className="mag-link">{t.nextShort} <ArrowRight size={14} aria-hidden="true" className="rtl:rotate-180" /></Link>}

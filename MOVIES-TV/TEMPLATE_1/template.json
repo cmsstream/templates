@@ -12,6 +12,9 @@
     "TMDB_URL": "tmdb",
     "OMDB_URL": "omdb"
   },
+  "replicas": [
+    "movie_replica"
+  ],
   "pages": [
     "/",
     "/browse/films",

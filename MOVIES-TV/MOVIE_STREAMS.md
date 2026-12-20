@@ -1,8 +1,9 @@
 # Movies / TV streams — providers prototype (`kit/movie-providers.ts`)
 
-The movie and TV templates (`MOVIES-TV/TEMPLATE_1`, `TEMPLATE_2`) show the player with no source today
-(`WatchStage sources={[]}`). This module is the movie equivalent of `kit/replicas.ts` (anime): it turns a TMDB
-title into playable streams, using the same pipeline as `kitsune-replica` and `@movie-web/providers`:
+The movie and TV templates (`MOVIES-TV/TEMPLATE_1`, `TEMPLATE_2`) play their streams through the video proxy Worker
+and the Movie replica finder (`MOVIES-TV/finder/`), wired like the anime templates' `kitsune_replica` chain. This module
+is the movie equivalent of `kit/replicas.ts` (anime): it turns a TMDB title into playable streams, using the same
+pipeline as `kitsune-replica` and `@movie-web/providers`:
 
 ```
 TMDB title (movie, or TV season + episode)
@@ -76,24 +77,40 @@ VidZee, VidNest, 2Embed, …) and the same source → embed → stream flow. The
 pure-HTTP ones of `x8rr/movies` that answered live without a browser or a JS sandbox (VidFast/VidLink/Hexa need a
 150 MB JS/WASM VM and are not ported).
 
-## What is left to plug it into the templates (next steps)
+## The full chain (built)
 
-1. **Question from the page**: `MOVIES-TV` titles are `catalog: "tmdb"` with `catalogId` like `movie-550` or
-   `tv-1396` (see `src/catalog/tmdb.ts`). Split it into `kind` + `tmdbId`; the IMDb ID can be added with TMDB
-   `external_ids` (already allowed by the `tmdb` catalog rule in `worker/src/keyed.ts`: `append_to_response`).
-   TV episodes are the `units` of the season (`unit.number`).
-2. **A route that asks the providers** (server build: `src/app/api/watch/.../route.server.ts` like the anime
-   template's `api/watch/[id]/[number]`; static build: the CMS video proxy Worker asks the finder — see
-   `CMS/core/proxy_worker.js` `/watch/{anilistId}/{number}`; a movie route would be
-   `/watch/movie/{tmdbId}` and `/watch/tv/{tmdbId}/{season}/{episode}`).
-3. **Sign the streams with the video proxy Worker** (`signMovieStreams` with `PROXY_KEY`), so the browser plays
-   `/proxy?…&sig=…`: the Worker sends `Referer`/`Origin`, rewrites the `.m3u8` (segments, keys, subtitles) and
-   retries without Referer when the CDN refuses it. No change is needed in `proxy_worker.js` for this — the `/proxy`
-   route is generic.
-4. **Player**: `WatchStage` (`src/components/watch-stage.tsx`) takes `{ url, label }[]` and uses `<video>` today; add
-   `hls.js` for `.m3u8` (like the anime player) and a server list from `streams` (server, quality).
-5. **Health**: validate the first segment before returning a stream (the player falling through to the next server,
-   like `x8rr/movies`), cache answers in memory/Redis for a few minutes (stream URLs are short-lived and IP-bound).
+```
+Browser (MOVIES-TV watch page)
+  └─ WatchPlayer (TEMPLATE_2 components/watch-player.tsx) / PlayerStage (TEMPLATE_1 components/player-stage.tsx)
+       fetch `${site.proxy_workers[0]}/watch/movie/{tmdbId}`  (or /watch/tv/{tmdbId}/{season}/{episode})
+         └─ VIDEO PROXY WORKER (CMS/core/proxy_worker.js: handleMovieWatch)
+              asks the finder: GET {REPLICA_URL}/watch/movie/{tmdbId}   Authorization: Bearer {REPLICA_KEY}
+              signs every stream URL: /proxy?url=&referer=&headers=&exp=&sig= (PROXY_KEY)
+         └─ hls.js plays the signed .m3u8 through the Worker /proxy (Referer/Origin, playlist rewriting, Range for MP4)
+              └─ MOVIE FINDER (MOVIES-TV/finder/server.mjs): GET /watch/movie/{tmdbId} → movieStreams()
+                   → VixSrc + VidRock + VidPrime → streams [{ url, type, server, quality, language, headers, subtitles }]
+```
+
+- **Finder**: `MOVIES-TV/finder/` (`server.mjs`, `Dockerfile`, `README.md`), tests `kit-tests/movie-finder.test.mjs`
+  (Bearer key, movie/tv questions, cache, errors). Dumb cache `CACHE_SECONDS` (10 min).
+- **CMS**: format `movie_replica` (migration `0047_movie_replica.py`), `cloudflare.replica_finder()` accepts it (the
+  proxy Worker gets `REPLICA_URL`/`REPLICA_KEY` from the Movie replica API link); `MOVIES-TV/*/template.json`:
+  `"replicas": ["movie_replica"]`; test in `core/test_proxies.py`.
+- **Video proxy Worker**: `/watch/movie/{tmdbId}` and `/watch/tv/{tmdbId}/{season}/{episode}` (Origin- checked like
+  the anime `/watch`), `.mpd` skipped, subtitles signed; the `/proxy` route was already generic.
+- **Templates**: TEMPLATE_2 `components/watch-player.tsx` (stage + servers buttons + hls.js), `WatchView` gets
+  `workers` from `site.proxy_workers`; TEMPLATE_1 `components/player-stage.tsx` does the same in its overlay.
+
+### Still open / next
+
+1. **IMDb ID**: the templates currently ask with the TMDB ID only (`/watch/movie/550`); add `?imdb=tt…` with TMDB
+   `external_ids` (`append_to_response` is allowed by the `tmdb` catalog rule) so the sources that prefer IMDb get it.
+2. **Health check**: the player falls through to the next server on a fatal HLS/MP4 error; the finder does not yet
+   probe the first segment before answering (the x8rr `looksLikeMedia` check) — optional, adds latency.
+3. **IP-locked hosts**: if a source's CDN refuses the Worker address, the player moves to the next server of the list
+   (8–9 come from 3 backends). A host proven IP-locked should be dropped from its source.
+4. **Languages / subtitles**: VixSrc's playlist carries several audio tracks (hls.js shows them); our sources give
+   `language` per stream, no subtitle tracks yet (the Worker already signs them when a source gives some).
 
 ## Cautions
 
