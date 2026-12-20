@@ -203,9 +203,7 @@ const MANGA_API = "https://manga.example";
 const mangaEnv = { ...env, CATALOGS: JSON.stringify([{ name: "m", format: "cms_manga_api", url: `${MANGA_API}/` }]) };
 function mangaApi() {
   const before = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    const url = new URL(String(input));
-    if (url.origin !== MANGA_API) return before(input, init);
+  const askManga = (url) => {
     const path = url.pathname;
     if (path === "/api/manga/section/latest-updates") {
       const first = url.searchParams.get("page") === "1";
@@ -218,8 +216,23 @@ function mangaApi() {
     if (path === "/view-all/latest-updates.data") return Response.json([{ _1: 2 }, "a", "b"]);
     return new Response("<title>Just a moment...</title>", { status: 403 });
   };
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    // The CMS relay (public_manga): the Worker asks the CMS with the key of the Workers, the CMS asks the API.
+    if (url.origin === "https://cms.example" && url.pathname === "/api/catalog/public/manga") {
+      if (init?.headers?.["X-Worker-Key"] !== "wk") return Response.json({ error: "Not permitted" }, { status: 403 });
+      const params = new URLSearchParams(url.search), path = params.get("path");
+      for (const name of ["path", "name"]) params.delete(name);
+      return askManga(new URL(`${MANGA_API}${path}${params.size ? `?${params}` : ""}`));
+    }
+    if (url.origin === MANGA_API) return askManga(url);
+    return before(input, init);
+  };
 }
 const getManga = (path, headers = {}) => worker.handle(new Request(`https://x.example${path}`, { headers }), mangaEnv, { waitUntil: (p) => p }, cache);
+// Without the key of the CMS (tests, a deploy by hand): the Worker asks the API directly.
+const getMangaDirect = (path, headers = {}) => worker.handle(new Request(`https://x.example${path}`, { headers }),
+  { ...mangaEnv, CMS_WORKER_KEY: "" }, { waitUntil: (p) => p }, cache);
 
 test("cms_manga_api: complete picture addresses, only the needed fields, only its paths", async () => {
   current = site("manga"); mangaApi();
@@ -235,7 +248,27 @@ test("cms_manga_api: complete picture addresses, only the needed fields, only it
   assert.equal((await ask("/api/uploads/999/images")).status, 502); // a Cloudflare challenge in place of JSON
 });
 
-test("cms_manga_api: the Worker asks the API with the headers of a browser fetch, not cms-template", async () => {
+test("cms_manga_api: with the key of the CMS the Worker asks the CMS relay, not the API", async () => {
+  current = site("manga"); mangaApi();
+  const inner = globalThis.fetch, sent = [];
+  globalThis.fetch = async (input, init) => {
+    sent.push({ url: new URL(String(input)), headers: init?.headers ?? {} });
+    return inner(input, init);
+  };
+  const list = await (await getManga("/_catalog/cms_manga_api/api/manga/section/latest-updates?page=2&limit=28", same)).json();
+  assert.deepEqual(list.manga_list, []); // page 2 of the fake API
+  const relayCall = sent.find((c) => c.url.pathname === "/api/catalog/public/manga");
+  assert.ok(relayCall, "the CMS relay was asked");
+  assert.equal(relayCall.url.origin, "https://cms.example");
+  assert.equal(relayCall.url.searchParams.get("name"), "m");
+  assert.equal(relayCall.url.searchParams.get("path"), "/api/manga/section/latest-updates");
+  assert.equal(relayCall.url.searchParams.get("page"), "2");
+  assert.equal(relayCall.url.searchParams.get("limit"), "28");
+  assert.deepEqual(relayCall.headers, { Accept: "application/json", "X-Worker-Key": "wk" });
+  assert.equal(sent.some((c) => c.url.origin === MANGA_API), false); // the API itself is not asked by the Worker
+});
+
+test("cms_manga_api: without the key of the CMS the Worker asks the API with the headers of a browser fetch", async () => {
   current = site("manga"); mangaApi();
   const inner = globalThis.fetch, sent = [];
   globalThis.fetch = async (input, init) => {
@@ -243,7 +276,7 @@ test("cms_manga_api: the Worker asks the API with the headers of a browser fetch
     if (url.host === "manga.example") sent.push({ url, headers: init?.headers ?? {} });
     return inner(input, init);
   };
-  await getManga("/_catalog/cms_manga_api/api/manga/section/latest-updates?page=1&limit=28", same);
+  await getMangaDirect("/_catalog/cms_manga_api/api/manga/section/latest-updates?page=1&limit=28", same);
   const asked = sent[0];
   assert.ok(asked, "the API was asked");
   assert.match(asked.headers["User-Agent"], /^Mozilla\/5\.0 \(Windows NT 10\.0; Win64; x64\) AppleWebKit\/537\.36/);

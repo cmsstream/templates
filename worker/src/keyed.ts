@@ -4,10 +4,14 @@
 import type { Cache } from "./catalog";
 import { isBlocked, mangaIsPermitted, videoIsPermitted, type Video } from "./safety";
 
-export type Keyed = { format: string; url: string; key?: string };
+export type Keyed = { name?: string; format: string; url: string; key?: string };
+/** The CMS relay (public_manga in CMS/core/api.py), for the catalogs that refuse Cloudflare Workers. */
+export type Relay = { url: string; key: string };
 type Rule = {
   paths: RegExp; params: RegExp; seconds?: (path: string) => number;
   sign(url: URL, headers: Record<string, string>, key: string): void;
+  /** Ask through the CMS relay (when the Worker has CMS_WORKER_KEY) instead of the API itself. */
+  relay?: boolean;
   /** The answer to give (and to keep). null: "not found". undefined: an error, not kept. base: the address of the API link. */
   check?(data: any, path: string, base: string): unknown;
 };
@@ -69,8 +73,9 @@ const RULES: Record<string, Rule> = {
   cms_manga_api: {
     paths: /^\/(api\/manga\/section(\/latest-updates)?|api\/manga\/\d{1,9}\/chapters\/list|api\/uploads\/\d{1,12}\/images|view-all\/latest-updates\.data)$/,
     params: /^(page|limit|adult|id|range|_routes)$/, // no key (the API link has none)
-    // The API is behind Cloudflare: a request with "User-Agent: cms-template" gets a 403 challenge page (HTML) instead
-    // of JSON. Ask it with the headers of the website's own browser fetch (a same-origin JSON fetch of Chrome).
+    relay: true, // Cloudflare refuses the Workers themselves (403 HTML page): the CMS asks, with the key of the Workers
+    // Without the key of the CMS (tests, a deploy by hand), ask the API with the headers of the website's own browser
+    // fetch (a same-origin JSON fetch of Chrome).
     sign(url, headers) {
       headers["User-Agent"] = BROWSER_UA;
       headers["Accept"] = "application/json, text/plain, */*";
@@ -125,7 +130,7 @@ function logCall(link: Keyed, asked: string, started: number, status: number | s
 }
 
 /** One answer of a catalog, from the shared cache when possible. The key is never in the answer or in the cache. */
-export async function askCatalog(catalogs: string | undefined, format: string, path: string, asked: URLSearchParams, cache: Cache): Promise<Response> {
+export async function askCatalog(catalogs: string | undefined, format: string, path: string, asked: URLSearchParams, cache: Cache, relay?: Relay): Promise<Response> {
   const rule = RULES[format];
   const link = keyedOf(catalogs, format);
   if (!rule || !link) return refuse(404, "no catalog");
@@ -138,10 +143,18 @@ export async function askCatalog(catalogs: string | undefined, format: string, p
   const url = new URL(`${link.url.replace(/\/+$/, "")}${path}?${search}`);
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "cms-template" };
   rule.sign(url, headers, link.key ?? "");
+  // A catalog that refuses Cloudflare Workers: with the key of the CMS, ask through the CMS relay (public_manga).
+  let target = url.toString(), sent = headers;
+  if (rule.relay && relay) {
+    const query = new URLSearchParams({ path, ...(link.name ? { name: link.name } : {}) });
+    for (const [name, value] of search) query.set(name, value);
+    target = `${relay.url.replace(/\/+$/, "")}/api/catalog/public/manga?${query}`;
+    sent = { Accept: "application/json", "X-Worker-Key": relay.key };
+  }
   const failed = async (status: number, reason: string) => (await cache.old?.(key)) ?? refuse(status, reason);
   const started = Date.now(), question = `${path}${search.size ? `?${search}` : ""}`;
   try {
-    const found = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(15_000) });
+    const found = await fetch(target, { headers: sent, signal: AbortSignal.timeout(15_000) });
     const body = await found.text();
     logCall(link, question, started, found.status, found, body);
     if (found.status === 404) return refuse(404, "not found");
@@ -160,10 +173,10 @@ export async function askCatalog(catalogs: string | undefined, format: string, p
 }
 
 /** The request of a browser: GET, and only from a page of this domain. */
-export function handleCatalog(request: Request, url: URL, catalogs: string | undefined, cache: Cache): Promise<Response> | Response {
+export function handleCatalog(request: Request, url: URL, catalogs: string | undefined, cache: Cache, relay?: Relay): Promise<Response> | Response {
   const site = request.headers.get("Sec-Fetch-Site");
   const same = site ? site === "same-origin" : (request.headers.get("Referer") ?? "").startsWith(`${url.protocol}//${url.host}/`);
   if (request.method !== "GET" || !same) return refuse(403, "not permitted");
   const [, format, path] = url.pathname.match(/^\/_catalog\/([a-z_]+)(\/.*)?$/) ?? [];
-  return askCatalog(catalogs, format ?? "", path || "/", url.searchParams, cache);
+  return askCatalog(catalogs, format ?? "", path || "/", url.searchParams, cache, relay);
 }

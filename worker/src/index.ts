@@ -11,7 +11,7 @@
 //                       text and links of the page (Google reads them first, then the app starts)
 import type { Site } from "../../kit/cms";
 import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
-import { handleCatalog } from "./keyed";
+import { handleCatalog, type Relay } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
 import { hasTitles, titlePaths, titlesPage } from "./titles";
 import { neverBlock } from "./neverblock";
@@ -33,6 +33,11 @@ const aniListVia = (env: Env): typeof fetch | undefined => env.CMS_WORKER_KEY
       ...init, headers: { ...(init?.headers as Record<string, string>), "X-Worker-Key": env.CMS_WORKER_KEY! },
     })) as typeof fetch
   : undefined;
+/** cms_manga_api refuses Cloudflare Workers (403 HTML page, even with the headers of a browser). With the key of the
+ *  CMS, the Worker asks through the CMS relay (public_manga), like AniList. Without it (tests, a deploy by hand),
+ *  the Worker asks the API directly. */
+const mangaRelayOf = (env: Env): Relay | undefined =>
+  env.CMS_WORKER_KEY && env.CMS_URL ? { url: env.CMS_URL, key: env.CMS_WORKER_KEY } : undefined;
 type Context = { waitUntil(promise: Promise<unknown>): void };
 
 const SITE_SECONDS = 300; // the settings of a website: 5 minutes (the same as the CMS answer)
@@ -109,10 +114,10 @@ function hiddenTitle(site: Site, id: number) {
   return (site.search?.hidden ?? []).includes(id) || (site.hidden ?? []).some((h) => h.catalog === "anilist" && h.id === String(id));
 }
 
-async function pageInfo(site: Site, url: URL, cache: Cache, ask?: typeof fetch, catalogs?: string): Promise<PageInfo | number> {
+async function pageInfo(site: Site, url: URL, cache: Cache, ask?: typeof fetch, catalogs?: string, relay?: Relay): Promise<PageInfo | number> {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (isMovies(site)) return moviesPage({ site, catalogs, cache }, path, noIndex);
-  if (hasTitles(site)) return titlesPage({ site, catalogs, cache, aniList: ask }, path, noIndex);
+  if (hasTitles(site)) return titlesPage({ site, catalogs, cache, aniList: ask, relay }, path, noIndex);
   const catalog = site.search?.api === "anilist";
   if (path === "/") return homePage(site, catalog ? await popular(1, 30, site.age_group === "18", cache, ask) : []);
   if (isTitlePath(path)) {
@@ -160,7 +165,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
     return cachedAniList(body, cache, aniListVia(env));
   }
 
-  if (path.startsWith("/_catalog/")) return handleCatalog(request, url, env.CATALOGS, cache);
+  if (path.startsWith("/_catalog/")) return handleCatalog(request, url, env.CATALOGS, cache, mangaRelayOf(env));
 
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
 
@@ -188,7 +193,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
       ? (await Promise.all([1, 2].map((p) => popular(p, 50, site!.age_group === "18", cache, aniListVia(env))))).flat()
         .filter((t) => !hiddenTitle(site!, t.id))
       : [];
-    const source = { site, catalogs: env.CATALOGS, cache, aniList: aniListVia(env) };
+    const source = { site, catalogs: env.CATALOGS, cache, aniList: aniListVia(env), relay: mangaRelayOf(env) };
     const more = isMovies(site) ? await movieLinks(source) : hasTitles(site) ? await titlePaths(source) : [];
     return text(sitemapXml(site, titles, more), "application/xml; charset=utf-8", CATALOG_SECONDS);
   }
@@ -197,7 +202,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   const key = `https://pages.cache/${url.host}${url.pathname}${url.search}`;
   const saved = await cache.match(key);
   if (saved) return saved;
-  const info = await pageInfo(site, url, cache, aniListVia(env), env.CATALOGS);
+  const info = await pageInfo(site, url, cache, aniListVia(env), env.CATALOGS, mangaRelayOf(env));
   let page = typeof info === "number" ? null : await env.ASSETS.fetch(new URL(asset, url).toString());
   // An address that the app does not have: the 404 page of the app, with status 404.
   const status = typeof info === "number" ? info : page!.status === 404 ? 404 : 200;

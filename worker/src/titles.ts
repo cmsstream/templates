@@ -4,11 +4,11 @@
 import type { Site } from "../../kit/cms";
 import { wordsFor } from "../../kit/text";
 import { cachedAniList, plain, type Cache } from "./catalog";
-import { askCatalog, keyedOf } from "./keyed";
+import { askCatalog, keyedOf, type Relay } from "./keyed";
 import { otherPage, type PageInfo } from "./page";
 import { isBlocked, type Video } from "./safety";
 
-export type Source = { site: Site; catalogs?: string; cache: Cache; aniList?: typeof fetch };
+export type Source = { site: Site; catalogs?: string; cache: Cache; aniList?: typeof fetch; relay?: Relay };
 type Link = { id: string; name: string };
 type Found = Link & { text: string; image?: string; genres: string[]; date: string; type: string; similar: Link[] };
 /** null: the catalog has no such title; undefined: the catalog did not answer. */
@@ -64,7 +64,7 @@ function aniListOf(type: "MANGA" | "ANIME", adult: boolean): Catalog {
 
 // --- The catalogs with a key --------------------------------------------------------------------------------------------
 async function keyed<T>(s: Source, format: string, path: string, params: Record<string, string>): Answer<T> {
-  const answer = await askCatalog(s.catalogs, format, path, new URLSearchParams(params), s.cache);
+  const answer = await askCatalog(s.catalogs, format, path, new URLSearchParams(params), s.cache, s.relay);
   if (answer.status === 404) return ((await answer.json()) as { error?: string }).error === "not found" ? null : undefined;
   return answer.ok ? ((await answer.json()) as T) : undefined;
 }
