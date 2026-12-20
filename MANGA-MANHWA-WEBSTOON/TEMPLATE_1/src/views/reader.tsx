@@ -15,7 +15,7 @@ import { myWords } from "@/lib/words";
 export const unitIndex = (title: Details, raw: string) => sortUnits(title.units, false).findIndex((u) => u.id === decodeURIComponent(raw));
 
 /** The reader of one episode. `raw` is the episode of the address; `unitIndex` must be 0 or more. */
-export function ReaderView({ site, title, raw }: { site: Site; title: Details; raw: string }) {
+export function ReaderView({ site, title, raw, pages }: { site: Site; title: Details; raw: string; pages: string[] }) {
   const t = wordsFor(site.language), w = myWords(site.language);
   const units = sortUnits(title.units, false);
   const at = unitIndex(title, raw);
@@ -28,8 +28,7 @@ export function ReaderView({ site, title, raw }: { site: Site; title: Details; r
         prev={before ? unitPath(title.id, before) : null} next={after ? unitPath(title.id, after) : null}
         episodes={units.map((u) => ({ href: unitPath(title.id, u), label: unitName(w, u), current: u.id === current.id }))}>
         <h1 className="sr-only">{title.name} · {unitName(w, current)}</h1>
-        {/* No source yet: `pages` stays empty until a provider fills it. */}
-        <ReaderStage pages={[]} emptyText={w.noPages} reportLabel={t.report} reportTitle={title.catalogId} reportCatalog={title.catalog} />
+        <ReaderStage pages={pages} emptyText={w.noPages} reportLabel={t.report} reportTitle={title.catalogId} reportCatalog={title.catalog} />
       </ReaderFrame>
 
       <Container className="mt-10">

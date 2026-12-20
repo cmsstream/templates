@@ -12,7 +12,7 @@ import { VIEW_COOKIE, type Raw } from "@/lib/gallery";
 import { myWords } from "@/lib/words";
 import { GalleryView, loadGallery, type GalleryKind } from "@/views/gallery";
 import { LegalView } from "@/views/legal";
-import { ReaderView, loadReader } from "@/views/reader";
+import { ReaderView, loadPages, loadReader } from "@/views/reader";
 import { TagsView, loadTags } from "@/views/tags";
 import { TitleView, loadTitle } from "@/views/title";
 
@@ -146,10 +146,12 @@ export function ReaderStatic() {
   const site = useSite().site as Site;
   const data = useLoad(id, () => loadReader(site, id).then((found) => ({ id, found })));
   const found = data?.id === id ? data.found : undefined;
+  const key = `${id}/${unit}/${found !== undefined}`; // the pictures only after the title passed the checks
+  const pictures = useLoad(key, async () => ({ key, value: await loadPages(site, id, unit, found ?? null) }));
   const word = myWords(site.language).chapterWord;
   usePageTitle(found && found !== "down" ? `${found.name} — ${word} ${decodeURIComponent(unit)}` : undefined);
-  if (found === undefined) return <Loading />;
-  return <ReaderView site={site} id={id} unit={unit} data={found} />;
+  if (found === undefined || pictures?.key !== key) return <Loading />; // never the pictures of another chapter
+  return <ReaderView site={site} id={id} unit={unit} data={found} pages={pictures.value} />;
 }
 
 /** /random: the same choice as the route of the server build (a page 1 to 8 of the popular list, 50 each), then the address changes. */

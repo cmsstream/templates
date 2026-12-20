@@ -35,3 +35,8 @@ including `safety.ts`. API link needed: `mangadex` (optional, for chapter lists)
 The reader has no pages yet: `ReaderStage` takes a `pages` prop (empty today) and shows an honest empty state.
 Tag tokens need JavaScript (the rest of the search form works without it).
 - Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the other templates).
+
+## API link `cms_manga_api`
+
+This template now takes its titles, chapters and page pictures from the API link `cms_manga_api`, not from AniList, MangaDex
+or MyAnimeList (that code runs only in a server build without this link). See `MANGA-MANHWA-WEBSTOON/CMS_MANGA_API.md`.

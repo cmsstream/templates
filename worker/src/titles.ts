@@ -1,10 +1,10 @@
 // The SEO pages of the Manga, Comics, Adult and Anime Adult templates: /, /title/<id>, /title/<id>/<unit>, the sitemap.
-// AniList (manga, manga_adult, anime_adult), Comic Vine (comics, comics_adult) and AdultEmbed with PornAPI (adult), with the same cache as
+// cms_manga_api (manga, manga_adult), AniList (anime_adult, and manga without this API link), Comic Vine (comics, comics_adult) and AdultEmbed with PornAPI (adult), with the same cache as
 // the browsers. The Movies templates: movies.ts. The Anime templates: page.ts.
 import type { Site } from "../../kit/cms";
 import { wordsFor } from "../../kit/text";
 import { cachedAniList, plain, type Cache } from "./catalog";
-import { askCatalog } from "./keyed";
+import { askCatalog, keyedOf } from "./keyed";
 import { otherPage, type PageInfo } from "./page";
 import { isBlocked, type Video } from "./safety";
 
@@ -147,10 +147,46 @@ const videos: Catalog = {
   },
 };
 
+// cms_manga_api: the same questions as src/catalog/cms_manga_api.ts of the templates (one answer for the two). It has no details
+// of a title yet: the genres come from the latest updates, else the name and the cover from the first chapter.
+type Manga = { id: number; title?: string; title_romanized?: string | null; title_native?: string | null; photo?: string; genres?: string[]; is_adult?: boolean; is_blurworthy?: boolean };
+function cmsMangaOf(adult: boolean): Catalog {
+  const ask = <T,>(s: Source, path: string, params: Record<string, string> = {}) => keyed<T>(s, "cms_manga_api", path, params);
+  const latest = async (s: Source, page: number): Promise<Manga[]> => (await ask<{ manga_list: Manga[] }>(s, "/api/manga/section/latest-updates",
+    { page: String(page), limit: "28", ...(adult ? { adult: "1" } : {}) }))?.manga_list ?? [];
+  const four = async (s: Source, page: number) =>
+    (await Promise.all([1, 2, 3, 4].map((n) => latest(s, (page - 1) * 4 + n)))).flat();
+  const nameOf = (m: Manga) => m.title || m.title_romanized || m.title_native || "";
+  return {
+    name: "cms_manga_api",
+    async links(s, page) {
+      const found = (await four(s, page)).filter((m) => !!m.is_adult === adult);
+      return [...new Map(found.map((m) => [m.id, { id: String(m.id), name: nameOf(m) }])).values()];
+    },
+    async title(s, id) {
+      let m: Manga | null | undefined = (await four(s, 1)).find((x) => String(x.id) === id);
+      if (!m) {
+        if (adult) return undefined; // the rule needs the genres: no SEO text for this title
+        const chapters = await ask<{ id: number; page_count?: number }[]>(s, `/api/manga/${id}/chapters/list`);
+        if (!chapters) return chapters;
+        const first = chapters.find((c) => c.page_count !== 0);
+        if (!first) return null;
+        m = (await ask<{ manga?: Manga }>(s, `/api/uploads/${first.id}/images`))?.manga;
+        if (!m) return undefined;
+      }
+      if (!!m.is_adult !== adult) return null;
+      return { id, name: nameOf(m), text: "", image: m.is_blurworthy && !adult ? undefined : m.photo, genres: m.genres ?? [], date: "", type: "ComicSeries", similar: [] };
+    },
+  };
+}
+const CMS_MANGA: Record<string, Catalog> = { manga: cmsMangaOf(false), manga_adult: cmsMangaOf(true) };
+
 const CATALOGS: Record<string, Catalog> = {
   manga: aniListOf("MANGA", false), manga_adult: aniListOf("MANGA", true), anime_adult: aniListOf("ANIME", true),
   comics: comicsOf(false), comics_adult: comicsOf(true), adult: videos,
 };
+/** The manga templates: cms_manga_api when the website has its API link, else AniList. */
+const catalogOf = (s: Source) => (keyedOf(s.catalogs, "cms_manga_api") && CMS_MANGA[s.site.category]) || CATALOGS[s.site.category];
 export const hasTitles = (site: Site) => site.category in CATALOGS;
 
 // --- The pages ----------------------------------------------------------------------------------------------------------
@@ -158,7 +194,7 @@ const hidden = (site: Site, catalog: string, id: string) => (site.hidden ?? []).
 const list = (links: Link[]) => `<ul>${links.map((l) => `<li><a href="/title/${l.id}">${escape(l.name)}</a></li>`).join("")}</ul>`;
 
 async function linksOf(s: Source, page = 1) {
-  const catalog = CATALOGS[s.site.category];
+  const catalog = catalogOf(s);
   return (await catalog.links(s, page).catch(() => [])).filter((l) => l.name && !hidden(s.site, ...sourceOf(catalog.name, l.id)));
 }
 export const titlePaths = async (s: Source) =>
@@ -167,7 +203,7 @@ export const titlePaths = async (s: Source) =>
 /** The SEO data of one address. A number: the status of the page (404, 410). */
 export async function titlesPage(s: Source, path: string, noindex: (path: string) => boolean): Promise<PageInfo | number> {
   const { site } = s;
-  const catalog = CATALOGS[site.category];
+  const catalog = catalogOf(s);
   const t = wordsFor(site.language);
   if (path === "/") {
     return {

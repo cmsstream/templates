@@ -1,6 +1,6 @@
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
-import { CatalogDown, details, pathOf, type Details } from "@/catalog";
+import { CatalogDown, details, pages as getPages, pathOf, type Details } from "@/catalog";
 import { ReaderStage, type ReaderPage } from "@/components/eh/reader-stage";
 import { Track } from "@/components/eh/track";
 import type { Site } from "@/kit/cms";
@@ -19,11 +19,12 @@ export async function loadReader(site: Site, id: string): Promise<ReaderData> {
   }
 }
 
-// Pages of the chapter. No source gives them yet: a later task fills this list.
-const pagesOf = (): ReaderPage[] => [];
+/** The page pictures of the chapter, only for a title that passed the checks. unit: as in the address. */
+export const loadPages = async (site: Site, id: string, unit: string, data: ReaderData): Promise<ReaderPage[]> =>
+  (data && data !== "down" ? getPages(site, id, decodeURIComponent(unit)) : []);
 
 /** unit: the chapter ID from the address, as it is written there (not decoded). */
-export function ReaderView({ site, id, unit, data: title }: { site: Site; id: string; unit: string; data: ReaderData }) {
+export function ReaderView({ site, id, unit, data: title, pages }: { site: Site; id: string; unit: string; data: ReaderData; pages: ReaderPage[] }) {
   const t = wordsFor(site.language);
   const m = myWords(site.language);
   const wanted = decodeURIComponent(unit);
@@ -61,7 +62,7 @@ export function ReaderView({ site, id, unit, data: title }: { site: Site; id: st
       </h1>
       <div className="eh-box eh-read-box">
         {nav("top")}
-        <ReaderStage pages={pagesOf()} title={`${title.name} ${m.chapterWord} ${current.number}`} />
+        <ReaderStage pages={pages} title={`${title.name} ${m.chapterWord} ${current.number}`} />
         {nav("bottom")}
       </div>
       <p className="eh-crumb">

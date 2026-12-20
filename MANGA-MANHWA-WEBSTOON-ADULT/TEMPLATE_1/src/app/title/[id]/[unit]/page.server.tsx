@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { details } from "@/catalog";
+import { details, pages } from "@/catalog";
 import { getSite } from "@/kit/cms";
 import { fill, myWords } from "@/lib/words";
 import { decode, ReaderView, unitIndex } from "@/views/reader";
@@ -21,5 +21,5 @@ export default async function ReaderPage({ params }: Props) {
   const title = await details(site, id);
   if (!title) notFound();
   if (unitIndex(title, unit) < 0) notFound();
-  return <ReaderView site={site} title={title} unit={unit} />;
+  return <ReaderView site={site} title={title} unit={unit} pages={await pages(site, id, decode(unit))} />;
 }

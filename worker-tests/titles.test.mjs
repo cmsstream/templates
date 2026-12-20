@@ -196,3 +196,70 @@ test("adult comics: only the permitted publishers, and the rule", async () => {
   assert.match(home, /\/title\/30"/);
   assert.doesNotMatch(home, /\/title\/(31|32)"/);
 });
+
+// --- cms_manga_api ------------------------------------------------------------------------------------------------------
+const manga = (id, more = {}) => ({ id, title: `Manga ${id}`, title_romanized: null, photo: `/uploads/${id}.webp`, genres: ["Action"], is_adult: false, ...more });
+const MANGA_API = "https://manga.example";
+const mangaEnv = { ...env, CATALOGS: JSON.stringify([{ name: "m", format: "cms_manga_api", url: `${MANGA_API}/` }]) };
+function mangaApi() {
+  const before = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.origin !== MANGA_API) return before(input, init);
+    const path = url.pathname;
+    if (path === "/api/manga/section/latest-updates") {
+      const first = url.searchParams.get("page") === "1";
+      return Response.json({ manga_list: !first ? [] : [manga(1), manga(2, { genres: ["Loli"] }), manga(3, { is_adult: true, genres: ["Romance"] }),
+        manga(4, { is_adult: true, genres: ["School Life"] }), manga(5)], pagination: { next_cursor: "x" } });
+    }
+    if (path === "/api/manga/77/chapters/list") return Response.json([{ id: 700, chapter_number: 1, page_count: 2, language: "en", uploader_id: "secret-person" }]);
+    if (path === "/api/manga/78/chapters/list") return Response.json([]);
+    if (path === "/api/uploads/700/images") return Response.json({ manga: manga(77), images: [{ url: "/chapters/a/001.webp", w: 1, h: 2, filename: "001.webp" }] });
+    if (path === "/view-all/latest-updates.data") return Response.json([{ _1: 2 }, "a", "b"]);
+    return new Response("<title>Just a moment...</title>", { status: 403 });
+  };
+}
+const getManga = (path, headers = {}) => worker.handle(new Request(`https://x.example${path}`, { headers }), mangaEnv, { waitUntil: (p) => p }, cache);
+
+test("cms_manga_api: complete picture addresses, only the needed fields, only its paths", async () => {
+  current = site("manga"); mangaApi();
+  const ask = async (path) => getManga(`/_catalog/cms_manga_api${path}`, same);
+  const list = await (await ask("/api/manga/section/latest-updates?page=1&limit=28")).json();
+  assert.deepEqual(list.manga_list.map((m) => m.id), [1, 3, 5]); // no Loli, no adult title that breaks the rule
+  assert.equal(list.manga_list[0].photo, "https://manga.example/uploads/1.webp");
+  const images = await (await ask("/api/uploads/700/images")).json();
+  assert.deepEqual(images.images, [{ url: "https://manga.example/chapters/a/001.webp", w: 1, h: 2 }]);
+  assert.doesNotMatch(await (await ask("/api/manga/77/chapters/list")).text(), /secret-person/);
+  assert.equal((await ask("/view-all/latest-updates.data?_routes=pages%2FViewAllPage")).status, 200);
+  for (const path of ["/api/manga/77/collections", "/uploads/1.webp", "/api/users"]) assert.equal((await ask(path)).status, 403, path);
+  assert.equal((await ask("/api/uploads/999/images")).status, 502); // a Cloudflare challenge in place of JSON
+});
+
+test("cms_manga_api: the SEO pages and the sitemap ask it, not AniList", async () => {
+  current = site("manga", { hidden: [{ catalog: "cms_manga_api", id: "5" }] }); mangaApi();
+  const page = await (await getManga("/title/1")).text();
+  assert.match(page, /Manga 1 \| /);
+  assert.match(page, /https:\/\/manga\.example\/uploads\/1\.webp/);
+  assert.match(await (await getManga("/title/77")).text(), /Manga 77 \| /); // not in the lists: from its first chapter
+  assert.equal((await getManga("/title/5")).status, 410);
+  assert.equal((await getManga("/title/3")).status, 404); // adult
+  assert.equal((await getManga("/title/78")).status, 404); // no chapter
+  const map = await (await getManga("/sitemap.xml")).text();
+  assert.match(map, /\/title\/1</);
+  assert.doesNotMatch(map, /\/title\/(2|3|4|5)</);
+});
+
+test("cms_manga_api, 18+: only adult titles that pass the rule", async () => {
+  current = site("manga_adult"); mangaApi();
+  const map = await (await getManga("/sitemap.xml")).text();
+  assert.match(map, /\/title\/3</);
+  assert.doesNotMatch(map, /\/title\/(1|2|4|5)</);
+  assert.equal((await getManga("/title/1")).status, 404);
+  assert.doesNotMatch(await (await getManga("/title/4")).text(), /Manga 4/); // blocked: no SEO text
+});
+
+test("a chapter number with a dot: the page and its data file", () => {
+  assert.equal(worker.keyedAssetPath("/title/17/4.2"), "/title/_/_");
+  assert.equal(worker.keyedAssetPath("/title/17/4.2.txt"), "/title/_/_.txt");
+  assert.equal(worker.keyedAssetPath("/title/17/4.txt"), "/title/_/_.txt");
+});

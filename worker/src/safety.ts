@@ -25,3 +25,7 @@ export type Video = {
 const nameOf = (x: Name | null | undefined) => (typeof x === "string" ? x : x?.name ?? "").replace(/[-_]+/g, " ");
 export const videoIsPermitted = (v: Video) =>
   !isBlocked([v.title, v.name, v.description, nameOf(v.studio), nameOf(v.channel)], [...(v.tags ?? []), ...(v.categories ?? [])].map(nameOf));
+
+/** A title of cms_manga_api: Loli and Shota on no website, and an adult title only when it passes the rule. */
+export const mangaIsPermitted = (m: { title?: string | null; title_romanized?: string | null; genres?: string[]; is_adult?: boolean }) =>
+  !(m.genres ?? []).some((g) => /^(loli|shota)$/i.test(g)) && (!m.is_adult || !isBlocked([m.title, m.title_romanized], m.genres ?? []));

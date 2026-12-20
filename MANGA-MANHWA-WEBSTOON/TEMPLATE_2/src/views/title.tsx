@@ -102,7 +102,7 @@ export function TitleView({ site, title, tab: rawTab, order, jsonLd }: { site: S
               {title.date && side(t.year, f.date(title.date))}
               {volumes && side(w.volumes, volumes.value)}
               {otherFacts.map((x) => <div key={x.key}>{side(x.key, x.value)}</div>)}
-              {site.search?.api === "anilist" && side(w.links,
+              {site.search?.api === "anilist" && title.catalog === "anilist" && side(w.links,
                 <a className="inline-flex min-h-7 items-center gap-1.5 underline-offset-2 hover:underline" href={`https://anilist.co/manga/${title.catalogId}`} target="_blank" rel="noopener noreferrer">
                   {t.readOnAniList}<ExternalLink size={12} aria-hidden="true" /></a>)}
             </dl>

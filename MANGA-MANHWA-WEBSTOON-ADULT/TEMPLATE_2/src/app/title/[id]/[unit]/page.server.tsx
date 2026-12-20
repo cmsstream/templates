@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { details } from "@/catalog";
 import { getSite } from "@/kit/cms";
 import { myWords } from "@/lib/words";
-import { loadReader, ReaderView } from "@/views/reader";
+import { loadPages, loadReader, ReaderView } from "@/views/reader";
 
 type Props = { params: Promise<{ id: string; unit: string }> };
 
@@ -17,5 +17,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Reader({ params }: Props) {
   const site = await getSite();
   const { id, unit } = await params;
-  return <ReaderView site={site} id={id} unit={unit} data={await loadReader(site, id)} />;
+  const data = await loadReader(site, id);
+  return <ReaderView site={site} id={id} unit={unit} data={data} pages={await loadPages(site, id, unit, data)} />;
 }

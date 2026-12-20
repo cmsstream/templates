@@ -29,3 +29,8 @@ AniList manga (`list`, `details`, `facets`). Chapters come from MangaDex when th
 ## Missing
 - Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the Anime templates).
 - The reader has no picture source yet: `ReaderStage` takes a `pages: string[]` prop that is empty today and shows an honest "no pictures" state.
+
+## API link `cms_manga_api`
+
+This template now takes its titles, chapters and page pictures from the API link `cms_manga_api`, not from AniList, MangaDex
+or MyAnimeList (that code runs only in a server build without this link). See `MANGA-MANHWA-WEBSTOON/CMS_MANGA_API.md`.

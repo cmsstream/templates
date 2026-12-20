@@ -3,7 +3,7 @@
 // build. The Worker of Cloudflare adds the catalog keys (/_catalog/...), answers AniList (/_anilist) and writes the SEO tags.
 import { notFound, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { details, list, pathOf, type Details } from "@/catalog";
+import { details, list, pages, pathOf, type Details } from "@/catalog";
 import { useSite } from "@/components/site-context";
 import { WallSkeleton } from "@/components/skeletons";
 import type { Site } from "@/kit/cms";
@@ -114,15 +114,18 @@ export function TitleStatic() {
   return <TitleView site={site as Site} title={found} />;
 }
 
-/** The chapter comes from the address, the title stays: a new chapter needs no new load. */
+/** The chapter comes from the address, the title stays: a new chapter only loads its pictures. */
 export function ReaderStatic() {
   const { id, unit } = usePlace();
   const { site, language } = useSite();
   const found = useTitle(id);
+  const key = `${id}/${unit}/${!!found}`; // the pictures only after the title passed the checks
+  const pictures = useLoad(key, async () => ({ key, value: found ? await pages(site as Site, id, decode(unit)) : [] }));
   usePageTitle(found ? `${found.name} - ${fill(myWords(language).chapterN, { n: decode(unit) })}` : undefined);
   if (found === undefined) return <WallSkeleton />;
   if (!found || unitIndex(found, unit) < 0) notFound();
-  return <ReaderView site={site as Site} title={found} unit={unit} />;
+  if (pictures?.key !== key) return <WallSkeleton />; // never the pictures of another chapter
+  return <ReaderView site={site as Site} title={found} unit={unit} pages={pictures.value} />;
 }
 
 /** /random: the same choice as the server (a title of the first pages of the popular list; the home page if the catalog is down). */

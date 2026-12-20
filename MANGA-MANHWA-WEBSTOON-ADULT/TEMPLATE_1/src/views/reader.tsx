@@ -2,6 +2,7 @@ import { pathOf, type Details } from "@/catalog";
 import { CoverWall } from "@/components/cover-wall";
 import { Reader } from "@/components/reader";
 import { TrackTitle } from "@/components/track-title";
+import type { ReaderPage } from "@/components/reader-stage";
 import type { Site } from "@/kit/cms";
 import { myWords } from "@/lib/words";
 
@@ -19,7 +20,7 @@ export const unitIndex = (title: Details, unit: string) => {
   return title.units.findIndex((u) => u.id === wanted);
 };
 
-export function ReaderView({ site, title, unit }: { site: Site; title: Details; unit: string }) {
+export function ReaderView({ site, title, unit, pages }: { site: Site; title: Details; unit: string; pages: ReaderPage[] }) {
   const w = myWords(site.language);
   const wanted = decode(unit);
   const index = unitIndex(title, unit);
@@ -29,7 +30,7 @@ export function ReaderView({ site, title, unit }: { site: Site; title: Details; 
     <>
       <TrackTitle id={title.id} title={title.name} poster={title.cover} path={`${path}/${encodeURIComponent(wanted)}`} unit={title.units[index].number} />
       <Reader
-        titleName={title.name} titlePath={path} pages={[]} index={index}
+        titleName={title.name} titlePath={path} pages={pages} index={index}
         reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}
         units={title.units.map((u) => ({ id: u.id, number: u.number, name: u.name }))}
       >

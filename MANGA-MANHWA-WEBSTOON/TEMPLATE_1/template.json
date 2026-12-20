@@ -9,8 +9,7 @@
   "framework": "Next.js 16, React 19, Tailwind 4",
   "license": "Own code",
   "apis": {
-    "MAL_URL": "mal",
-    "MANGADEX_URL": "mangadex"
+    "CMS_MANGA_API_URL": "cms_manga_api"
   },
   "pages": [
     "/",

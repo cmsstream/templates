@@ -74,7 +74,6 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             <Link href="/legal" className="inline-flex min-h-8 items-center hover:underline">{t.legal}</Link>
             <Link href="/report" className="inline-flex min-h-8 items-center hover:underline">{t.report}</Link>
           </nav>
-          <span className="text-muted-foreground">{t.dataFrom} AniList · MangaDex</span>
           <a href="#top" className="ms-auto inline-flex min-h-8 items-center font-bold hover:underline">↑ {t.home}</a>
         </div>
       </footer>

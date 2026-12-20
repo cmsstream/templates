@@ -134,7 +134,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           {ads("footer")}
           <footer className="border-t border-border px-4 py-4 text-[11px] text-muted-foreground">
             <div className="mx-auto flex max-w-[96rem] flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <span>{site.name} · {w.dataCredit}</span>
+              <span>{site.name}</span>
               <span className="flex flex-wrap gap-x-4">
                 <Link href="/legal" className="inline-flex min-h-7 items-center hover:text-foreground">{t.legal}</Link>
                 <Link href="/report" className="inline-flex min-h-7 items-center hover:text-foreground">{t.report}</Link>

@@ -71,7 +71,8 @@ export async function siteOf(host: string, env: Env, cache: Cache): Promise<Site
  *  GitHub builds the data files with flat names (__next.a.b.__PAGE__.txt), and Cloudflare wants $ and @ as %24 and %40. */
 export function keyedAssetPath(path: string): string {
   // The app also asks for a whole page as one data file: /title/17.txt is /title/_.txt.
-  const page = path.match(/^([^.]*[^/.])\.txt$/)?.[1];
+  // A chapter number can have a dot: /title/17/4.2.txt is /title/_/_.txt.
+  const page = (path.match(/^([^.]*[^/.])\.txt$/) ?? path.match(/^(\/title\/[^/.]+\/\d+(?:\.\d+)+)\.txt$/))?.[1];
   if (page && DYNAMIC.test(page)) return `${keyedAssetPath(page)}.txt`;
   const isFile = (part: string | undefined) => !!part && part.startsWith("__next.");
   const found = path.match(DYNAMIC);

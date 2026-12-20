@@ -1,6 +1,6 @@
 "use client";
 // The reading stage: a framed, centered area with the options row (scale, frame width).
-// `pages` is empty today (no source yet): the stage then shows an honest empty state. A later task only fills `pages`.
+// Without page pictures, the stage shows an honest empty state.
 import { useState } from "react";
 import { useSite } from "@/components/site-context";
 import { myWords } from "@/lib/words";

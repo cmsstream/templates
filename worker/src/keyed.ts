@@ -2,14 +2,14 @@
 // The CMS puts the keys in the secret CATALOGS at deploy. The Worker adds the key; the browser never receives it.
 // Only the paths that the templates use, only for the pages of the same domain: this is not an open proxy.
 import type { Cache } from "./catalog";
-import { isBlocked, videoIsPermitted, type Video } from "./safety";
+import { isBlocked, mangaIsPermitted, videoIsPermitted, type Video } from "./safety";
 
 export type Keyed = { format: string; url: string; key?: string };
 type Rule = {
   paths: RegExp; params: RegExp; seconds?: (path: string) => number;
   sign(url: URL, headers: Record<string, string>, key: string): void;
-  /** The answer to give (and to keep). null: "not found". undefined: an error, not kept. */
-  check?(data: any, path: string): unknown;
+  /** The answer to give (and to keep). null: "not found". undefined: an error, not kept. base: the address of the API link. */
+  check?(data: any, path: string, base: string): unknown;
 };
 const HOUR = 3600;
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
@@ -65,6 +65,25 @@ const RULES: Record<string, Rule> = {
       return data && !videoIsPermitted(data) ? null : data;
     },
   },
+  cms_manga_api: {
+    paths: /^\/(api\/manga\/section(\/latest-updates)?|api\/manga\/\d{1,9}\/chapters\/list|api\/uploads\/\d{1,12}\/images|view-all\/latest-updates\.data)$/,
+    params: /^(page|limit|adult|id|range|_routes)$/, sign: () => undefined, // no key
+    seconds: (path) => (path.startsWith("/view-all/") ? 24 * HOUR : path === "/api/manga/section" ? HOUR / 2 : HOUR / 6),
+    // The pictures have relative addresses: the browser asks the server of the API for them, not the Worker.
+    check(data, path, base) {
+      const picture = (address: unknown) => (typeof address === "string" && address.startsWith("/") ? `${base}${address}` : address);
+      const titles = (all: any[]) => all.filter(mangaIsPermitted).map((m) => ({ ...m, photo: picture(m.photo) }));
+      if (path.endsWith("/chapters/list")) { // long lists: only the fields that the templates read
+        return !Array.isArray(data) ? undefined : data.map(({ id, chapter_number, volume_number, chapter_title, language, page_count, date_added }) =>
+          ({ id, chapter_number, volume_number, chapter_title, language, page_count, date_added }));
+      }
+      if (path.startsWith("/view-all/")) return Array.isArray(data) ? data : undefined;
+      if (Array.isArray(data?.manga_list)) return { ...data, manga_list: titles(data.manga_list) };
+      if (Array.isArray(data?.items)) return { ...data, items: titles(data.items) };
+      if (!Array.isArray(data?.images)) return undefined;
+      return { manga: data.manga && { ...data.manga, photo: picture(data.manga.photo) }, images: data.images.map((i: any) => ({ url: picture(i.url), w: i.w, h: i.h })) };
+    },
+  },
 };
 const secondsOf = (path: string) => (path.startsWith("/genre/") ? 24 * HOUR : HOUR);
 
@@ -102,7 +121,7 @@ export async function askCatalog(catalogs: string | undefined, format: string, p
     if (found.status === 404) return refuse(404, "not found");
     if (!found.ok) return await failed(found.status === 429 ? 429 : 502, `the catalog returned ${found.status}`);
     const data = await found.json();
-    const good = rule.check ? rule.check(data, path) : data;
+    const good = rule.check ? rule.check(data, path, link.url.replace(/\/+$/, "")) : data;
     if (good === null) return refuse(404, "not found");
     if (good === undefined) return await failed(502, "the catalog refused the request");
     const response = answer(JSON.stringify(good), 200, (rule.seconds ?? secondsOf)(path));
@@ -118,6 +137,6 @@ export function handleCatalog(request: Request, url: URL, catalogs: string | und
   const site = request.headers.get("Sec-Fetch-Site");
   const same = site ? site === "same-origin" : (request.headers.get("Referer") ?? "").startsWith(`${url.protocol}//${url.host}/`);
   if (request.method !== "GET" || !same) return refuse(403, "not permitted");
-  const [, format, path] = url.pathname.match(/^\/_catalog\/([a-z]+)(\/.*)?$/) ?? [];
+  const [, format, path] = url.pathname.match(/^\/_catalog\/([a-z_]+)(\/.*)?$/) ?? [];
   return askCatalog(catalogs, format ?? "", path || "/", url.searchParams, cache);
 }

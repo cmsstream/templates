@@ -5,8 +5,7 @@ import type { ReaderSettings } from "@/lib/reader-settings";
 export type ReaderPage = { src: string; width: number; height: number };
 
 /**
- * The place of the chapter pictures. `pages` is empty today (no source yet): it shows an honest message.
- * A later task only has to give the pages.
+ * The place of the chapter pictures. Without pictures, it shows an honest message.
  */
 export function ReaderStage({ pages, settings, empty, backHref, backLabel, light }: {
   pages: ReaderPage[]; settings: ReaderSettings; empty: string; backHref: string; backLabel: string; light: boolean;

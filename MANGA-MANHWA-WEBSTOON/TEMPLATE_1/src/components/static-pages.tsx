@@ -5,6 +5,7 @@ import { notFound, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSite } from "@/components/site-context";
 import { PageSkeleton, TitleSkeleton } from "@/components/skeletons";
+import { pages } from "@/catalog";
 import type { Site } from "@/kit/cms";
 import { unitName } from "@/lib/ui";
 import { myWords } from "@/lib/words";
@@ -116,9 +117,12 @@ export function ReaderStatic() {
   const found = useTitleData(id);
   const at = found && found !== "down" ? unitIndex(found, unit) : -1;
   const current = found && found !== "down" && at >= 0 ? found.units.find((u) => u.id === decodeURIComponent(unit)) : undefined;
+  const key = `${id}/${unit}`;
+  const pictures = useLoad(key, () => pages(site as Site, id, decodeURIComponent(unit)).then((value) => ({ key, value })));
   usePageTitle(found && found !== "down" && current ? `${found.name} · ${unitName(myWords(language), current)}` : undefined);
   if (found === undefined) return <TitleSkeleton />;
   if (found === "down") return <TitleDown site={site as Site} retry={`/title/${id}/${unit}`} />;
   if (!found || at < 0) notFound();
-  return <ReaderView site={site as Site} title={found} raw={unit} />;
+  if (pictures?.key !== key) return <TitleSkeleton />; // never the pictures of another episode
+  return <ReaderView site={site as Site} title={found} raw={unit} pages={pictures.value} />;
 }
