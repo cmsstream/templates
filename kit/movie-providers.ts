@@ -91,12 +91,16 @@ export type MovieOptions = {
   sources?: SourceDefinition[];
   embeds?: EmbedDefinition[];
   fetch?: typeof fetch;
+  /** Timeout of one HTTP request (default 10 s). */
   timeoutMs?: number;
+  /** Timeout of one source, embeds included (default 14 s): a slow source gives nothing, the others answer. */
+  providerTimeoutMs?: number;
   headers?: MovieHeaders;
 };
 
 export const MOVIE_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const DEFAULT_TIMEOUT = 20_000;
+const DEFAULT_TIMEOUT = 10_000;
+const DEFAULT_PROVIDER_TIMEOUT = 14_000;
 const VIDSRC_RCP_BASE = "https://vidsrc.stream"; // the host that the streams of VidSrc ask as Referer
 const URL_IN_TEXT = /https?:\/\/[^\s"'<>\\]+?\.(?:m3u8|mp4)(?:\?[^\s"'<>\\]*)?/i;
 const RELATIVE_IN_TEXT = /(?:file|source|url|src)["']?\s*[:=]\s*["'](\/[^"']+?\.(?:m3u8|mp4)(?:\?[^"']*)?)["']/i;
@@ -145,6 +149,41 @@ async function getText(ctx: MovieContext, url: string, headers: MovieHeaders = {
   });
   if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
   return response.text();
+}
+
+async function getJson(ctx: MovieContext, url: string, headers: MovieHeaders = {}): Promise<any> {
+  const text = await getText(ctx, url, headers);
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ProviderError("the answer is not JSON");
+  }
+}
+
+function fromBase64Url(value: string): Uint8Array {
+  let text = value.replace(/-/g, "+").replace(/_/g, "/");
+  while (text.length % 4) text += "=";
+  const binary = atob(text);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+/** AES-256-GCM: the first 12 bytes are the IV, the rest is the ciphertext and its 16-byte tag. */
+async function decryptAesGcm(value: string, hexKey: string): Promise<string> {
+  const data = fromBase64Url(value);
+  if (data.length < 28) throw new ProviderError("ciphertext too short");
+  const key = await crypto.subtle.importKey("raw", hexToBytes(hexKey) as unknown as BufferSource, "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: data.subarray(0, 12) as unknown as BufferSource }, key, data.subarray(12) as unknown as BufferSource,
+  );
+  return new TextDecoder().decode(plain);
 }
 
 function originOf(url: string): string {
@@ -205,7 +244,136 @@ export const twoEmbedSource: SourceDefinition = {
   },
 };
 
-export const MOVIE_SOURCES: SourceDefinition[] = [vidsrcSource, twoEmbedSource];
+// --- The sources that answer without a browser (the shapes of x8rr/movies; update the hosts and keys when they move) ----
+
+export const VIXSRC_BASE = "https://vixsrc.to";
+export const VIDROCK_BASE = "https://vidrock.net";
+export const VIDPRIME_BASE = "https://vidprime.top";
+/** From the VidRock player bundle (64 hex): change it there if the streams stay empty. */
+export const VIDROCK_KEY = "7f3e9c2a8b5d1f4e6a9c3b7d2e5f8a1c4b6d9e2f5a8c1b4d7e9f2a5c8b1d4e7f";
+/** The x-player-key of VidPrime (the same header as VidSpark). */
+export const VIDPRIME_KEY = "f3b72e73c80c9a996574379798703796a1936efa3516a7105cb0e43048b46b5a";
+const VIDPRIME_SERVERS: [string, string][] = [["x9pv", "Helix"], ["w7dn", "Orion"], ["vjej", "Zenith"]];
+
+/** VixSrc: /api/movie/{tmdb} → { src } → the embed page gives token, expires and the masterPlaylist url. */
+export const vixsrcSource: SourceDefinition = {
+  id: "vixsrc",
+  name: "VixSrc",
+  rank: 100,
+  kinds: ["movie", "tv"],
+  async scrape(question, ctx) {
+    const path = question.kind === "tv"
+      ? `/tv/${question.tmdbId}/${seasonOf(question)}/${episodeOf(question)}`
+      : `/movie/${question.tmdbId}`;
+    const headers = { Referer: `${VIXSRC_BASE}${path}` };
+    const answer = await getJson(ctx, `${VIXSRC_BASE}/api${path}`, headers);
+    const src = typeof answer?.src === "string" ? answer.src : "";
+    if (!src) throw new ProviderError("no src in the API answer");
+    const html = await getText(ctx, `${VIXSRC_BASE}${src}`, headers);
+    const token = html.match(/['"]token['"]\s*:\s*['"]([^'"]+)['"]/)?.[1];
+    const expires = html.match(/['"]expires['"]\s*:\s*['"]([^'"]+)['"]/)?.[1];
+    const raw = html.match(/masterPlaylist[\s\S]*?url\s*:\s*['"]([^'"]+)['"]/)?.[1];
+    if (!token || !expires || !raw) throw new ProviderError("playlist parameters not found in the embed page");
+    const playlist = new URL(raw.replace(/\\\//g, "/"), VIXSRC_BASE);
+    playlist.searchParams.set("token", token);
+    playlist.searchParams.set("expires", expires);
+    const fhd = /window\.canPlayFHD\s*=\s*true/.test(html);
+    if (fhd) playlist.searchParams.set("h", "1");
+    playlist.searchParams.set("lang", "en");
+    return {
+      streams: [{
+        url: playlist.toString(), type: "hls", server: "VixSrc", quality: fhd ? "1080p" : "auto", language: "",
+        subtitles: [], origin: "vixsrc.to", headers: { Referer: `${VIXSRC_BASE}/`, Origin: VIXSRC_BASE },
+      }],
+    };
+  },
+};
+
+/** VidRock: /api/movie/{tmdb} or /api/tv/{tmdb}/{s}/{e} → { name: { url (AES-256-GCM, base64url), language, type } }. */
+export const vidrockSource: SourceDefinition = {
+  id: "vidrock",
+  name: "VidRock",
+  rank: 90,
+  kinds: ["movie", "tv"],
+  async scrape(question, ctx) {
+    const path = question.kind === "tv"
+      ? `tv/${question.tmdbId}/${seasonOf(question)}/${episodeOf(question)}`
+      : `movie/${question.tmdbId}`;
+    const headers = { Referer: `${VIDROCK_BASE}/${path}`, Origin: VIDROCK_BASE };
+    const answer = await getJson(ctx, `${VIDROCK_BASE}/api/${path}`, headers);
+    const streams: MovieStream[] = [];
+    for (const [name, item] of Object.entries<any>(answer || {})) {
+      if (!item || typeof item.url !== "string") continue;
+      let url: string;
+      try {
+        url = await decryptAesGcm(item.url, VIDROCK_KEY);
+      } catch {
+        continue; // another key or another kind of entry: the other servers still count
+      }
+      if (!/^https?:\/\//i.test(url)) continue;
+      const label = item.language && item.language !== "English" ? `${name} (${item.language})` : name;
+      const origin = { Referer: `${VIDROCK_BASE}/`, Origin: VIDROCK_BASE };
+      if (!/\.(mp4|mkv|m3u8)(\?|$)/i.test(url)) {
+        // some servers give a JSON list of qualities: [{ resolution, url }]
+        const list = await getJson(ctx, url, headers).catch(() => null);
+        if (Array.isArray(list) && list.length && typeof list[0]?.url === "string" && list[0]?.resolution != null) {
+          for (const quality of list) {
+            const qualityUrl = String(quality.url);
+            streams.push({
+              url: qualityUrl, type: /\.m3u8(\?|$)/i.test(qualityUrl) ? "hls" : "mp4", server: `VidRock ${label}`,
+              quality: `${quality.resolution}p`, language: item.language || "", subtitles: [], origin: "vidrock.net", headers: origin,
+            });
+          }
+          continue;
+        }
+      }
+      const type = item.type === "mp4" || (/\.(mp4|mkv)(\?|$)/i.test(url) && !/\.m3u8(\?|$)/i.test(url)) ? "mp4" : "hls";
+      streams.push({
+        url, type, server: `VidRock ${label}`, quality: "auto", language: item.language || "", subtitles: [],
+        origin: "vidrock.net", headers: origin,
+      });
+    }
+    if (!streams.length) throw new ProviderError("no stream in the answer");
+    return { streams };
+  },
+};
+
+/** VidPrime: /api/vidora/v1/movie/{tmdb}?source={server} (or /v1/tv/{tmdb}/{s}/{e}) with the x-player-key header. */
+export const vidprimeSource: SourceDefinition = {
+  id: "vidprime",
+  name: "VidPrime",
+  rank: 80,
+  kinds: ["movie", "tv"],
+  async scrape(question, ctx) {
+    const isTV = question.kind === "tv";
+    const tvPath = `/tv/${question.tmdbId}/${seasonOf(question)}/${episodeOf(question)}`;
+    const apiPath = isTV ? `/v1${tvPath}` : `/v1/movie/${question.tmdbId}`;
+    const page = `${VIDPRIME_BASE}${isTV ? tvPath : `/movie/${question.tmdbId}`}`;
+    const found = await Promise.all(VIDPRIME_SERVERS.map(async ([source, label]): Promise<MovieStream | null> => {
+      try {
+        const answer = await getJson(ctx, `${VIDPRIME_BASE}/api/vidora${apiPath}?source=${source}`, {
+          Referer: page, "x-player-key": VIDPRIME_KEY,
+        });
+        const url = answer?.result && answer.sources?.[0]?.url;
+        if (typeof url !== "string" || /dash-mpd|\.mpd(\?|$)/.test(url)) return null;
+        return {
+          url, type: /\.mp4(\?|$)/.test(url) ? "mp4" : "hls", server: `VidPrime ${label}`, quality: "auto", language: "",
+          subtitles: [], origin: "vidprime.top", headers: { Referer: `${VIDPRIME_BASE}/`, Origin: VIDPRIME_BASE },
+        };
+      } catch {
+        return null;
+      }
+    }));
+    const streams = found.filter((stream): stream is MovieStream => stream !== null);
+    if (!streams.length) throw new ProviderError("no server answered");
+    return { streams };
+  },
+};
+
+/** The defaults: the three sources that answer without a browser. */
+export const MOVIE_SOURCES: SourceDefinition[] = [vixsrcSource, vidrockSource, vidprimeSource];
+/** Kept for reference: their embed pages changed (see MOVIES-TV/MOVIE_STREAMS.md). Give them to movieStreams yourself. */
+export const LEGACY_SOURCES: SourceDefinition[] = [vidsrcSource, twoEmbedSource];
 
 // --- Embed extractors ---------------------------------------------------------------------------------------------------
 
@@ -263,8 +431,67 @@ function checkQuestion(question: Readonly<MovieQuestion>): void {
   }
 }
 
-/** One title (or one TV episode) from every source, in the order of their rank. A source that fails gives nothing; the
- *  others still answer. Not cleaned yet: see cleanMovieStreams. */
+type SourceOutcome = { streams: MovieStream[]; traces: MovieTrace[] };
+
+async function collectSource(source: SourceDefinition, question: Readonly<MovieQuestion>, ctx: MovieContext, embeds: EmbedDefinition[]): Promise<SourceOutcome> {
+  const traces: MovieTrace[] = [];
+  const streams: MovieStream[] = [];
+  const started = Date.now();
+  let result: SourceResult;
+  try {
+    result = await source.scrape(question, ctx);
+  } catch (error) {
+    traces.push({ provider: source.id, step: "source", status: "error", ms: Date.now() - started, note: message(error) });
+    return { streams, traces };
+  }
+  const direct = result.streams ?? [];
+  for (const stream of direct) streams.push({ ...stream, server: stream.server || source.name });
+  traces.push({
+    provider: source.id, step: "source", status: "ok", ms: Date.now() - started,
+    note: `${direct.length} stream(s), ${result.embeds?.length ?? 0} embed(s)`,
+  });
+  for (const item of result.embeds ?? []) {
+    const embedStarted = Date.now();
+    const host = hostOf(item.url);
+    const definition = (item.embed ? embeds.find((embed) => embed.id === item.embed) : undefined)
+      ?? embeds.find((embed) => hostMatches(embed, host));
+    if (!definition) {
+      traces.push({ provider: source.id, step: "embed", status: "error", note: `no extractor for ${host || item.url}`, url: item.url });
+      continue;
+    }
+    try {
+      const found = await definition.scrape(item.url, ctx, source.name);
+      for (const stream of found) streams.push({ ...stream, server: stream.server || source.name, origin: stream.origin || source.name });
+      traces.push({
+        provider: source.id, step: "embed", status: "ok", ms: Date.now() - embedStarted,
+        note: `${definition.id}: ${found.length} stream(s)`, url: item.url,
+      });
+    } catch (error) {
+      traces.push({
+        provider: source.id, step: "embed", status: "error", ms: Date.now() - embedStarted,
+        note: `${definition.id}: ${message(error)}`, url: item.url,
+      });
+    }
+  }
+  return { streams, traces };
+}
+
+/** The sources run at the same time; one that is too slow gives nothing (the others still answer). */
+function withTimeout<T>(work: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    work.then((value) => {
+      clearTimeout(timer);
+      resolve(value);
+    }, () => {
+      clearTimeout(timer);
+      resolve(fallback);
+    });
+  });
+}
+
+/** One title (or one TV episode) from every source (all at the same time). A source that fails or is too slow gives
+ *  nothing; the others answer. Streams come in the order of the sources' rank. Not cleaned yet: see cleanMovieStreams. */
 export async function movieStreams(question: Readonly<MovieQuestion>, options: MovieOptions = {}): Promise<MovieAnswer> {
   checkQuestion(question);
   const trace: MovieTrace[] = [];
@@ -278,45 +505,19 @@ export async function movieStreams(question: Readonly<MovieQuestion>, options: M
     .filter((source) => source.enabled !== false && source.kinds.includes(question.kind))
     .sort((a, b) => b.rank - a.rank);
   const embeds = [...(options.embeds ?? MOVIE_EMBEDS)].sort((a, b) => b.rank - a.rank);
+  const providerTimeoutMs = options.providerTimeoutMs ?? DEFAULT_PROVIDER_TIMEOUT;
+  const outcomes = await Promise.all(sources.map((source) => withTimeout(
+    collectSource(source, question, ctx, embeds),
+    providerTimeoutMs,
+    {
+      streams: [],
+      traces: [{ provider: source.id, step: "source" as const, status: "error" as const, ms: providerTimeoutMs, note: "timeout" }],
+    },
+  )));
   const streams: MovieStream[] = [];
-  for (const source of sources) {
-    const started = Date.now();
-    let result: SourceResult;
-    try {
-      result = await source.scrape(question, ctx);
-    } catch (error) {
-      trace.push({ provider: source.id, step: "source", status: "error", ms: Date.now() - started, note: message(error) });
-      continue;
-    }
-    const direct = result.streams ?? [];
-    for (const stream of direct) streams.push({ ...stream, server: stream.server || source.name });
-    trace.push({
-      provider: source.id, step: "source", status: "ok", ms: Date.now() - started,
-      note: `${direct.length} stream(s), ${result.embeds?.length ?? 0} embed(s)`,
-    });
-    for (const item of result.embeds ?? []) {
-      const embedStarted = Date.now();
-      const host = hostOf(item.url);
-      const definition = (item.embed ? embeds.find((embed) => embed.id === item.embed) : undefined)
-        ?? embeds.find((embed) => hostMatches(embed, host));
-      if (!definition) {
-        trace.push({ provider: source.id, step: "embed", status: "error", note: `no extractor for ${host || item.url}`, url: item.url });
-        continue;
-      }
-      try {
-        const found = await definition.scrape(item.url, ctx, source.name);
-        for (const stream of found) streams.push({ ...stream, server: stream.server || source.name, origin: stream.origin || source.name });
-        trace.push({
-          provider: source.id, step: "embed", status: "ok", ms: Date.now() - embedStarted,
-          note: `${definition.id}: ${found.length} stream(s)`, url: item.url,
-        });
-      } catch (error) {
-        trace.push({
-          provider: source.id, step: "embed", status: "error", ms: Date.now() - embedStarted,
-          note: `${definition.id}: ${message(error)}`, url: item.url,
-        });
-      }
-    }
+  for (const outcome of outcomes) {
+    streams.push(...outcome.streams);
+    trace.push(...outcome.traces);
   }
   return { streams: cleanMovieStreams(streams), trace };
 }

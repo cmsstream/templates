@@ -19,11 +19,32 @@ TMDB title (movie, or TV season + episode)
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Question / stream types, `movieStreams()`, `cleanMovieStreams()` | `kit/movie-providers.ts` | Pure `fetch`, no browser, no dependency. `trace` tells which source and extractor answered or failed |
-| Sources | `vidsrcSource` (rank 90), `twoEmbedSource` (rank 60) | `vidsrcSource` uses the IMDb ID when given, else the TMDB ID; `twoEmbedSource` uses the TMDB ID |
-| Embed extractors | `vidsrcEmbed` (file:`//base64…` → HLS, Referer/Origin `https://vidsrc.stream`), `genericEmbed` (`*`, first `.m3u8`/`.mp4` URL in the HTML/JSON) | `vidsrcEmbed` is the pattern of `@movie-web/providers`' `vidsrc` embed (base64 with `/@#@/…==` noise) |
+| Question / stream types, `movieStreams()`, `cleanMovieStreams()` | `kit/movie-providers.ts` | Pure `fetch` (WebCrypto for AES), no browser. Sources run **in parallel**, each cut at `providerTimeoutMs` (14 s). `trace` tells which source/extractor answered or failed |
+| Working sources (default `MOVIE_SOURCES`) | `vixsrcSource` (rank 100), `vidrockSource` (90), `vidprimeSource` (80) | Ported from `x8rr/movies`, shapes checked live on 2026-12-20: TMDB 550 (movie) and 1396 S1E1 (TV) → 9 / 8 streams, every returned playlist answered `200 #EXTM3U` |
+| Legacy sources + embed extractors (`LEGACY_SOURCES`) | `vidsrcSource`, `twoEmbedSource`, `vidsrcEmbed` (`file:"//base64"` pattern of `@movie-web/providers`), `genericEmbed` (`*`, first `.m3u8`/`.mp4` in the page) | Their pages changed; kept as the reference for porting. Give them with `movieStreams(q, { sources: LEGACY_SOURCES })` |
 | Video proxy links | `proxyQuery()`, `signMovieStreams()` | Same format as the CMS video proxy Worker (`CMS/core/proxy_worker.js`) and `kit/replicas.ts` `proxied()`: `/proxy?url=&referer=&headers=&playlist_key=&exp=&sig=`, `sig = HMAC-SHA256(PROXY_KEY, "/proxy?" + query)` base64url |
-| Tests | `kit-tests/movie-providers.test.mjs` | 9 tests, no network: the embed pages are fakes. Run in `TEMPLATES`: `node --test kit-tests/ worker-tests/` |
+| Tests | `kit-tests/movie-providers.test.mjs` | 16 tests, no network. Run in `TEMPLATES`: `node --test kit-tests/ worker-tests/` |
+
+### What each working source does (and how to repair it)
+
+| Source | Request | Notes |
+| --- | --- | --- |
+| **VixSrc** (`vixsrc.to`) | `GET /api/movie/{tmdb}` or `/api/tv/{tmdb}/{season}/{episode}` (Referer: the page) → `{ src }` → `GET {src}` → `token`, `expires`, `masterPlaylist.url`, `window.canPlayFHD` | Playlist URL gets `?token=&expires=&lang=en` (+`h=1` when canPlayFHD). Referer `https://vixsrc.to/`, Origin `https://vixsrc.to`. HLS only |
+| **VidRock** (`vidrock.net`) | `GET /api/movie/{tmdb}` or `/api/tv/{tmdb}/{season}/{episode}` → `{ name: { url, language, type } }` | `url` is **AES-256-GCM base64url** (12-byte IV + ciphertext + tag), decrypted with `VIDROCK_KEY` (64 hex, from the player bundle — update it if streams stay empty). Some servers return a JSON quality list instead of a playlist. Referer/Origin `https://vidrock.net` |
+| **VidPrime** (`vidprime.top`) | `GET /api/vidora/v1/movie/{tmdb}?source={x9pv\|w7dn\|vjej}` (or `/v1/tv/…`) with `x-player-key: VIDPRIME_KEY`, Referer: the page | `.mpd` (DASH) answers are skipped. Referer/Origin `https://vidprime.top` |
+
+### Live check (2026-12-20, from the dev machine)
+
+```
+{kind:"movie", tmdbId:550}                      → 9 streams in 0.7 s: VixSrc ×1, VidRock ×5, VidPrime ×3
+{kind:"tv", tmdbId:1396, season:1, episode:1}   → 8 streams in 1.9 s: VixSrc ×1, VidRock ×5 (2 Hindi), VidPrime ×2
+all fetched playlists → 200 application/vnd.apple.mpegurl, body starts with #EXTM3U
+```
+
+Caveat seen in the community (x8rr/movies README): **some stream hosts bind their token to the client IP**. The check above
+fetched from the same IP that resolved the streams. When the finder and the video proxy Worker run on different
+addresses, a host that refuses the Worker's address gives a 403 in `/proxy`: the player falls through to the next
+server of the list (VixSrc/VidRock/VidPrime give several), and a host proven IP-locked is removed from its source.
 
 ```ts
 import { movieStreams, signMovieStreams } from "@/kit/movie-providers";
@@ -51,7 +72,9 @@ const signed = await signMovieStreams(answer.streams, {
 
 The extractors of `@movie-web/providers` (`src/providers/embeds/*`, `src/providers/sources/*`) can be ported one by one
 into `EmbedDefinition` / `SourceDefinition`; `x8rr/movies` and `WebStreamr` have more (VixSrc, VidLink, Videasy,
-VideZr, …) and the same source → embed → stream flow.
+VidZee, VidNest, 2Embed, …) and the same source → embed → stream flow. The three default sources here are the
+pure-HTTP ones of `x8rr/movies` that answered live without a browser or a JS sandbox (VidFast/VidLink/Hexa need a
+150 MB JS/WASM VM and are not ported).
 
 ## What is left to plug it into the templates (next steps)
 
@@ -80,5 +103,6 @@ VideZr, …) and the same source → embed → stream flow.
 - The pages run no JavaScript here: the extractors read HTML/JSON only (like `kitsune-replica`'s extractors). If a
   source needs JS execution or DRM, it is out of scope (do not run untrusted player JS on the server: `node:vm` is
   not a sandbox — see the warning in `x8rr/movies`).
-- The defaults (`VIDSRC_BASE`, `TWOEMBED_BASE`) are constants at the top of the module: change them there when the
-  mirrors change, as `kitsune-replica`'s providers do.
+- The hosts and keys (`VIXSRC_BASE`, `VIDROCK_BASE`, `VIDROCK_KEY`, `VIDPRIME_BASE`, `VIDPRIME_KEY`, `VIDSRC_BASE`,
+  `TWOEMBED_BASE`) are constants at the top of the module: change them there when the mirrors or keys change, as
+  `kitsune-replica`'s providers do.
