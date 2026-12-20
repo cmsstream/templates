@@ -96,6 +96,7 @@ test("addresses: one page for all titles, and the data files of the app", () => 
 test("the home page: settings, style, SEO tags and links in the HTML; then from the cache", async () => {
   const page = await get("/");
   assert.equal(page.status, 200);
+  assert.equal(page.headers.get("Referrer-Policy"), "same-origin"); // no Referer for the images of other sites (covers)
   const html = await page.text();
   assert.match(html, /<html lang="de" dir="ltr" style="[^"]*--brand:#e9376b[^"]*" data-style="cyberpunk" data-layout="standard" data-tone="dark">/);
   assert.match(html, /<title>Anime Ex<\/title>/);

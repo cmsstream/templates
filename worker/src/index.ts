@@ -210,7 +210,13 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   const html = await page!.text();
   const written = writePage(html, site, status === 200 && typeof info !== "number" ? info : otherPage(site, url.pathname, true));
   const response = new Response(written, {
-    status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${status === 200 ? PAGE_SECONDS : 60}` },
+    status, headers: {
+      "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${status === 200 ? PAGE_SECONDS : 60}`,
+      // The covers and pages of cms_manga_api are on mangadot.net, whose hotlink protection refuses requests with the
+      // Referer of another site (403 "error code: 1011" for .jpg and .png). With same-origin, the images of the API
+      // get no Referer; the requests of this site (/_catalog, the pages) keep it.
+      "Referrer-Policy": "same-origin",
+    },
   });
   if (status === 200) ctx.waitUntil(cache.put(key, response.clone()));
   return response;
