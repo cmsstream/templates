@@ -18,7 +18,9 @@ async function ask(path: string, seconds: number): Promise<Raw> {
 }
 
 /** The API gives relative addresses (/uploads/..., /chapters/...). */
-const picture = (path: unknown) => (!path ? "" : /^https?:\/\//.test(String(path)) ? String(path) : `${linkOf(FORMAT)?.url ?? ""}${path}`);
+// The API gives relative addresses (/uploads/..., /chapters/...). The Worker of the static build writes /_media/...
+// (its relay: handleMedia in TEMPLATES/worker/src/keyed.ts); other relative addresses go on the base of the API link.
+const picture = (path: unknown) => (!path ? "" : /^(https?:\/\/|\/_media\/)/.test(String(path)) ? String(path) : `${linkOf(FORMAT)?.url ?? ""}${path}`);
 
 const STATUS: Record<string, string> = { Ongoing: "RELEASING", Completed: "FINISHED", Hiatus: "HIATUS", Cancelled: "CANCELLED" };
 const NEVER = ["loli", "shota"]; // not on any website, also when the API does not mark the title as adult

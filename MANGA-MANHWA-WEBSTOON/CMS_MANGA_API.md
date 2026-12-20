@@ -18,7 +18,7 @@ MyAnimeList. The full answers of the API: `API_DOCUMENTATION.md` (project folder
 | `GET /view-all/latest-updates.data?_routes=pages%2FViewAllPage` | only `allGenres` (the adapter decodes the flat list) | Genre tabs and filters | 24 h |
 | `GET /api/manga/{id}/chapters/list` | all the entries | Chapter list, previous / next chapter | 10 min |
 | `GET /api/uploads/{chapterId}/images` | `images[]` in order: `url`, and `w`, `h` for the 18+ readers; `manga` for a title that no list gave | Reader | 10 min |
-| `GET /uploads/{file}`, `GET /chapters/{path}/{file}` | the picture, full size | Covers, reader pages | browser |
+| `GET /uploads/{file}`, `GET /chapters/{path}/{file}` | the picture, full size — written as `/_media/...` on the domain of the website (the Worker asks the CMS relay, the CMS asks the media service: `CMS/media/`) | Covers, reader pages | 7 days (Worker) |
 
 Not used:
 - `GET /uploads/thumbs/320/...`: the rule is known for one `.webp` file only. The covers use the full picture.
@@ -101,11 +101,19 @@ English, else any language; then the first group in the order of the API. Entrie
 - CMS: the API format `cms_manga_api` (a catalog, no key, no official address). One API link for the category manga (all
   ages) and one for manga adult (18+), each with the address of the API. Without it, the CMS does not publish the website.
 - `template.json` of the four templates: `"apis": { "CMS_MANGA_API_URL": "cms_manga_api" }`.
-- Static build (Cloudflare): the browser asks `/_catalog/cms_manga_api/...` of its own domain, and the Worker asks the API
-  (`worker/src/keyed.ts`). The Worker permits only the paths above, keeps the answers (the times above), writes the complete
-  address of each picture, and removes the titles that break the rules (Loli, Shota, and the 18+ rule for adult titles).
-- The browser loads the pictures directly from the server of the API. If that server answers with a Cloudflare challenge
-  ("Just a moment...", 403), the pictures stay empty: its owner must permit them.
+- Static build (Cloudflare): the browser asks `/_catalog/cms_manga_api/...` of its own domain, and the Worker asks the CMS
+  relay with the key of the Workers (`worker/src/keyed.ts`, `CMS/core/api.py`: `public_manga`). The API refuses Cloudflare
+  Workers (403 HTML page), the relay on Railway gets `200`. The Worker permits only the paths above, keeps the answers
+  (the times above), writes the address of each picture as `/_media/...` (same domain), and removes the titles that break
+  the rules (Loli, Shota, and the 18+ rule for adult titles).
+- The pictures are asked to `/_media/<path of the API>` of the same domain (`handleMedia`). The Worker asks the CMS
+  (`public_manga_image`), the CMS asks the media service of the VPS (`CMS/media/`: `MEDIA_URL`, `MEDIA_KEY`), which keeps
+  the Cloudflare clearance cookie (`cf_clearance`, obtained by headless Chromium when needed — `/chapters/...` is behind a
+  Managed Challenge) and the pictures on disk. The Worker keeps each picture 7 days in the Cloudflare cache. Without the
+  media service the Worker asks the API link directly (tests, a deploy by hand).
+- Covers are `.jpg`, `.png` or `.webp`, and `/uploads/...` refuses `Referer` of another site for `.jpg`/`.png`: through
+  `/_media/...` they no longer have this problem (the media service fetches them itself). The pages also send
+  `Referrer-Policy: same-origin` (`worker/src/index.ts`).
 - SEO pages and sitemap: `worker/src/titles.ts`, from the latest updates, else from the first chapter (normal only).
 - The IDs are not the AniList IDs: old title addresses, hidden titles in the CMS and the lists in the browsers of the
   visitors do not fit the new titles.

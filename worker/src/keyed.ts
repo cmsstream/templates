@@ -18,6 +18,11 @@ type Rule = {
 const HOUR = 3600;
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+/** The pictures of cms_manga_api on this domain (handleMedia): the API's /chapters/... are behind a Cloudflare Managed
+ *  Challenge (an <img> cannot pass it) and its /uploads/... refuse the hotlink of .jpg/.png (Referer check). */
+export const MEDIA_PATH = "/_media";
+const MEDIA_PATHS = /^\/(?:chapters|uploads)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:webp|jpe?g|png)$/;
+const MEDIA_SECONDS = 7 * 24 * HOUR;
 
 const RULES: Record<string, Rule> = {
   tmdb: {
@@ -86,9 +91,10 @@ const RULES: Record<string, Rule> = {
       headers["Sec-Fetch-Dest"] = "empty";
     },
     seconds: (path) => (path.startsWith("/view-all/") ? 24 * HOUR : path === "/api/manga/section" ? HOUR / 2 : HOUR / 6),
-    // The pictures have relative addresses: the browser asks the server of the API for them, not the Worker.
+    // The pictures have relative addresses: the browser asks them to this domain (/_media/..., handleMedia), which asks
+    // the CMS relay and the media service of the VPS (the API host challenges the pictures).
     check(data, path, base) {
-      const picture = (address: unknown) => (typeof address === "string" && address.startsWith("/") ? `${base}${address}` : address);
+      const picture = (address: unknown) => (typeof address === "string" && address.startsWith("/") ? `${MEDIA_PATH}${address}` : address);
       const titles = (all: any[]) => all.filter(mangaIsPermitted).map((m) => ({ ...m, photo: picture(m.photo) }));
       if (path.endsWith("/chapters/list")) { // long lists: only the fields that the templates read
         return !Array.isArray(data) ? undefined : data.map(({ id, chapter_number, volume_number, chapter_title, language, page_count, date_added }) =>
@@ -179,4 +185,41 @@ export function handleCatalog(request: Request, url: URL, catalogs: string | und
   if (request.method !== "GET" || !same) return refuse(403, "not permitted");
   const [, format, path] = url.pathname.match(/^\/_catalog\/([a-z_]+)(\/.*)?$/) ?? [];
   return askCatalog(catalogs, format ?? "", path || "/", url.searchParams, cache, relay);
+}
+
+/** A picture of cms_manga_api on this domain: /_media/chapters/... or /_media/uploads/... (covers).
+ *  With the key of the CMS: through the CMS relay (public_manga_image -> the media service of the VPS, which keeps the
+ *  Cloudflare clearance cookie). Without it (tests, a deploy by hand): directly from the API link. Kept in the cache of
+ *  Cloudflare for 7 days (the names of the pictures do not change). */
+export async function handleMedia(request: Request, url: URL, catalogs: string | undefined, cache: Cache, relay?: Relay): Promise<Response> {
+  const site = request.headers.get("Sec-Fetch-Site");
+  const same = site ? site === "same-origin" : (request.headers.get("Referer") ?? "").startsWith(`${url.protocol}//${url.host}/`);
+  if (request.method !== "GET" || !same) return refuse(403, "not permitted");
+  const path = url.pathname.slice(MEDIA_PATH.length);
+  if (path.includes("..") || !MEDIA_PATHS.test(path)) return refuse(403, "not permitted");
+  const key = `https://media.cache${path}`;
+  const saved = await cache.match(key);
+  if (saved) return saved;
+  const link = keyedOf(catalogs, "cms_manga_api");
+  if (!link) return refuse(404, "no catalog");
+  let found: Response;
+  try {
+    if (relay) {
+      const question = new URLSearchParams({ path });
+      found = await fetch(`${relay.url.replace(/\/+$/, "")}/api/catalog/public/manga-image?${question}`, {
+        headers: { Accept: "image/*", "X-Worker-Key": relay.key }, signal: AbortSignal.timeout(30_000),
+      });
+    } else {
+      found = await fetch(`${link.url.replace(/\/+$/, "")}${path}`, { signal: AbortSignal.timeout(30_000) });
+    }
+  } catch {
+    return refuse(502, "the media does not answer");
+  }
+  const type = found.headers.get("Content-Type") ?? "";
+  if (!found.ok || !type.startsWith("image/")) return refuse(found.status === 404 ? 404 : 502, "the media refused the picture");
+  const response = new Response(found.body, {
+    status: 200, headers: { "Content-Type": type, "Cache-Control": `public, max-age=${MEDIA_SECONDS}` },
+  });
+  await cache.put(key, response.clone());
+  return response;
 }

@@ -175,7 +175,9 @@ function cmsMangaOf(adult: boolean): Catalog {
         if (!m) return undefined;
       }
       if (!!m.is_adult !== adult) return null;
-      return { id, name: nameOf(m), text: "", image: m.is_blurworthy && !adult ? undefined : m.photo, genres: m.genres ?? [], date: "", type: "ComicSeries", similar: [] };
+      // The picture is /_media/... (on the domain of the website): the SEO tags need the whole address.
+      const image = m.is_blurworthy && !adult ? undefined : m.photo?.startsWith("/") ? `https://${s.site.host}${m.photo}` : m.photo;
+      return { id, name: nameOf(m), text: "", image, genres: m.genres ?? [], date: "", type: "ComicSeries", similar: [] };
     },
   };
 }

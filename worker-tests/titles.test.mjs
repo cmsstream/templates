@@ -214,6 +214,9 @@ function mangaApi() {
     if (path === "/api/manga/78/chapters/list") return Response.json([]);
     if (path === "/api/uploads/700/images") return Response.json({ manga: manga(77), images: [{ url: "/chapters/a/001.webp", w: 1, h: 2, filename: "001.webp" }] });
     if (path === "/view-all/latest-updates.data") return Response.json([{ _1: 2 }, "a", "b"]);
+    if (path.startsWith("/chapters/") || path.startsWith("/uploads/")) {
+      return new Response(`image:${path}`, { headers: { "Content-Type": "image/webp" } });
+    }
     return new Response("<title>Just a moment...</title>", { status: 403 });
   };
   globalThis.fetch = async (input, init) => {
@@ -224,6 +227,11 @@ function mangaApi() {
       const params = new URLSearchParams(url.search), path = params.get("path");
       for (const name of ["path", "name"]) params.delete(name);
       return askManga(new URL(`${MANGA_API}${path}${params.size ? `?${params}` : ""}`));
+    }
+    // The CMS relay of the pictures (public_manga_image -> the media service of the VPS).
+    if (url.origin === "https://cms.example" && url.pathname === "/api/catalog/public/manga-image") {
+      if (init?.headers?.["X-Worker-Key"] !== "wk") return Response.json({ error: "Not permitted" }, { status: 403 });
+      return askManga(new URL(`${MANGA_API}${url.searchParams.get("path")}`));
     }
     if (url.origin === MANGA_API) return askManga(url);
     return before(input, init);
@@ -239,9 +247,9 @@ test("cms_manga_api: complete picture addresses, only the needed fields, only it
   const ask = async (path) => getManga(`/_catalog/cms_manga_api${path}`, same);
   const list = await (await ask("/api/manga/section/latest-updates?page=1&limit=28")).json();
   assert.deepEqual(list.manga_list.map((m) => m.id), [1, 3, 5]); // no Loli, no adult title that breaks the rule
-  assert.equal(list.manga_list[0].photo, "https://manga.example/uploads/1.webp");
+  assert.equal(list.manga_list[0].photo, "/_media/uploads/1.webp");
   const images = await (await ask("/api/uploads/700/images")).json();
-  assert.deepEqual(images.images, [{ url: "https://manga.example/chapters/a/001.webp", w: 1, h: 2 }]);
+  assert.deepEqual(images.images, [{ url: "/_media/chapters/a/001.webp", w: 1, h: 2 }]);
   assert.doesNotMatch(await (await ask("/api/manga/77/chapters/list")).text(), /secret-person/);
   assert.equal((await ask("/view-all/latest-updates.data?_routes=pages%2FViewAllPage")).status, 200);
   for (const path of ["/api/manga/77/collections", "/uploads/1.webp", "/api/users"]) assert.equal((await ask(path)).status, 403, path);
@@ -266,6 +274,45 @@ test("cms_manga_api: with the key of the CMS the Worker asks the CMS relay, not 
   assert.equal(relayCall.url.searchParams.get("limit"), "28");
   assert.deepEqual(relayCall.headers, { Accept: "application/json", "X-Worker-Key": "wk" });
   assert.equal(sent.some((c) => c.url.origin === MANGA_API), false); // the API itself is not asked by the Worker
+});
+
+test("cms_manga_api: the pictures (/chapters, /uploads, covers) go through the CMS relay on this domain", async () => {
+  current = site("manga"); mangaApi();
+  const inner = globalThis.fetch, sent = [];
+  globalThis.fetch = async (input, init) => {
+    sent.push({ url: new URL(String(input)), headers: init?.headers ?? {} });
+    return inner(input, init);
+  };
+  const first = await getManga("/_media/chapters/a/001.webp", same);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("Content-Type"), "image/webp");
+  assert.match(first.headers.get("Cache-Control"), /public, max-age=604800/);
+  assert.equal(await first.text(), "image:/chapters/a/001.webp");
+  assert.equal(await (await getManga("/_media/chapters/a/001.webp", same)).text(), "image:/chapters/a/001.webp"); // cache: one call
+  const relay = sent.filter((c) => c.url.pathname === "/api/catalog/public/manga-image");
+  assert.equal(relay.length, 1);
+  assert.equal(relay[0].url.origin, "https://cms.example");
+  assert.equal(relay[0].url.searchParams.get("path"), "/chapters/a/001.webp");
+  assert.deepEqual(relay[0].headers, { Accept: "image/*", "X-Worker-Key": "wk" });
+  assert.equal(sent.some((c) => c.url.origin === MANGA_API), false);
+  assert.equal((await getManga("/_media/uploads/cover_1.jpg", same)).status, 200); // a cover: the same way
+  for (const path of ["/_media/api/manga/section", "/_media/chapters/../secret.webp", "/_media/chapters/a/001.svg"]) {
+    assert.equal((await getManga(path, same)).status, 403, path);
+  }
+  assert.equal((await getManga("/_media/chapters/a/001.webp")).status, 403); // only for the pages of this domain
+});
+
+test("cms_manga_api: without the key of the CMS the pictures are asked directly from the API link", async () => {
+  mangaApi();
+  const inner = globalThis.fetch, sent = [];
+  globalThis.fetch = async (input, init) => {
+    sent.push(new URL(String(input)));
+    return inner(input, init);
+  };
+  const answer = await getMangaDirect("/_media/chapters/a/002.webp", same);
+  assert.equal(answer.status, 200);
+  assert.equal(await answer.text(), "image:/chapters/a/002.webp");
+  assert.equal(sent[0].toString(), "https://manga.example/chapters/a/002.webp");
 });
 
 test("cms_manga_api: without the key of the CMS the Worker asks the API with the headers of a browser fetch", async () => {
@@ -309,7 +356,7 @@ test("cms_manga_api: the SEO pages and the sitemap ask it, not AniList", async (
   current = site("manga", { hidden: [{ catalog: "cms_manga_api", id: "5" }] }); mangaApi();
   const page = await (await getManga("/title/1")).text();
   assert.match(page, /Manga 1 \| /);
-  assert.match(page, /https:\/\/manga\.example\/uploads\/1\.webp/);
+  assert.match(page, /https:\/\/x\.example\/_media\/uploads\/1\.webp/);
   assert.match(await (await getManga("/title/77")).text(), /Manga 77 \| /); // not in the lists: from its first chapter
   assert.equal((await getManga("/title/5")).status, 410);
   assert.equal((await getManga("/title/3")).status, 404); // adult
