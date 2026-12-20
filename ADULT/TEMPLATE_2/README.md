@@ -9,19 +9,19 @@ Pages: `/` (newest, paged), `/search` (all state in the address, GET form; sort 
 `/performer/[id]`, `/title/[id]` (title, chips, player stage, actions, related grid), `/title/[id]/watch` (redirects to the title),
 `/me` (favorites + history, same grid), `/report`, `/legal`, not-found, error, loading.
 
-Catalog: AdultEmbed through `src/catalog` (videos, studios = channels, performers, tags). API link needed: `adultembed`.
+Catalog: AdultEmbed (videos, studios = channels, performers, tags) and PornAPI (videos), mixed in `src/catalog/index.ts`. API links needed: `adultembed`, `pornapi`.
 There are no views, uploader or comments: the channel replaces the uploader; the rating shows only when the catalog gives a score.
 Only the sorts of `facets()` are shown (newest, popular, updated, longest, shortest, oldest).
 
 Left drawer (phones, tablets) and narrow permanent sidebar from 1280px: sort, channels, performers, tags by group, my list, light/dark.
 Words: `src/lib/words.ts` (15 languages) on top of `kit/text.ts`. Look: `src/app/xv.css`, only kit variables.
 
-Player: the AdultEmbed player in a frame (`PlayerStage`); never cover it. Missing: search suggestions; no download action
+Player: the player of the source in a frame (`PlayerStage`); never cover it. Missing: search suggestions; no download action
 (the catalog has none).
 
 ## Two builds (ADR-002)
 - `npm run build:static`: files for Cloudflare, one copy for all the websites (the CMS publishes this one). The browser runs the
-  catalog code and asks `/_catalog/adultembed/...` of its own domain; the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key and
+  catalog code and asks `/_catalog/adultembed/...` and `/_catalog/pornapi/...` of its own domain; the Worker (`TEMPLATES/worker/src/keyed.ts`) adds the key and
   also keeps the safety rules (`src/catalog/safety.ts`, `permitted()`), which run in the browser too. The age gate and the frame
   (header, drawer) and the age gate show at once; the tag strip and the names fill in when the catalog answers. The strip sits in a stable
   `display: contents` element, because the gate makes only the children of `<body>` that exist at that moment inert.

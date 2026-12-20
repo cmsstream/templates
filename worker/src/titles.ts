@@ -1,5 +1,5 @@
 // The SEO pages of the Manga, Comics, Adult and Anime Adult templates: /, /title/<id>, /title/<id>/<unit>, the sitemap.
-// AniList (manga, manga_adult, anime_adult), Comic Vine (comics, comics_adult) and AdultEmbed (adult), with the same cache as
+// AniList (manga, manga_adult, anime_adult), Comic Vine (comics, comics_adult) and AdultEmbed with PornAPI (adult), with the same cache as
 // the browsers. The Movies templates: movies.ts. The Anime templates: page.ts.
 import type { Site } from "../../kit/cms";
 import { wordsFor } from "../../kit/text";
@@ -117,14 +117,26 @@ function comicsOf(adult: boolean): Catalog {
 }
 
 const toVideoLinks = (list: Video[] = []): Link[] => list.filter((v) => v.id && v.title).map((v) => ({ id: String(v.id), name: plain(v.title) }));
-/** AdultEmbed. keyed.ts applies the safety rule to its answers. */
+/** PornAPI has the IDs pa-<number>, AdultEmbed the plain numbers. [the catalog, the ID in that catalog]: for the hidden titles too. */
+const sourceOf = (catalog: string, id: string): [string, string] => (id.startsWith("pa-") ? ["pornapi", id.slice(3)] : [catalog, id]);
+/** AdultEmbed and PornAPI, the same two as in the pages. keyed.ts applies the safety rule to their answers. */
 const videos: Catalog = {
   name: "adultembed",
   async links(s, page) {
-    const found = await keyed<{ results: Video[] }>(s, "adultembed", "/v1/search", { page: String(page), per_page: "24", sort: "newest", orientation: "straight" });
-    return toVideoLinks(found?.results);
+    const [first, second] = await Promise.all([ // the same questions as the home page: from the cache
+      keyed<{ results: Video[] }>(s, "adultembed", "/v1/search", { page: String(page), per_page: "12", sort: "newest", orientation: "straight" }),
+      keyed<{ items: Video[] }>(s, "pornapi", "/videos", { page: String(page), per_page: "12", orderby: "release_date", order: "desc" })]);
+    return [...toVideoLinks(first?.results), ...toVideoLinks(second?.items).map((l) => ({ ...l, id: `pa-${l.id}` }))];
   },
   async title(s, id) {
+    const [source, number] = sourceOf("adultembed", id);
+    if (source === "pornapi") {
+      const v = await keyed<Video>(s, "pornapi", `/videos/${number}`, {});
+      return v && {
+        id, name: plain(v.title), text: plain(v.description), image: (v.poster as { local_url?: string } | null)?.local_url,
+        date: (v.release_date ?? "").slice(0, 10), genres: (v.tags as string[] ?? []).slice(0, 12), type: "CreativeWork", similar: [],
+      };
+    }
     const [v, related] = await Promise.all([
       keyed<Video>(s, "adultembed", `/v1/videos/${id}`, {}), keyed<{ results: Video[] }>(s, "adultembed", `/v1/videos/${id}/related`, { limit: "12" })]);
     if (!v) return v;
@@ -147,7 +159,7 @@ const list = (links: Link[]) => `<ul>${links.map((l) => `<li><a href="/title/${l
 
 async function linksOf(s: Source, page = 1) {
   const catalog = CATALOGS[s.site.category];
-  return (await catalog.links(s, page).catch(() => [])).filter((l) => l.name && !hidden(s.site, catalog.name, l.id));
+  return (await catalog.links(s, page).catch(() => [])).filter((l) => l.name && !hidden(s.site, ...sourceOf(catalog.name, l.id)));
 }
 export const titlePaths = async (s: Source) =>
   [...new Set((await Promise.all([linksOf(s, 1), linksOf(s, 2)])).flat().map((l) => `/title/${l.id}`))];
@@ -169,8 +181,8 @@ export async function titlesPage(s: Source, path: string, noindex: (path: string
   }
   const [, id, unit] = path.match(/^\/title\/([^/]+)(?:\/([^/]+))?$/) ?? [];
   if (!id) return otherPage(site, path, noindex(path));
-  if (!/^\d{1,12}$/.test(id)) return 404;
-  if (hidden(site, catalog.name, id)) return 410;
+  if (!(catalog === videos ? /^(pa-)?\d{1,12}$/ : /^\d{1,12}$/).test(id)) return 404;
+  if (hidden(site, ...sourceOf(catalog.name, id))) return 410;
   const found = await catalog.title(s, id).catch(() => undefined);
   const canonical = `/title/${id}`;
   if (found === undefined) return otherPage(site, canonical, !!unit); // no catalog now: the browser loads the title

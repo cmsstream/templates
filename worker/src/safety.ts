@@ -1,5 +1,5 @@
 // README rule "18+: no title about minors", the same list as src/catalog/safety.ts of the adult templates. The Worker uses it
-// for the SEO pages and for the answers of AdultEmbed. Do not remove or weaken it. Change the two files together.
+// for the SEO pages and for the answers of AdultEmbed and PornAPI. Do not remove or weaken it. Change the two files together.
 const BLOCKED_TAGS = [
   "loli", "lolicon", "shota", "shotacon", "toddlercon", "primarily child cast", "primarily teen cast", "kindergarten", "child",
   "children", "minor", "underage", "school", "school club", "school life", "schoolgirl", "schoolboy", "teen", "teens", "teenager",
@@ -15,11 +15,13 @@ export const isBlocked = (texts: (string | null | undefined)[], tags: string[]) 
   tags.some(tagIsBlocked) || texts.some((text) => !!text && BLOCKED_WORDS.test(text));
 
 type Name = string | { name?: string };
-/** A video of AdultEmbed (or a performer: only the name). */
+/** A video of AdultEmbed or PornAPI (or a performer: only the name). */
 export type Video = {
-  id?: number; title?: string; name?: string; description?: string; thumbnail?: string; poster?: string | null; published_at?: string;
-  tags?: Name[]; categories?: Name[];
+  id?: number; title?: string; name?: string; description?: string; thumbnail?: string; poster?: string | { local_url?: string } | null; published_at?: string;
+  tags?: Name[]; categories?: Name[]; studio?: Name | null; channel?: Name | null; // channel, release_date, poster.local_url: PornAPI
+  release_date?: string;
 };
-const nameOf = (x: Name) => (typeof x === "string" ? x : x.name ?? "");
+/** Tags can be written like an address (barely-legal). */
+const nameOf = (x: Name | null | undefined) => (typeof x === "string" ? x : x?.name ?? "").replace(/[-_]+/g, " ");
 export const videoIsPermitted = (v: Video) =>
-  !isBlocked([v.title, v.name, v.description], [...(v.tags ?? []), ...(v.categories ?? [])].map(nameOf));
+  !isBlocked([v.title, v.name, v.description, nameOf(v.studio), nameOf(v.channel)], [...(v.tags ?? []), ...(v.categories ?? [])].map(nameOf));

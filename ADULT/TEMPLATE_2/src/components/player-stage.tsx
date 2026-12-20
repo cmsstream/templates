@@ -1,4 +1,4 @@
-// The stage of the video page: the player of AdultEmbed in a frame. Their terms: nothing covers it, crops it or blocks its ads.
+// The stage of the video page: the player of the source in a frame. Their terms: nothing covers it, crops it or blocks its ads.
 // Without a player, the stage says so.
 import { VideoOff } from "lucide-react";
 

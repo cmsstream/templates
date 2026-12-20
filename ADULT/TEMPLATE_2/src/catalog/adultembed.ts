@@ -19,7 +19,7 @@ async function ask(path: string, params: Record<string, unknown> = {}, seconds =
 const SLUG = /^[\w-]{1,80}$/;
 const names = (list: Raw): string[] => (list ?? []).map((x: Raw) => (typeof x === "string" ? x : x?.name ?? "")).filter(Boolean);
 /** The safety rule, with all the tags and categories of the video. */
-const permitted = (v: Raw) => !isBlocked([v.title, v.description], [...names(v.tags), ...names(v.categories)]);
+const permitted = (v: Raw) => !isBlocked([v.title, v.description, v.studio?.name], [...names(v.tags), ...names(v.categories)]);
 
 function toTitle(v: Raw): Title {
   const id = String(v.id);
@@ -44,7 +44,7 @@ export async function list(query: Query): Promise<Page<Title>> {
   if (q && isBlocked([q], [])) return emptyPage(page);
   const sort = query.sort ?? (q ? "popular" : "newest");
   const data = await ask("/v1/search", {
-    query: q, page, per_page: query.perPage ?? 24, sort: SORTS.includes(sort) ? sort : "newest",
+    query: q, page, per_page: query.perPage ?? 12, sort: SORTS.includes(sort) ? sort : "newest",
     tags: query.tags?.join(","), studios: query.maker, performers: query.person,
     orientation: q || query.tags?.length || query.maker || query.person ? undefined : "straight", // the general lists only
   });

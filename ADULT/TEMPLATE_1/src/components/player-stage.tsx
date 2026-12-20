@@ -2,7 +2,7 @@ import { VideoOff } from "lucide-react";
 import Link from "@/components/link";
 import type { T } from "@/lib/words";
 
-/** The big stage of the title page: the player of AdultEmbed in a frame. Their terms: nothing covers it, crops it or blocks its ads.
+/** The big stage of the title page: the player of the source in a frame. Their terms: nothing covers it, crops it or blocks its ads.
  *  Without a player, an honest "no source yet" state. */
 export function PlayerStage({ player, poster, reportHref, t }: { player: string; poster: string; reportHref: string; t: T }) {
   return (

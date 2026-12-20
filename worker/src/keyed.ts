@@ -55,6 +55,16 @@ const RULES: Record<string, Rule> = {
       return data && !fits(data) ? null : data;
     },
   },
+  pornapi: {
+    paths: /^\/videos(\/\d{1,12})?$/,
+    params: /^(q|tag|channel|actor|orderby|order|page|per_page)$/,
+    seconds: (path) => (path === "/videos" ? 6 : 24) * HOUR, // the free plan has 35,000 requests each month
+    sign: (_url, headers, key) => { headers.Authorization = `Bearer ${key}`; },
+    check(data) {
+      if (Array.isArray(data?.items)) return { ...data, items: data.items.filter(videoIsPermitted) };
+      return data && !videoIsPermitted(data) ? null : data;
+    },
+  },
 };
 const secondsOf = (path: string) => (path.startsWith("/genre/") ? 24 * HOUR : HOUR);
 
