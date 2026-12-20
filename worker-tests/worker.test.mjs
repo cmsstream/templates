@@ -206,3 +206,52 @@ test("the catalog does not answer: the title page still shows (the browser loads
   assert.equal(page.status, 200);
   assert.ok(ASSETS.asked.includes("/anime/_"));
 });
+
+test("NeverBlock: the ads of this website come from its own domain, signed, only for its zones", async () => {
+  const popunder = `<script>var ad = { syndication_host: "s.pemsrv.com", idzone: 777 };</script><script src="https://a.pemsrv.com/popunder1000.js"></script>`;
+  sites["anime.example"] = { ...SITE, never_block: "vabc", ads: [
+    { id: 1, zone: "111", format: "exoclick.banner", code: "" }, { id: 2, zone: "222", format: "exoclick.native", code: "" },
+    { id: 3, zone: "777", format: "exoclick.popunder", code: popunder }] };
+  const direct = globalThis.fetch, asked = [];
+  const zones = [
+    { idzone: "111", type: "sticky_banner", data: { image: "http://static.exoclick.com/a.gif", url: "http://main.dyn.com/click.php?data=1", v_pos: "top", h_pos: "left", frequency_period: "1440", width: "468", height: "60" } },
+    { idzone: "222", type: "native", data: { items: [{ image: "https://static.exoclick.com/b.jpg", url: "https://main.dyn.com/2", title: "T" }, { image: "x", url: "javascript:1" }] } }];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.host === "syndication-adblock.exoclick.com") { asked.push({ url, headers: init.headers }); return Response.json(url.searchParams.get("zones[0][idzone]") === "111" ? { zones } : "ERROR: Zones do not exist"); }
+    if (url.host === "ads.exoclick.com") return Response.json({ success: true, domain: "s.new-one.com" });
+    if (url.host === "static.exoclick.com") return new Response("GIF", { headers: { "Content-Type": "image/gif" } });
+    if (url.host === "a.pemsrv.com") return new Response(`load("https://s.pemsrv.com/x")`, { headers: { "Content-Type": "text/javascript" } });
+    return direct(input, init);
+  };
+  const keyed = { ...env, CMS_WORKER_KEY: "wk" };
+  const ask = (path, headers = {}) => worker.handle(new Request(`https://anime.example${path}`, { headers }), keyed, ctx, cache);
+  const visitor = { "CF-Connecting-IP": "1.2.3.4", "User-Agent": "Browser", "Accept-Language": "fr", "Sec-Fetch-Site": "same-origin" };
+  const found = await (await ask("/vabc/z?z=111,222,999", visitor)).json();
+  assert.equal(asked[0].url.search, "?v=1&zones[0][idzone]=111&zones[1][idzone]=222&user_ip=1.2.3.4"); // not 999: another website
+  assert.deepEqual(asked[0].headers, { "X-Forwarded-For": "1.2.3.4", Referer: "https://anime.example/", "User-Agent": "Browser", "Accept-Language": "fr" });
+  assert.deepEqual([found[0].type, found[0].top, found[0].left, found[0].minutes, found[0].width, found[0].height], ["sticky_banner", true, true, 1440, 468, 60]);
+  assert.deepEqual([found[1].items.length, found[1].items[0].title], [1, "T"]);
+  assert.ok(!/exoclick|dyn\.com/.test(JSON.stringify(found))); // nothing that a filter list knows
+  const { image, url } = found[0].items[0];
+  const picture = await ask(image);
+  assert.deepEqual([picture.status, picture.headers.get("Content-Type"), await picture.text()], [200, "image/gif", "GIF"]);
+  const click = await ask(url);
+  assert.deepEqual([click.status, click.headers.get("Location")], [302, "https://main.dyn.com/click.php?data=1"]);
+  // Not an open proxy: an address that the Worker did not sign, or a signature of another kind
+  const evil = Buffer.from("https://evil.example/").toString("base64url");
+  for (const path of [`/vabc/c/${url.split("/")[3]}/${evil}`, `/vabc/c/x/${evil}`, image.replace("/i/", "/c/"), "/vabc/c/x/%%%", "/vabc/q"]) assert.equal((await ask(path)).status, 404, path);
+  assert.equal((await ask("/vabc/z?z=111", { "Sec-Fetch-Site": "cross-site" })).status, 403);
+  assert.deepEqual(await (await ask("/vabc/z?z=222", visitor)).json(), []); // ExoClick refuses: no ad, no error
+  assert.deepEqual(await (await ask("/vabc/d")).json(), { domain: "s.new-one.com" });
+  // The popunder: the domain of these days, and its script from this website
+  const code = await (await ask("/vabc/x/3")).text();
+  assert.match(code, /syndication_host: "s\.new-one\.com"/);
+  assert.doesNotMatch(code, /pemsrv/);
+  assert.equal(await (await ask(code.match(/src="([^"]+)"/)[1])).text(), `load("https://s.new-one.com/x")`);
+  assert.equal((await ask("/vabc/x/1")).status, 404);
+  // Not enabled, or no key: nothing
+  assert.equal((await worker.handle(new Request("https://anime.example/vabc/d"), env, ctx, cache)).status, 404);
+  sites["anime.example"] = { ...SITE, never_block: "" };
+  cache.saved?.clear?.();
+});

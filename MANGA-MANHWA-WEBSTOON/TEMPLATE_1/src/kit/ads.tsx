@@ -1,8 +1,9 @@
 "use client";
 // KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
 // Click ads: put data-ad-click="episode" on episode links and data-ad-click="video" on the video area.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Ad } from "./cms";
+import { AdQuestion, byZone, NeverBlockZone, useNeverBlock, videoAddress } from "./neverblock";
 
 let country: Promise<string> | undefined;
 const getCountry = () =>
@@ -28,7 +29,15 @@ export function useAds(ads: Ad[] | undefined, places: string[]) {
 /** The code of the network runs in a closed frame: it cannot read or change this page. */
 export function AdPlace({ label, ads, place, className }: { label: string; ads?: Ad[]; place: Ad["place"]; className?: string }) {
   const shown = useAds(ads, [place]);
+  const path = useNeverBlock();
   if (!shown.length) return null;
+  if (path) { // an ad blocker, and the visitor accepted: no class name and no frame that a filter list knows
+    return (
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "var(--kit-gap)" }}>
+        {shown.filter(byZone).map((ad) => <NeverBlockZone key={ad.id} path={path} zone={ad.zone!} label={label} width={ad.width} height={ad.height} />)}
+      </div>
+    );
+  }
   return (
     <aside className={className ?? "kit-ads"} aria-label={label}>
       {shown.map((ad) => (
@@ -80,21 +89,43 @@ export function ClickAds({ ads }: { ads?: Ad[] }) {
 /** Scripts of the networks that run in the page: popunder, social bar, in-page push, push. Only the admin adds them. */
 export function PageScripts({ ads }: { ads?: Ad[] }) {
   const shown = useAds(ads, ["page"]);
+  const path = useNeverBlock();
   useEffect(() => {
     const added: Node[] = [];
-    for (const ad of shown) {
+    let gone = false;
+    const add = (ad: Ad, code: string) => {
       const target = ad.location === "head" ? document.head : document.body;
-      const fragment = document.createRange().createContextualFragment(ad.code); // runs its <script> elements
+      const fragment = document.createRange().createContextualFragment(code); // runs its <script> elements
       added.push(...fragment.childNodes);
       target.appendChild(fragment);
+    };
+    for (const ad of shown) {
+      if (path && byZone(ad)) continue; // below
+      if (path && ad.format === "exoclick.popunder") {
+        fetch(`/${path}/x/${ad.id}`).then((r) => (r.ok ? r.text() : "")).then((code) => { if (code && !gone) add(ad, code); }, () => undefined);
+      } else add(ad, ad.code);
     }
-    return () => added.forEach((node) => node.parentNode?.removeChild(node));
-  }, [shown]);
-  return null;
+    return () => { gone = true; added.forEach((node) => node.parentNode?.removeChild(node)); };
+  }, [shown, path]);
+  return (
+    <>
+      <AdQuestion />
+      {path && shown.filter(byZone).map((ad) => <NeverBlockZone key={ad.id} path={path} zone={ad.zone!} width={ad.width} height={ad.height} />)}
+    </>
+  );
 }
 
 /** The first video ad (VAST) that this visitor can see before the episode, or null. */
 export function useVideoAd(ads?: Ad[]) {
   const shown = useAds(ads, ["video_start"]);
-  return shown.find((ad) => ad.kind === "video") ?? null;
+  const path = useNeverBlock();
+  const ad = shown.find((item) => item.kind === "video") ?? null;
+  const [address, setAddress] = useState("");
+  useEffect(() => {
+    let gone = false;
+    setAddress("");
+    if (path && ad?.format === "exoclick.vast") videoAddress(path, ad.url).then((found) => { if (!gone) setAddress(found); });
+    return () => { gone = true; };
+  }, [path, ad]);
+  return useMemo(() => (ad && address ? { ...ad, url: address } : ad), [ad, address]);
 }

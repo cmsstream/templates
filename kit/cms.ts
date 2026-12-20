@@ -8,6 +8,7 @@ export type Ad = {
   place: "header" | "content" | "player" | "footer" | "page" | "episode_click" | "video_click" | "video_start";
   device: "all" | "phone" | "computer"; countries: string[]; per_day: number; gap: number; code: string; url: string;
   width: number; height: number; location: "head" | "body"; skip: number; file: { name: string; content: string } | null;
+  zone?: string; format?: string; // an ExoClick ad of a website with NeverBlock (neverblock.tsx)
 };
 export type Theme = {
   brand: string; background: string; surface: string; text: string; spacing: "compact" | "normal" | "relaxed";
@@ -21,6 +22,7 @@ export type Site = {
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
   hidden?: { catalog: string; id: string }[]; // the titles that the admin hid, in all the catalogs
   analytics?: { token: string } | null; // Cloudflare Web Analytics (kit/analytics.tsx)
+  never_block?: string; // NeverBlock is on: the path of its ads on this domain (neverblock.tsx)
   proxy_workers?: string[]; // video proxy Workers (CMS → PROXY): the static build asks them for the streams
 };
 const NEW = 60_000;

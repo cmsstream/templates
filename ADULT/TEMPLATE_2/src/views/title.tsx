@@ -41,7 +41,7 @@ export function TitleView({ site, id, data }: { site: Site; id: string; data: Ti
             {title.people.map((p) => <a key={p.id} className="xv-chip-person" href={`/performer/${p.id}`} dir="auto">{p.name}</a>)}
             {title.tags.map((name) => <a key={name} href={tagHref(ids, name)} dir="auto">{name}</a>)}
           </div>
-          <PlayerStage player={title.player} poster={title.banner || title.cover} label={w.playerStage} empty={w.noSource} />
+          <PlayerStage player={title.player} ads={site.ads} t={t} poster={title.banner || title.cover} label={w.playerStage} empty={w.noSource} />
           <TitleActions id={title.id} name={title.name} poster={title.cover} path={pathOf(title)}
             reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${title.catalog}`} />
           {facts.length > 0 && <p className="xv-meta">{facts.join(" · ")}</p>}

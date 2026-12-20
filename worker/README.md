@@ -10,6 +10,7 @@ The CMS sends the domain of each website of the template to this Worker (Cloudfl
 | `/title/<id>`, `/title/<id>/<unit>` | The templates with a catalog of the API links: one exported page for all titles (`/title/_`, `/title/_/_`; the same for `/genre/<x>`, `/channel/<x>`, ...: `keyedAssetPath`). Hidden title: 410. SEO data: `movies.ts`, `titles.ts`. |
 | `/_next/*` | Directly from the assets (not through the Worker: free). |
 | `__next.*.txt` | The data files of the app (dots → folders). |
+| `/<never_block>/...` | NeverBlock of ExoClick (`neverblock.ts`): banners, native ads, popunders and the video ad domain, for the visitors with an ad blocker who accepted the ads. The CMS gives each website its own path. |
 | `/robots.txt`, `/sitemap.xml` | For each domain. |
 | `/api/country` | The country of the visitor (ads). |
 | `/_anilist` | AniList through one cache for all visitors (only for the pages of the same domain). |

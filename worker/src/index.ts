@@ -3,6 +3,7 @@
 //   /api/country        the country of the visitor (ads for some countries)
 //   /_anilist           the AniList requests of the browsers, through one shared cache
 //   /_catalog/<format>  the catalogs of the API links (TMDB, Comic Vine, ...): the Worker adds the key (keyed.ts)
+//   /<never_block>/...  the ads for the visitors with an ad blocker who accepted them (neverblock.ts)
 //   /robots.txt, /sitemap.xml   for this domain
 //   /anime/<id>         the one page of all titles (/anime/_); /title/<id> for the other templates (movies.ts,
 //                       titles.ts)
@@ -13,6 +14,7 @@ import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./
 import { handleCatalog } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
 import { hasTitles, titlePaths, titlesPage } from "./titles";
+import { neverBlock } from "./neverblock";
 import { sharedCache } from "./redis";
 import { episodePage, homePage, otherPage, robotsTxt, sitemapXml, titlePage, writePage, type PageInfo } from "./page";
 
@@ -176,6 +178,8 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
     return text("The website does not answer. Try again in a few minutes.", "text/plain; charset=utf-8", 0, 503);
   }
   if (!site) return text("This website is not online.", "text/plain; charset=utf-8", 60, 404);
+
+  if (site.never_block && path.startsWith(`/${site.never_block}/`)) return neverBlock(request, url, site, env.CMS_WORKER_KEY, cache);
 
   if (path === "/robots.txt") return text(robotsTxt(site), "text/plain; charset=utf-8", SITE_SECONDS);
   if (path === "/sitemap.xml") {

@@ -1,17 +1,21 @@
 import { VideoOff } from "lucide-react";
+import { PreRoll } from "@/components/pre-roll";
+import type { Ad } from "@/kit/cms";
 import Link from "@/components/link";
 import type { T } from "@/lib/words";
 
 /** The big stage of the title page: the player of the source in a frame. Their terms: nothing covers it, crops it or blocks its ads.
  *  Without a player, an honest "no source yet" state. */
-export function PlayerStage({ player, poster, reportHref, t }: { player: string; poster: string; reportHref: string; t: T }) {
+export function PlayerStage({ player, ads, poster, reportHref, t }: { player: string; ads?: Ad[]; poster: string; reportHref: string; t: T }) {
   return (
     <div
       role="region" aria-label={t.playerLabel}
       className="relative aspect-video w-full overflow-hidden bg-black"
     >
       {player ? (
-        <iframe src={player} title={t.playerLabel} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 size-full border-0" />
+        <PreRoll ads={ads} poster={poster} label={t.playerLabel} t={t}>
+          <iframe src={player} title={t.playerLabel} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 size-full border-0" />
+        </PreRoll>
       ) : (
         <>
           {poster && <img src={poster} alt="" width={1280} height={720} className="absolute inset-0 size-full object-cover opacity-30 blur-[2px]" />}

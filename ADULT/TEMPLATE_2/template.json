@@ -27,7 +27,8 @@
   "ad_places": [
     "header",
     "footer",
-    "page"
+    "page",
+    "video_start"
   ],
   "blueprint": "XVideos",
   "static": true,
