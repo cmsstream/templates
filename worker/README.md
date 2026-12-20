@@ -24,6 +24,9 @@ Cache. Order: cache of Cloudflare (one for each location), Redis (one for all), 
 visitors asked for. Redis deletes each one after 3 days. An old answer is used only when the catalog does not answer; the
 settings of a website are kept there as a backup for when the CMS does not answer. Without Redis, or if it fails: no change.
 
+Logs: each call to a catalog writes one line (path, status, time, challenge of Cloudflare or not, the first 500 characters of the
+answer, never the key). See them in Cloudflare → the Worker → Observability → Live. Answers from the cache make no line.
+
 Tests: `node --test worker-tests/` (fake Cloudflare, CMS and AniList; no network).
 Deploy: the GitHub Action `.github/workflows/static-templates.yml` makes a package of each template (a GitHub release
 named after the Worker). "Save and publish" in the CMS deploys it to the Cloudflare account of the website

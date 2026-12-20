@@ -101,6 +101,17 @@ export function keyedOf(catalogs: string | undefined, format: string): Keyed | n
   }
 }
 
+/** One line in the log of the Worker (Cloudflare → the Worker → Observability → Live) for each call to an API: the path before
+ *  the key is added, the status and the start of the answer. An answer from the cache makes no call, thus no line. */
+function logCall(link: Keyed, asked: string, started: number, status: number | string, found?: Response, body = "") {
+  const start = (link.key ? body.replaceAll(link.key, "***") : body).slice(0, 500);
+  console.log(JSON.stringify({
+    api: link.format, asked, status, ms: Date.now() - started, type: found?.headers.get("Content-Type") ?? "",
+    challenge: found?.headers.get("cf-mitigated") === "challenge" || /<title>Just a moment/i.test(start), size: body.length,
+    answer: start,
+  }));
+}
+
 /** One answer of a catalog, from the shared cache when possible. The key is never in the answer or in the cache. */
 export async function askCatalog(catalogs: string | undefined, format: string, path: string, asked: URLSearchParams, cache: Cache): Promise<Response> {
   const rule = RULES[format];
@@ -116,18 +127,22 @@ export async function askCatalog(catalogs: string | undefined, format: string, p
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "cms-template" };
   rule.sign(url, headers, link.key ?? "");
   const failed = async (status: number, reason: string) => (await cache.old?.(key)) ?? refuse(status, reason);
+  const started = Date.now(), question = `${path}${search.size ? `?${search}` : ""}`;
   try {
     const found = await fetch(url.toString(), { headers, signal: AbortSignal.timeout(15_000) });
+    const body = await found.text();
+    logCall(link, question, started, found.status, found, body);
     if (found.status === 404) return refuse(404, "not found");
     if (!found.ok) return await failed(found.status === 429 ? 429 : 502, `the catalog returned ${found.status}`);
-    const data = await found.json();
+    const data = JSON.parse(body);
     const good = rule.check ? rule.check(data, path, link.url.replace(/\/+$/, "")) : data;
     if (good === null) return refuse(404, "not found");
     if (good === undefined) return await failed(502, "the catalog refused the request");
     const response = answer(JSON.stringify(good), 200, (rule.seconds ?? secondsOf)(path));
     await cache.put(key, response.clone());
     return response;
-  } catch {
+  } catch (error) {
+    logCall(link, question, started, error instanceof Error ? error.name : "error"); // TimeoutError, or SyntaxError: not JSON
     return failed(502, "the catalog does not answer");
   }
 }

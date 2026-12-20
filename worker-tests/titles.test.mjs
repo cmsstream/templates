@@ -263,3 +263,26 @@ test("a chapter number with a dot: the page and its data file", () => {
   assert.equal(worker.keyedAssetPath("/title/17/4.2.txt"), "/title/_/_.txt");
   assert.equal(worker.keyedAssetPath("/title/17/4.txt"), "/title/_/_.txt");
 });
+
+test("the log has one line for each call to an API, with the answer and never the key", async () => {
+  current = site("manga"); mangaApi();
+  const lines = [], real = console.log;
+  console.log = (line) => lines.push(line);
+  try {
+    await getManga("/_catalog/cms_manga_api/api/uploads/700/images", same);
+    await getManga("/_catalog/cms_manga_api/api/uploads/700/images", same); // from the cache: no line
+    await getManga("/_catalog/cms_manga_api/api/uploads/999/images", same);
+    const before = globalThis.fetch;
+    globalThis.fetch = async (input, init) => (String(input).includes("comicvine") ? Response.json({ status_code: 100, error: `bad ${KEYS.comicvine}` }) : before(input, init));
+    await get("/_catalog/comicvine/volumes/?format=json", same);
+  } finally {
+    console.log = real;
+  }
+  const [good, challenged, keyed] = lines.map((l) => JSON.parse(l));
+  assert.equal(lines.length, 3);
+  assert.deepEqual([good.asked, good.status, good.challenge], ["/api/uploads/700/images", 200, false]);
+  assert.match(good.answer, /001\.webp/);
+  assert.deepEqual([challenged.status, challenged.challenge], [403, true]);
+  assert.match(keyed.answer, /bad \*\*\*/);
+  for (const key of Object.values(KEYS).filter(Boolean)) assert.ok(!lines.join("").includes(key), key);
+});
