@@ -235,6 +235,43 @@ test("cms_manga_api: complete picture addresses, only the needed fields, only it
   assert.equal((await ask("/api/uploads/999/images")).status, 502); // a Cloudflare challenge in place of JSON
 });
 
+test("cms_manga_api: the Worker asks the API with the headers of a browser fetch, not cms-template", async () => {
+  current = site("manga"); mangaApi();
+  const inner = globalThis.fetch, sent = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.host === "manga.example") sent.push({ url, headers: init?.headers ?? {} });
+    return inner(input, init);
+  };
+  await getManga("/_catalog/cms_manga_api/api/manga/section/latest-updates?page=1&limit=28", same);
+  const asked = sent[0];
+  assert.ok(asked, "the API was asked");
+  assert.match(asked.headers["User-Agent"], /^Mozilla\/5\.0 \(Windows NT 10\.0; Win64; x64\) AppleWebKit\/537\.36/);
+  assert.equal(asked.headers["Accept"], "application/json, text/plain, */*");
+  assert.equal(asked.headers["Accept-Language"], "en-US,en;q=0.9");
+  assert.equal(asked.headers["Referer"], "https://manga.example/");
+  assert.equal(asked.headers["Sec-Fetch-Site"], "same-origin");
+  assert.equal(asked.headers["Sec-Fetch-Mode"], "cors");
+  assert.equal(asked.headers["Sec-Fetch-Dest"], "empty");
+});
+
+test("cms_manga_api: the log marks Cloudflare's block page (Attention Required) as a challenge", async () => {
+  globalThis.fetch = async () => new Response(
+    "<!DOCTYPE html><html><head><title>Attention Required! | Cloudflare</title></head></html>",
+    { status: 403, headers: { "Content-Type": "text/html; charset=UTF-8" } });
+  const lines = [], real = console.log;
+  console.log = (line) => lines.push(line);
+  try {
+    await getManga("/_catalog/cms_manga_api/api/uploads/701/images", same);
+  } finally {
+    console.log = real;
+  }
+  const [line] = lines.map((l) => JSON.parse(l));
+  assert.equal(line.status, 403);
+  assert.equal(line.type, "text/html; charset=UTF-8");
+  assert.equal(line.challenge, true);
+});
+
 test("cms_manga_api: the SEO pages and the sitemap ask it, not AniList", async () => {
   current = site("manga", { hidden: [{ catalog: "cms_manga_api", id: "5" }] }); mangaApi();
   const page = await (await getManga("/title/1")).text();

@@ -13,6 +13,7 @@ type Rule = {
 };
 const HOUR = 3600;
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const RULES: Record<string, Rule> = {
   tmdb: {
@@ -67,7 +68,18 @@ const RULES: Record<string, Rule> = {
   },
   cms_manga_api: {
     paths: /^\/(api\/manga\/section(\/latest-updates)?|api\/manga\/\d{1,9}\/chapters\/list|api\/uploads\/\d{1,12}\/images|view-all\/latest-updates\.data)$/,
-    params: /^(page|limit|adult|id|range|_routes)$/, sign: () => undefined, // no key
+    params: /^(page|limit|adult|id|range|_routes)$/, // no key (the API link has none)
+    // The API is behind Cloudflare: a request with "User-Agent: cms-template" gets a 403 challenge page (HTML) instead
+    // of JSON. Ask it with the headers of the website's own browser fetch (a same-origin JSON fetch of Chrome).
+    sign(url, headers) {
+      headers["User-Agent"] = BROWSER_UA;
+      headers["Accept"] = "application/json, text/plain, */*";
+      headers["Accept-Language"] = "en-US,en;q=0.9";
+      headers["Referer"] = `${url.origin}/`;
+      headers["Sec-Fetch-Site"] = "same-origin";
+      headers["Sec-Fetch-Mode"] = "cors";
+      headers["Sec-Fetch-Dest"] = "empty";
+    },
     seconds: (path) => (path.startsWith("/view-all/") ? 24 * HOUR : path === "/api/manga/section" ? HOUR / 2 : HOUR / 6),
     // The pictures have relative addresses: the browser asks the server of the API for them, not the Worker.
     check(data, path, base) {
@@ -107,7 +119,7 @@ function logCall(link: Keyed, asked: string, started: number, status: number | s
   const start = (link.key ? body.replaceAll(link.key, "***") : body).slice(0, 500);
   console.log(JSON.stringify({
     api: link.format, asked, status, ms: Date.now() - started, type: found?.headers.get("Content-Type") ?? "",
-    challenge: found?.headers.get("cf-mitigated") === "challenge" || /<title>Just a moment/i.test(start), size: body.length,
+    challenge: found?.headers.get("cf-mitigated") === "challenge" || /<title>(Just a moment|Attention Required)/i.test(start), size: body.length,
     answer: start,
   }));
 }
