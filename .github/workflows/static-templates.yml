@@ -46,7 +46,7 @@ jobs:
           node --test kit-tests/*.test.mjs worker-tests/*.test.mjs
       - name: Build
         working-directory: ${{ matrix.template }}
-        env: { CMS_URL: "${{ vars.CMS_URL || 'https://cms-production-40f6a924.up.railway.app' }}", NEXT_TELEMETRY_DISABLED: "1" }
+        env: { CMS_URL: "${{ vars.CMS_URL || 'https://cms.scoplit.com' }}", NEXT_TELEMETRY_DISABLED: "1" }
         run: |
           npm ci
           npm run build:static
