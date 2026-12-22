@@ -8,7 +8,8 @@ on:
   push:
     branches: [main]
     paths: ["ANIME/**", "MANGA-MANHWA-WEBSTOON/**", "COMICS/**", "MOVIES-TV/**", "ADULT/**", "ANIME-ADULT/**",
-            "MANGA-MANHWA-WEBSTOON-ADULT/**", "COMICS-ADULT/**", "kit/**", "worker/**", ".github/workflows/static-templates.yml"]
+            "MANGA-MANHWA-WEBSTOON-ADULT/**", "COMICS-ADULT/**", "kit/**", "kit-tests/**", "provider/**", "worker/**",
+            ".github/workflows/static-templates.yml"]
   workflow_dispatch:
 
 permissions:

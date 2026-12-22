@@ -8,3 +8,4 @@ build/
 *SECRET*
 wrangler.generated.json
 .wrangler/
+providers.mjs
