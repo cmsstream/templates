@@ -1,0 +1,28 @@
+{
+  "name": "Blog 2 (Front Page)",
+  "category": "blog",
+  "description": "A news front page for any subject: the newest story with a list of the latest posts beside it, a grid of stories, and the titles of each category. A post has the latest posts beside its text. The posts come from the CMS: Blogs.",
+  "age_groups": [
+    "all",
+    "18"
+  ],
+  "framework": "Next.js 16, React 19",
+  "license": "Own code",
+  "apis": {},
+  "replicas": [],
+  "pages": [
+    "/",
+    "/category/{category}",
+    "/{post}",
+    "/search",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "content",
+    "footer",
+    "page"
+  ],
+  "static": true,
+  "worker": "cms-tpl-blog-template-2"
+}

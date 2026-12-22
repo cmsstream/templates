@@ -1,0 +1,147 @@
+/* KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
+   Design tokens. The CMS sets --brand and --brand-ink on <html> (seo.ts themeStyle).
+   A template uses these variables; it never uses fixed brand colors. */
+:root {
+  /* From the CMS (Website → Look). */
+  --brand: #e9376b;
+  --brand-ink: #ffffff;
+  --kit-bg: var(--main-bg, #0b0b0f);
+  --kit-surface: var(--main-surface, #17171d);
+  --kit-text: var(--main-text, #f4f4f5);
+  /* Made from the colors above: a template uses these too, never fixed colors. */
+  --kit-muted: color-mix(in srgb, var(--kit-text) 68%, var(--kit-bg));
+  --kit-border: color-mix(in srgb, var(--kit-text) 14%, var(--kit-surface));
+  --kit-surface-2: color-mix(in srgb, var(--kit-text) 9%, var(--kit-surface));
+  --kit-radius: 0.75rem;
+  --kit-gap: 1rem;
+}
+
+.kit-ads { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--kit-gap); margin: var(--kit-gap) auto; max-width: 100%; }
+.kit-ads small { display: block; font-size: 0.7rem; opacity: 0.6; margin-bottom: 0.25rem; }
+
+.kit-button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem;
+  border: 0; border-radius: var(--kit-radius); background: var(--brand); color: var(--brand-ink); font-weight: 600; cursor: pointer;
+}
+.kit-button:disabled { opacity: 0.6; cursor: default; }
+.kit-button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.kit-quiet { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+
+.kit-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1.5rem; background: rgb(0 0 0 / 0.92); color: #fff; }
+.kit-gate > div { max-width: 28rem; text-align: center; }
+.kit-gate h1 { font-size: 1.5rem; margin-bottom: 0.75rem; }
+.kit-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.25rem; }
+
+.kit-video-ad { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.kit-video-ad video { width: 100%; height: 100%; }
+.kit-video-ad-label { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 0.25rem; background: rgb(0 0 0 / 0.7); color: #fff; font-size: 0.75rem; }
+.kit-video-ad .kit-button { position: absolute; right: 0.75rem; bottom: 0.75rem; }
+
+/* The visitor chose the other mode (mode.tsx). */
+:root[data-mode="other"] {
+  --kit-bg: var(--other-bg, #ffffff);
+  --kit-surface: var(--other-surface, #f1f5f9);
+  --kit-text: var(--other-text, #0f172a);
+}
+
+/* The language button (language-menu.tsx): the same shape as the ModeToggle (a className on top can change it). */
+.kit-language-btn { appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: inherit; padding: 0; cursor: pointer; }
+.kit-language-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.kit-language-face { display: inline-flex; align-items: center; justify-content: center; gap: 3px; line-height: 0; }
+.kit-language-chevron { width: 0.75rem; height: 0.75rem; opacity: 0.75; transition: transform 160ms ease; }
+.kit-language-chevron.open { transform: rotate(180deg); }
+
+.kit-mode {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px;
+  border: 1px solid var(--kit-border); background: transparent; color: var(--kit-text); cursor: pointer;
+}
+.kit-mode:hover { background: var(--kit-surface-2); }
+.kit-mode:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* The language list: flag + name in its own language + a check on the current one. */
+.kit-language { position: relative; flex-shrink: 0; display: inline-flex; }
+.kit-language-menu {
+  position: absolute; inset-inline-end: 0; top: 100%; z-index: 80; margin: 0.5rem 0 0; padding: 0.25rem;
+  width: 14rem; max-width: calc(100vw - 1.5rem); max-height: min(22rem, 65vh); overflow-y: auto; list-style: none;
+  border-radius: 0.875rem; border: 1px solid var(--kit-border, rgb(255 255 255 / 0.15));
+  background: var(--kit-surface, #111318); color: var(--kit-text, #fff);
+  box-shadow: 0 18px 45px rgb(0 0 0 / 0.45);
+}
+.kit-language-item {
+  display: flex; width: 100%; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem;
+  border: 0; border-radius: 0.625rem; background: transparent; color: inherit; cursor: pointer;
+  font: inherit; font-size: 0.875rem; font-weight: 600; text-align: start;
+}
+.kit-language-item:hover { background: var(--kit-surface-2, rgb(255 255 255 / 0.08)); }
+.kit-language-item.on { background: color-mix(in srgb, var(--brand, #e11d48) 22%, transparent); }
+.kit-language-item:focus-visible { outline: 2px solid var(--brand, #fff); outline-offset: -2px; }
+.kit-language-item img { height: 0.75rem; width: 1.125rem; flex-shrink: 0; border-radius: 2px; object-fit: cover; }
+.kit-language-check { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--brand, #fff); }
+
+/* ADR-002 styles (styles.ts): only when the website has a style (<html data-style>). A website without a style keeps
+   its look. Templates use these variables for cards, buttons and titles: --kit-radius, --kit-border-width,
+   --kit-border-color, --kit-shadow, --kit-blur, --font-heading, --font-body, --heading-*, --kit-motion. */
+:root {
+  --kit-border-width: 1px;
+  --kit-border-color: var(--kit-border);
+  --kit-shadow: none;
+  --kit-blur: 0px;
+  --kit-motion: 200ms;
+}
+html[data-style] body { font-family: var(--font-body); background: var(--kit-bg); color: var(--kit-text); }
+html[data-style] :is(h1, h2, h3) {
+  font-family: var(--font-heading); font-weight: var(--heading-weight); text-transform: var(--heading-case);
+  letter-spacing: var(--heading-tracking);
+}
+.kit-card {
+  background: var(--kit-surface); color: var(--kit-text); border-radius: var(--kit-radius);
+  border: var(--kit-border-width) solid var(--kit-border-color); box-shadow: var(--kit-shadow);
+  backdrop-filter: blur(var(--kit-blur)); -webkit-backdrop-filter: blur(var(--kit-blur));
+  transition: transform var(--kit-motion), box-shadow var(--kit-motion);
+}
+html[data-style] .kit-button { border-radius: var(--kit-radius); transition: filter var(--kit-motion); }
+@media (prefers-reduced-motion: reduce) { :root { --kit-motion: 0ms; } }
+
+/* Content on an image or a video (hero banners, poster cards): it keeps white text on a dark fade in every style,
+   because the image is behind it, not the page. Templates put .kit-on-media on such content and use a dark fade
+   (for example from-black/75). Page colors (--kit-text, --kit-muted) are never used on images. */
+.kit-on-media { color: #ffffff; }
+
+/* The loading state (logo-loader.tsx): the logo of the website, or its name, over a thin bar in the brand color. */
+.kit-loader {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.875rem;
+  width: 100%; padding: 1rem; pointer-events: none;
+}
+.kit-loader-page { min-height: 70vh; min-height: 70svh; }
+.kit-loader-cover { position: absolute; inset: 0; }
+.kit-loader-logo {
+  display: grid; place-items: center; width: min(11rem, 100%); min-height: 3.5rem;
+  background: var(--site-logo, none) center / contain no-repeat;
+  animation: kit-loader-breathe 1.8s ease-in-out infinite;
+}
+.kit-loader-logo::after {
+  content: var(--site-name, ""); max-width: 100%; overflow-wrap: anywhere; text-align: center;
+  font-family: var(--font-heading, inherit); font-size: 1.5rem; font-weight: 800; line-height: 1.2;
+}
+/* On the black player a dark logo keeps a thin light edge. */
+.kit-on-media .kit-loader-logo, .art-video-player .kit-loader-logo { filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.7)); }
+/* Over a poster or a stopped picture: a dark fade behind the logo. */
+.kit-on-media .kit-loader-cover, .art-video-player .art-loading {
+  background: radial-gradient(circle at center, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.4) 70%);
+}
+.kit-loader-bar {
+  position: relative; overflow: hidden; width: 5rem; height: 3px; border-radius: 999px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.kit-loader-bar::after {
+  content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--brand);
+  animation: kit-loader-slide 1.2s ease-in-out infinite;
+}
+.kit-loader-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kit-loader-word::after { content: var(--site-loading, "…"); }
+@keyframes kit-loader-breathe { 50% { opacity: 0.55; transform: scale(0.96); } }
+@keyframes kit-loader-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .kit-loader-logo, .kit-loader-bar::after { animation: none; }
+  .kit-loader-bar::after { width: 100%; }
+}

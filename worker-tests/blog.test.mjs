@@ -160,3 +160,27 @@ test("each language has all the words", () => {
     assert.ok(words.minutes.includes("{n}") && words.page.includes("{n}"), code);
   }
 });
+
+test("the exported page of the template selects the look", async () => {
+  const shell = env.ASSETS.fetch;
+  const looks = { 2: ["bk-front", "bk-topics", "bk-row"], 3: ["bk-plate bk-lead", "--n:0", `<span class="bk-no">15</span>`] };
+  try {
+    for (const [look, parts] of Object.entries(looks)) {
+      store.clear();
+      env.ASSETS.fetch = async () => new Response(SHELL.replace("<head>", `<head><meta name="blog-look" content="${look}"/>`));
+      const home = (await get("/")).text;
+      assert.equal(home.match(/<article /g).length, 13, look); // the same posts on a page in all the looks
+      for (const part of parts) assert.ok(home.includes(part), `${look} ${part}`);
+      assert.ok(home.includes("Cost: $&amp; and &lt;b&gt;$$&lt;/b&gt;") && !home.includes("<b>$$</b>"));
+      assert.equal((await get("/?page=2")).text.match(/<article /g).length, 2, look);
+      const post = (await get("/first")).text;
+      assert.equal(post.match(/<h1/g).length, 1, look);
+      assert.equal(post.match(/id="bk-ad"/g).length, 1, look);
+      assert.ok(!post.split('id="bk-ad"')[1].includes('href="/first"'), look);
+      for (const path of ["/category/lists", "/search?q=first", "/legal", "/_preview/good-token:1:2"]) assert.equal((await get(path)).status, 200, `${look} ${path}`);
+      assert.ok(!(await get("/_preview/good-token:1:2")).text.split("bk-post-head")[1].split("</header>")[0].includes("bk-no"), look);
+    }
+    posts = [posts[0]]; store.clear();
+    assert.equal((await get("/")).text.match(/<article /g).length, 1); // a blog with one post
+  } finally { env.ASSETS.fetch = shell; }
+});

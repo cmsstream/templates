@@ -1,0 +1,28 @@
+{
+  "name": "Blog 3 (Plates)",
+  "category": "blog",
+  "description": "A colorful gallery of articles for any subject: each post is a numbered picture on a color plate, and each category has its own color, made from the color of the website. The posts come from the CMS: Blogs.",
+  "age_groups": [
+    "all",
+    "18"
+  ],
+  "framework": "Next.js 16, React 19",
+  "license": "Own code",
+  "apis": {},
+  "replicas": [],
+  "pages": [
+    "/",
+    "/category/{category}",
+    "/{post}",
+    "/search",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "content",
+    "footer",
+    "page"
+  ],
+  "static": true,
+  "worker": "cms-tpl-blog-template-3"
+}

@@ -1,0 +1,226 @@
+"use client";
+// KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
+// Embed-first watching: the video proxy Worker answers the embeds of the title at once (third-party iframe players:
+// the video never passes through the Worker or the VPS). The direct streams of our finder (signed /proxy links) are
+// asked only with direct=1, when no embed works. An embed that does not even load in EMBED_TIMEOUT_MS is dead: the
+// next server. The templates handle the playback itself (hls.js) and render the choices with their own styles.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+export type VideoVersion = "uncensored" | "censored" | "";
+export type StreamOption = {
+  url: string;
+  type: "hls" | "mp4";
+  server: string;
+  quality?: string;
+  language?: string;
+  /** Uncensored / censored version of the stream; "" = the source does not say. */
+  version?: VideoVersion;
+  subtitles?: { url: string; language: string }[];
+};
+export type EmbedOption = { url: string; server: string; language?: string; country?: string };
+export type WatchChoice =
+  | { kind: "embed"; key: string; server: string; language: string; country: string; version: VideoVersion; embed: EmbedOption }
+  | { kind: "stream"; key: string; server: string; language: string; country: string; version: VideoVersion; stream: StreamOption };
+
+/** The attributes of a third-party embed iframe. No `sandbox`: the embed players refuse a sandboxed frame ("Sandbox
+ *  detected"); like the public streaming sites, the frame gets allow (autoplay, fullscreen...) and referrerPolicy=origin. */
+export const EMBED_ALLOW = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+export const EMBED_TIMEOUT_MS = 10_000;
+
+type RawAnswer = { embeds?: unknown; streams?: unknown; trace?: { note?: unknown }[] };
+
+const cleanEmbeds = (data: RawAnswer): EmbedOption[] => {
+  const list = Array.isArray(data.embeds) ? data.embeds : [];
+  const seen = new Set<string>();
+  const found: EmbedOption[] = [];
+  for (const item of list) {
+    const embed = item as Partial<EmbedOption> | null;
+    if (!embed || typeof embed.url !== "string" || !embed.url.startsWith("https://") || seen.has(embed.url)) continue;
+    seen.add(embed.url);
+    found.push({
+      url: embed.url,
+      server: typeof embed.server === "string" && embed.server ? embed.server : "Video",
+      language: typeof embed.language === "string" ? embed.language.toLowerCase() : "",
+      country: typeof embed.country === "string" ? embed.country.toUpperCase() : "",
+    });
+  }
+  return found;
+};
+
+const cleanStreams = (data: RawAnswer): StreamOption[] => {
+  const list = Array.isArray(data.streams) ? data.streams : [];
+  const found: StreamOption[] = [];
+  for (const item of list) {
+    const stream = item as Partial<StreamOption> | null;
+    if (!stream || typeof stream.url !== "string" || (stream.type !== "hls" && stream.type !== "mp4")) continue;
+    const version = stream.version === "uncensored" || stream.version === "censored" ? stream.version : "";
+    found.push({
+      ...stream,
+      url: stream.url,
+      type: stream.type,
+      server: typeof stream.server === "string" && stream.server ? stream.server : "Video",
+      version,
+    });
+  }
+  return found;
+};
+
+/** The streams or the embeds from the first proxy Worker of the list that has some (or the last answers + the note). */
+async function askWorkers(workers: string[], path: string): Promise<{ embeds: EmbedOption[]; streams: StreamOption[]; note: string }> {
+  const list = workers.map((url) => url.replace(/\/+$/, "")).filter(Boolean);
+  if (!list.length) {
+    return { embeds: [], streams: [], note: "no video source: select a Cloudflare account and the API link, then publish" };
+  }
+  let note = "";
+  let last = { embeds: [] as EmbedOption[], streams: [] as StreamOption[] };
+  for (const worker of list) {
+    try {
+      const answer = await fetch(`${worker}${path}`, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
+      if (!answer.ok) {
+        note = `HTTP ${answer.status}`;
+        continue;
+      }
+      const data = (await answer.json()) as RawAnswer;
+      const embeds = cleanEmbeds(data);
+      const streams = cleanStreams(data);
+      last = { embeds, streams };
+      if (embeds.length || streams.length) return { embeds, streams, note: "" };
+      note = typeof data?.trace?.[0]?.note === "string" ? data.trace[0].note : "no video";
+    } catch (error) {
+      note = error instanceof Error ? error.message : String(error);
+    }
+  }
+  return { ...last, note };
+}
+
+/** The same path with direct=1: the Worker asks the finder and signs the streams as /proxy links. */
+export function withDirect(path: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}direct=1`;
+}
+
+/** The choices of a title or an episode: embeds first, then the direct streams (loaded only when no embed works).
+ *  ready: the Play gate / video ad is past and the iframe is really shown (the 10 s timer of a dead embed starts then).
+ *  language: the language of the website (fr, ar, de, ...): an embed of that language is chosen first. */
+export function useWatchSource({ workers, path, ready = true, language = "" }: {
+  workers: string[]; path: string; ready?: boolean; language?: string;
+}) {
+  const siteLanguage = language.toLowerCase();
+  const workerKey = workers.join(",");
+  const [embeds, setEmbeds] = useState<EmbedOption[]>([]);
+  const [streams, setStreams] = useState<StreamOption[]>([]);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [chosen, setChosen] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [directAsked, setDirectAsked] = useState(false);
+  const [directLoading, setDirectLoading] = useState(false);
+  const [embedReady, setEmbedReady] = useState("");
+  const [note, setNote] = useState("");
+  const directRef = useRef(false);
+
+  // Phase 1: the embeds (no extraction at the provider: instant).
+  useEffect(() => {
+    let current = true;
+    setEmbeds([]);
+    setStreams([]);
+    setFailed([]);
+    setChosen(0);
+    setLoading(true);
+    setDirectAsked(false);
+    setDirectLoading(false);
+    setEmbedReady("");
+    setNote("");
+    directRef.current = false;
+    askWorkers(workers, path).then((found) => {
+      if (!current) return;
+      setEmbeds(found.embeds);
+      setStreams(found.streams);
+      setNote(found.note);
+      setLoading(false);
+      // The server of the language of the website first (fr, ar, de, ...), else the first of the list.
+      const preferred = siteLanguage ? found.embeds.findIndex((embed) => (embed.language || "") === siteLanguage) : -1;
+      if (preferred > 0) setChosen(preferred);
+      // No embed (or an old Worker that already gave the streams): the direct streams are asked at once.
+      if (!found.embeds.length && !found.streams.length) {
+        directRef.current = true;
+        setDirectAsked(true);
+      }
+    });
+    return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workerKey, path]);
+
+  // Phase 2: only when no embed worked: direct=1 (our finder, streams signed /proxy by the Worker).
+  useEffect(() => {
+    if (!directAsked || streams.length) return;
+    let current = true;
+    setDirectLoading(true);
+    askWorkers(workers, withDirect(path)).then((found) => {
+      if (!current) return;
+      setStreams(found.streams);
+      if (!found.streams.length) setNote(found.note || "playback error");
+      setDirectLoading(false);
+    });
+    return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [directAsked, workerKey, path]);
+
+  const choices = useMemo<WatchChoice[]>(() => [
+    ...embeds.map((embed): WatchChoice => ({
+      kind: "embed", key: `embed:${embed.url}`, server: embed.server || "Video", language: embed.language || "",
+      country: embed.country || "", version: "", embed,
+    })),
+    ...streams.map((stream): WatchChoice => ({
+      kind: "stream", key: `stream:${stream.url}`, server: stream.server || "Video", language: stream.language || "",
+      country: "", version: stream.version === "uncensored" || stream.version === "censored" ? stream.version : "", stream,
+    })),
+  ], [embeds, streams]);
+
+  const picked = choices[chosen];
+  const current = picked && !failed.includes(picked.key) ? picked : undefined;
+
+  const askDirect = useCallback(() => {
+    if (directRef.current) return;
+    directRef.current = true;
+    setDirectAsked(true);
+  }, []);
+
+  const fail = useCallback((key: string) => {
+    if (!key) return;
+    setFailed((old) => (old.includes(key) ? old : [...old, key]));
+  }, []);
+
+  /** A click on a server button: the server is tried again even if it failed before. */
+  const choose = useCallback((index: number) => {
+    const target = choices[index];
+    if (target) setFailed((old) => old.filter((key) => key !== target.key));
+    setChosen(index);
+  }, [choices]);
+
+  // If the chosen server failed (or the list changed), take the next one; when none is left, ask the direct streams.
+  useEffect(() => {
+    if (loading) return;
+    if (!choices.length) {
+      if (!directLoading && !directRef.current) askDirect();
+      return;
+    }
+    const target = choices[chosen];
+    if (target && !failed.includes(target.key)) return;
+    const next = choices.findIndex((choice) => !failed.includes(choice.key));
+    if (next >= 0) setChosen(next);
+    else if (!directAsked) askDirect();
+    else if (!directLoading) setNote("playback error");
+  }, [choices, chosen, failed, loading, directAsked, directLoading, askDirect]);
+
+  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server. Only once the player is shown
+  // (no timer while the Play gate or the video ad is on screen: the iframe is not mounted yet).
+  useEffect(() => {
+    if (!ready || !current || current.kind !== "embed" || embedReady === current.key) return;
+    const timer = setTimeout(() => fail(current.key), EMBED_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [ready, current, embedReady, fail]);
+
+  return {
+    choices, current, chosen, choose, loading: loading || directLoading, note,
+    fail, markEmbed: (key: string) => setEmbedReady(key),
+  };
+}
