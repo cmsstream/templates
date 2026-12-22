@@ -9,7 +9,18 @@
 .app[data-folded="true"] .drawer-link { justify-content: center; padding-inline: 0; }
 body:has(dialog[open]) { overflow: hidden; }
 
-.rail { scrollbar-width: thin; scroll-snap-type: x proximity; }
+/* Scroll bars: small, the track has the color of the page and the handle has the brand color. */
+::-webkit-scrollbar { width: 10px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--kit-bg); }
+::-webkit-scrollbar-thumb { background: var(--brand); border: 2px solid var(--kit-bg); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--brand) 80%, var(--kit-text)); }
+::-webkit-scrollbar-button { display: none; }
+/* Firefox. Not for the other browsers: there these two lines turn the rules above off. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--brand) var(--kit-bg); } }
+/* No scroll bar: the rows of covers have arrow buttons; the rows of buttons (.no-bar) scroll by touch on phones and use more lines on computers. */
+.rail, .no-bar { scrollbar-width: none; }
+.rail { scroll-snap-type: x proximity; }
+.rail::-webkit-scrollbar, .no-bar::-webkit-scrollbar { display: none; }
 
 /* The gallery: big covers with air between them. Nothing stands on a picture; the words are under it. */
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.875rem; }

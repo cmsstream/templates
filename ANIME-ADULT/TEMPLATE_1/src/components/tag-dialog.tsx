@@ -109,15 +109,15 @@ export function TagDialog({ base, tags, genres, chosen, keep }: {
           <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-3">
             <section className={`${box} ${show("in")}`} aria-label={w.includeTags}>
               <h3 className="hidden border-b px-4 py-3 font-bold lg:block">{w.includeTags}</h3>
-              <div className="min-h-0 flex-1 overflow-y-auto p-3">{tagList("in")}</div>
+              <div className="relative min-h-0 flex-1 overflow-y-auto p-3">{tagList("in")}</div>
             </section>
             <section className={`${box} ${show("out")}`} aria-label={w.excludeTags}>
               <h3 className="hidden border-b px-4 py-3 font-bold lg:block">{w.excludeTags}</h3>
-              <div className="min-h-0 flex-1 overflow-y-auto p-3">{tagList("out")}</div>
+              <div className="relative min-h-0 flex-1 overflow-y-auto p-3">{tagList("out")}</div>
             </section>
             <section className={`${box} ${show("genres")}`} aria-label={w.genresPanel}>
               <h3 className="hidden border-b px-4 py-3 font-bold lg:block">{w.genresPanel}</h3>
-              <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
                 <p className="mb-3 text-sm text-muted-foreground">{w.tapToCycle}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {shownGenres.map((g) => chip(g.name, state.genres.includes(g.id) ? "in" : state.notGenres.includes(g.id) ? "out" : "off", () => cycleGenre(g.id)))}

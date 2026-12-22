@@ -29,7 +29,7 @@ export function HomeView({ site, data }: { site: Site; data: HomeData }) {
       <h1 className="sr-only" dir="auto">{site.name}</h1>
       {facets && facets.genres.length > 0 && (
         <nav aria-label={w.genresPanel}>
-          <ul className="flex gap-2 overflow-x-auto pb-1 [contain:paint]">
+          <ul className="no-bar flex gap-2 overflow-x-auto [contain:paint] md:flex-wrap">
             {facets.genres.slice(0, 16).map((g) => (
               <li key={g.id} className="shrink-0">
                 <Link href={hrefOf("/browse", {}, { genres: [g.id] })} className="inline-flex min-h-11 items-center rounded-full border bg-card px-4 text-sm font-semibold hover:bg-secondary" dir="auto">{g.name}</Link>

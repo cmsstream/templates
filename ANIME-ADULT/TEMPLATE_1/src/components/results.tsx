@@ -42,7 +42,7 @@ export function Results({ base, query, facets, page, labels }: {
           keep={Object.fromEntries(Object.entries(keep).filter(([k]) => k !== "page"))} />}
         {facets && facets.sorts.length > 0 && (
           <nav aria-label={t.sort} className="min-w-0 max-w-full">
-            <ul className="flex gap-1 overflow-x-auto rounded-full border bg-card p-1 [contain:paint]">
+            <ul className="no-bar flex gap-1 overflow-x-auto rounded-3xl border bg-card p-1 [contain:paint] md:flex-wrap">
               {facets.sorts.map((s) => (
                 <li key={s} className="shrink-0">
                   <Link href={hrefOf(base, query, { sort: s, page: undefined })} aria-current={current === s ? "true" : undefined}
