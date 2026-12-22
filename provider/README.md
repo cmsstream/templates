@@ -42,6 +42,7 @@ Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 | `GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]` | `{ status, kind: "tv", embeds, streams, trace }` (`/tv/…` and `/api/…` prefix work too) |
 | `GET /anime/{anilistId}/{episode}?audio=sub\|dub[&direct=1]` | `{ status, kind: "anime", cmsId, audio, embeds, streams, intro, outro, trace }` |
 | `GET /anime-adult/{anilistId}/{episode}[&direct=1]` | `{ status, kind: "anime_adult", cmsId, embeds: [], streams, trace }` (`/hentai/…` and `/api/…` too) |
+| `GET /anime-adult/{anilistId}/episodes` | `{ status, kind: "anime_adult", cmsId, episodes: [1, 2, …], trace }`: the episode numbers of the sources when AniList has `episodes: null` |
 
 - **Embeds** are local URL builders: instant, no network. The browser tries them first (iframe) and asks the same route
   with `direct=1` only when all of them failed.

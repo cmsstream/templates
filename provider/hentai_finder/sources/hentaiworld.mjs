@@ -142,3 +142,44 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
   }
   return { streams: [], note };
 }
+
+/** The episode numbers of the matching series (from the series page, else from the search cards). */
+export async function listEpisodes({ titles, http, deadline = Infinity }) {
+  for (const title of titles.slice(0, 3)) {
+    if (Date.now() > deadline) break;
+    let search;
+    try {
+      search = await http.get(name, `${BASE}/?s=${encodeURIComponent(title)}`, { referer: REFERER, timeoutMs: 6000 });
+    } catch {
+      continue;
+    }
+    if (search.status !== 200) continue;
+    const html = search.text;
+    const numbers = new Set();
+    for (const item of links(html, "/videos/")) {
+      const number = episodeOf(item);
+      if (number && titleScore(title, titleOf(item)) >= 0.6) numbers.add(number);
+    }
+    const series = links(html, "/series/")
+      .map((href) => ({ href, score: titleScore(title, href.slice("/series/".length).replace(/-/g, " ")) }))
+      .filter((item) => item.score >= 0.6)
+      .sort((a, b) => b.score - a.score);
+    for (const item of series.slice(0, 2)) {
+      if (Date.now() > deadline) break;
+      let page;
+      try {
+        page = await http.get(name, `${BASE}${item.href}`, { referer: REFERER, timeoutMs: 6000 });
+      } catch {
+        continue;
+      }
+      if (page.status !== 200) continue;
+      for (const href of links(page.text, "/videos/")) {
+        const number = episodeOf(href);
+        if (number) numbers.add(number);
+      }
+      if (numbers.size) break;
+    }
+    if (numbers.size) return [...numbers].sort((a, b) => a - b);
+  }
+  return [];
+}

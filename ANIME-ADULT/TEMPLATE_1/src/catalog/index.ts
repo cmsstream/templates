@@ -3,12 +3,28 @@ import { isHidden, type Site } from "@/kit/cms";
 import type { Details, Facets, Page, Query, Title } from "./types";
 import * as anilist from "./anilist";
 import { malFacts } from "./mal";
+import { sourceEpisodes } from "./source-episodes";
 
 const MODE = { type: "ANIME", adult: true } as const;
 const ask = (_site: Site, query: Query) => anilist.list(MODE, query);
-async function one(_site: Site, id: string): Promise<Details | null> {
+async function one(site: Site, id: string): Promise<Details | null> {
   const found = await anilist.details(MODE, id);
-  return found && { ...found, facts: [...found.facts, ...(await malFacts("anime", found.idMal))] };
+  if (!found) return null;
+  let full = found;
+  // AniList sometimes has episodes: null (a recent title): the provider gives the episode numbers of the sources.
+  if (!found.units.length) {
+    const numbers = await sourceEpisodes(site, id);
+    if (numbers.length) {
+      full = {
+        ...found, count: numbers.length,
+        units: numbers.map((number) => ({
+          id: String(number), number: String(number), season: null, name: "", date: "", image: "",
+          text: "", minutes: found.minutes, pages: null,
+        })),
+      };
+    }
+  }
+  return { ...full, facts: [...full.facts, ...(await malFacts("anime", full.idMal))] };
 }
 export const facets = (_site: Site): Promise<Facets> => anilist.facets(MODE);
 

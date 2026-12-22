@@ -33,6 +33,8 @@ AniList anime, adult only (`src/catalog`, with the safety filter), MyAnimeList f
   HLS through hls.js and MP4 through the `<video>` element. One "Server" button with the flags opens the server list.
 - Sources that state the version return it (`uncensored` / `censored`; the server name shows it). When both versions exist
   the player shows a Version switch (All / Uncensored / Censored), defaulting to Uncensored; unspecified sources stay available.
+- When AniList has no episode count (`episodes: null`), the catalog asks the proxy Worker `/episodes/anime-adult/{anilistId}`
+  (the provider's sources) for the episode numbers, so the title still gets its episode list and watch pages.
 - `template.json` lists `"replicas": ["anime_adult_replica"]`: add an API link of that format (category Anime Adult, 18+)
   with the provider address and key, select it on the website, then Save and publish deploys the Worker with the key.
 

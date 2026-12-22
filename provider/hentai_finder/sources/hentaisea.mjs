@@ -107,3 +107,25 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
   }
   return { streams: [], note };
 }
+
+/** The episode numbers found in the search cards of the matching title. */
+export async function listEpisodes({ titles, http, deadline = Infinity }) {
+  for (const title of titles.slice(0, 3)) {
+    if (Date.now() > deadline) break;
+    let search;
+    try {
+      search = await http.get(name, `${BASE}/search?q=${encodeURIComponent(title)}`, { referer: REFERER, timeoutMs: 6000 });
+    } catch {
+      continue;
+    }
+    if (search.status !== 200) continue;
+    const numbers = new Set();
+    for (const card of parseSearch(search.text)) {
+      if (titleScore(title, baseTitle(card)) < 0.55) continue;
+      const number = episodeOf(card);
+      if (number) numbers.add(number);
+    }
+    if (numbers.size) return [...numbers].sort((a, b) => a - b);
+  }
+  return [];
+}

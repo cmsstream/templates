@@ -6,9 +6,9 @@ import { createServer } from "node:http";
 import { afterEach, beforeEach, test } from "node:test";
 import { createHentaiFinder, lookupAniList } from "../hentai_finder/index.mjs";
 import { find as findHentaiGasm, parseSearch as gasmSearch, extractFile, episodeInfo } from "../hentai_finder/sources/hentaigasm.mjs";
-import { find as findHentaiHaven, extractM3u8, parseSearch as havenSearch } from "../hentai_finder/sources/hentaihaven.mjs";
+import { find as findHentaiHaven, listEpisodes as havenEpisodes, extractM3u8, parseSearch as havenSearch } from "../hentai_finder/sources/hentaihaven.mjs";
 import { find as findHentaiSea, extractMp4, parseSearch as seaSearch } from "../hentai_finder/sources/hentaisea.mjs";
-import { find as findHentaiWorld, parseVideoPage } from "../hentai_finder/sources/hentaiworld.mjs";
+import { find as findHentaiWorld, listEpisodes as worldEpisodes, parseVideoPage } from "../hentai_finder/sources/hentaiworld.mjs";
 import { titleScore, normalizeTitle, plain, versionOf, pageTitles } from "../hentai_finder/match.mjs";
 import { createProvider } from "../server.mjs";
 
@@ -143,6 +143,59 @@ test("hentaigasm: search -> JW Player file, episode numbers in slugs and spaces 
   assert.equal(result.streams[0].type, "mp4");
   assert.equal(result.streams[0].version, "uncensored");
   assert.equal(extractFile('<script>file: "https://a.example/x y.mp4"</script>'), "https://a.example/x%20y.mp4");
+});
+
+test("episode list: HentaiWorld series page and HentaiHaven watch page give the episode numbers", async () => {
+  const worldHttp = {
+    async get(session, url) {
+      if (url.includes("/?s=Overflow")) return { status: 200, text: '<a href="/series/overflow">Overflow</a>' };
+      if (url.endsWith("/series/overflow")) {
+        return { status: 200, text: '<a href="/videos/overflow-episode-1">1</a><a href="/videos/overflow-episode-2">2</a>' };
+      }
+      return { status: 404, text: "" };
+    },
+  };
+  assert.deepEqual(await worldEpisodes({ titles: ["Overflow"], http: worldHttp }), [1, 2]);
+
+  const havenHttp = {
+    async get(session, url) {
+      if (url.startsWith("https://hentaihaven.xxx/api/manga/?")) {
+        return { status: 200, text: JSON.stringify({ data: [{ slug: "overflow-hentai", title: { rendered: "Overflow Hentai" } }] }) };
+      }
+      if (url.endsWith("/watch/overflow-hentai/")) {
+        return { status: 200, text: '<a href="/watch/overflow-hentai/episode-1/">1</a><a href="/watch/overflow-hentai/episode-2/">2</a>' };
+      }
+      return { status: 404, text: "" };
+    },
+  };
+  assert.deepEqual(await havenEpisodes({ titles: ["Overflow"], http: havenHttp }), [1, 2]);
+});
+
+test("finder episodes: numbers from all sources, sorted and unique, cached", async () => {
+  let lookups = 0;
+  let calls = 0;
+  const finder = createHentaiFinder({
+    lookup: async () => {
+      lookups++;
+      return { titles: ["Sare Tsuma wa Ubawaretai"], episodes: null, adult: true };
+    },
+    finders: [
+      { name: "a", find: async () => ({ streams: [] }), episodes: async () => { calls++; return [2, 1]; } },
+      { name: "b", find: async () => ({ streams: [] }), episodes: async () => [2, 3] },
+      { name: "c", find: async () => ({ streams: [] }) },
+    ],
+  });
+  const answer = await finder.episodes(212575);
+  assert.deepEqual(answer, {
+    status: "ok", kind: "anime_adult", cmsId: 212575, episodes: [1, 2, 3],
+    trace: [
+      { provider: "a", step: "episodes", status: "ok", ms: answer.trace[0].ms, note: "2 episode(s)" },
+      { provider: "b", step: "episodes", status: "ok", ms: answer.trace[1].ms, note: "2 episode(s)" },
+    ],
+  });
+  await finder.episodes(212575);
+  assert.equal(calls, 1);
+  assert.equal(lookups, 1);
 });
 
 test("finder: embeds first, direct streams aggregate, duplicate URLs removed, server names unique, answer cached", async () => {
@@ -322,4 +375,21 @@ test("provider route: /anime-adult/{id}/{episode} (also /hentai and /api prefixe
   }
   const health = await (await fetch(`${base}/health`)).json();
   assert.equal(health.modules.hentai_finder, "ok");
+});
+
+test("provider route: /anime-adult/{id}/episodes (also /api and /hentai), bad id", async () => {
+  adultFinders.push({
+    name: "fake",
+    async find() { return { streams: [] }; },
+    async episodes() { return [1, 2, 4]; },
+  });
+  const answer = await (await get("/anime-adult/212575/episodes")).json();
+  assert.equal(answer.kind, "anime_adult");
+  assert.equal(answer.cmsId, 212575);
+  assert.deepEqual(answer.episodes, [1, 2, 4]);
+  const alias = await (await get("/api/hentai/212575/episodes")).json();
+  assert.deepEqual(alias.episodes, [1, 2, 4]);
+  assert.equal((await get("/anime-adult/abc/episodes")).status, 400);
+  assert.equal((await get("/anime-adult/0/episodes")).status, 400);
+  assert.equal((await get("/anime-adult/212575/episodes", null)).status, 403);
 });

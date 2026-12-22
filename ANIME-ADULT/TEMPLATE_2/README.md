@@ -15,6 +15,8 @@ the video ad (`video_start`) first, then the direct streams of the provider (`/a
 through hls.js and MP4 through the `<video>` element. The bar holds one "Server" button with the flags. Sources that
 state the version return it (`uncensored` / `censored`; the server name shows it); when both versions exist the bar shows
 a Version switch (All / Uncensored / Censored), defaulting to Uncensored, and unspecified sources stay available.
+When AniList has no episode count (`episodes: null`), the catalog asks the proxy Worker `/episodes/anime-adult/{anilistId}`
+(the provider's sources) for the episode numbers, so the title still gets its episode list and watch pages.
 `template.json` lists `"replicas": ["anime_adult_replica"]`: add an API link of that format (category Anime Adult, 18+)
 with the provider address and key, select it on the website, then Save and publish deploys the Worker with the key.
 

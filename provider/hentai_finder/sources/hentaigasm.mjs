@@ -130,3 +130,26 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
   }
   return { streams: [], note };
 }
+
+/** The episode numbers found in the post slugs of the matching title. */
+export async function listEpisodes({ titles, http, deadline = Infinity }) {
+  for (const title of titles.slice(0, 3)) {
+    if (Date.now() > deadline) break;
+    let search;
+    try {
+      search = await http.get(name, `${BASE}/?s=${encodeURIComponent(title)}`, { referer: REFERER, timeoutMs: 6000 });
+    } catch {
+      continue;
+    }
+    if (search.status !== 200) continue;
+    const numbers = new Set();
+    for (const item of parseSearch(search.text)) {
+      const info = episodeInfo(item.slug);
+      if (!info.episode) continue;
+      const score = Math.max(titleScore(title, info.base), titleScore(title, item.label) * 0.8);
+      if (score >= 0.6) numbers.add(info.episode);
+    }
+    if (numbers.size) return [...numbers].sort((a, b) => a - b);
+  }
+  return [];
+}

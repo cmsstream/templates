@@ -13,6 +13,7 @@
 //     → { status, kind, embeds: [{ server, url, language }], streams: [...], trace: [...] } (+ cmsId, audio, intro, outro)
 //   GET /anime-adult/{anilistId}/{episode}[&direct=1]   (also /hentai/... and the /api/... prefix)
 //     → { status, kind: "anime_adult", embeds: [], streams: [...], trace: [...] }
+//   GET /anime-adult/{anilistId}/episodes               the episode numbers of the sources (AniList has none)
 //     Embeds are local URL builders (instant). The direct streams run only with direct=1: the browser tries the embeds
 //     first and asks direct=1 when all of them failed.
 // Manga routes (X-Media-Key: <MANGA_MEDIA_KEY>): see manga_finder/index.mjs.
@@ -96,6 +97,14 @@ export function createProvider({
         const audio = url.searchParams.get("audio") === "dub" ? "dub" : "sub";
         const answer = await animeFinder.answer({ kind: "anime", anilistId, episode, audio }, { direct });
         log(`anime_finder ${anilistId}:${episode}:${audio}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
+        return send(200, answer);
+      }
+      // --- Adult anime episode list: /anime-adult/{anilistId}/episodes (also /hentai/... and /api/...) ---
+      if ((match = clean.match(/^\/(?:anime-adult|hentai)\/([^/]+)\/episodes$/))) {
+        const anilistId = positive(match[1]);
+        if (!anilistId) return send(400, empty({ error: "bad anilistId" }));
+        const answer = await adultFinder.episodes(anilistId);
+        log(`hentai_finder episodes ${anilistId} -> ${answer.episodes.length} episode(s)`);
         return send(200, answer);
       }
       // --- Adult anime: /anime-adult/{anilistId}/{episode}[&direct=1] (also /hentai/... and /api/...) ---

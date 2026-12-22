@@ -12,20 +12,20 @@
 // the same question at the same time is asked once. Only direct=1 runs the sources.
 import { buildAdultEmbeds } from "./embeds.mjs";
 import { createHttp } from "./http.mjs";
-import { find as findHentaiGasm } from "./sources/hentaigasm.mjs";
-import { find as findHentaiHaven } from "./sources/hentaihaven.mjs";
-import { find as findHentaiSea } from "./sources/hentaisea.mjs";
-import { find as findHentaiWorld } from "./sources/hentaiworld.mjs";
+import { find as findHentaiGasm, listEpisodes as listHentaiGasmEpisodes } from "./sources/hentaigasm.mjs";
+import { find as findHentaiHaven, listEpisodes as listHentaiHavenEpisodes } from "./sources/hentaihaven.mjs";
+import { find as findHentaiSea, listEpisodes as listHentaiSeaEpisodes } from "./sources/hentaisea.mjs";
+import { find as findHentaiWorld, listEpisodes as listHentaiWorldEpisodes } from "./sources/hentaiworld.mjs";
 
 const message = (error) => (error instanceof Error ? error.message : String(error));
 const none = () => ({ start: 0, end: 0 });
 const embedTrace = (count) => ({ provider: "embeds", step: "embed", status: "ok", ms: 0, note: `${count} embed(s)` });
 
 export const defaultFinders = [
-  { name: "hentaiworld", find: findHentaiWorld },
-  { name: "hentaihaven", find: findHentaiHaven },
-  { name: "hentaisea", find: findHentaiSea },
-  { name: "hentaigasm", find: findHentaiGasm },
+  { name: "hentaiworld", find: findHentaiWorld, episodes: listHentaiWorldEpisodes },
+  { name: "hentaihaven", find: findHentaiHaven, episodes: listHentaiHavenEpisodes },
+  { name: "hentaisea", find: findHentaiSea, episodes: listHentaiSeaEpisodes },
+  { name: "hentaigasm", find: findHentaiGasm, episodes: listHentaiGasmEpisodes },
 ];
 
 const ANILIST_QUERY =
@@ -105,7 +105,8 @@ function withTimeout(promise, ms, label) {
 
 /**
  * lookup: async (anilistId, http) -> { titles, episodes, adult } (lookupAniList by default; a fake in the tests).
- * finders: [{ name, find({ titles, episode, http, deadline }) -> { streams, note } }] (defaultFinders).
+ * finders: [{ name, find({ titles, episode, http, deadline }) -> { streams, note },
+ *             episodes?({ titles, http, deadline }) -> number[] }] (defaultFinders).
  * http: createHttp() or a fake with get(session, url, options) in the tests.
  */
 export function createHentaiFinder({
@@ -225,5 +226,55 @@ export function createHentaiFinder({
     }
   }
 
-  return { answer };
+  /** The episode numbers of one title from the sources (for a title whose AniList entry has episodes: null).
+   *  Returns { status, kind, cmsId, episodes: [1, 2, ...], trace }. Kept CACHE_SECONDS in memory. */
+  async function episodes(anilistId) {
+    const cacheKey = `episodes:${anilistId}`;
+    const saved = cache.get(cacheKey);
+    if (saved && saved.until > Date.now()) return saved.answer;
+    if (inflight.has(cacheKey)) return inflight.get(cacheKey);
+    const run = (async () => {
+      let info;
+      try {
+        info = await titleInfo(anilistId);
+      } catch (error) {
+        return {
+          status: "ok", kind: "anime_adult", cmsId: anilistId, episodes: [],
+          trace: [{ provider: "anilist", step: "lookup", status: "error", ms: 0, note: message(error) }],
+        };
+      }
+      const deadline = Date.now() + sourceTimeoutMs;
+      const trace = [];
+      const lists = await Promise.all(finders.map(async (finder) => {
+        if (typeof finder.episodes !== "function") return [];
+        const start = Date.now();
+        try {
+          const result = await withTimeout(
+            Promise.resolve().then(() => finder.episodes({ anilistId, titles: info.titles, http, deadline })),
+            sourceTimeoutMs,
+            finder.name,
+          );
+          const raw = Array.isArray(result) ? result : Array.isArray(result?.episodes) ? result.episodes : [];
+          const numbers = [...new Set(raw.map(Number).filter((n) => Number.isInteger(n) && n > 0 && n <= 2000))].sort((a, b) => a - b);
+          trace.push({
+            provider: finder.name, step: "episodes", status: numbers.length ? "ok" : "empty", ms: Date.now() - start,
+            note: numbers.length ? `${numbers.length} episode(s)` : "no episode list",
+          });
+          return numbers;
+        } catch (error) {
+          trace.push({ provider: finder.name, step: "episodes", status: "error", ms: Date.now() - start, note: message(error) });
+          return [];
+        }
+      }));
+      const numbers = [...new Set(lists.flat())].sort((a, b) => a - b);
+      const answer = { status: "ok", kind: "anime_adult", cmsId: anilistId, episodes: numbers, trace };
+      if (cache.size > 500) cache.clear();
+      cache.set(cacheKey, { until: Date.now() + cacheSeconds * 1000, answer });
+      return answer;
+    })().finally(() => inflight.delete(cacheKey));
+    inflight.set(cacheKey, run);
+    return run;
+  }
+
+  return { answer, episodes };
 }

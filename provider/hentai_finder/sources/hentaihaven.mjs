@@ -146,3 +146,41 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
   }
   return { streams: [], note };
 }
+
+/** The episode numbers of the matching series (from the episode links of its watch page). */
+export async function listEpisodes({ titles, http, deadline = Infinity }) {
+  for (const title of titles.slice(0, 3)) {
+    if (Date.now() > deadline) break;
+    let search;
+    try {
+      const query = new URLSearchParams({ per_page: "24", live: "1", locale: "en", orderby: "date", order: "desc", search: title });
+      search = await http.get(name, `${API}?${query}`, {
+        referer: `${BASE}/search/?q=${encodeURIComponent(title)}`, headers: { Accept: "application/json" }, timeoutMs: 6000,
+      });
+    } catch {
+      continue;
+    }
+    if (search.status !== 200) continue;
+    const ranked = parseSearch(search.text)
+      .map((item) => ({ ...item, score: titleScore(title, item.title) }))
+      .filter((item) => item.score >= 0.6)
+      .sort((a, b) => b.score - a.score);
+    for (const item of ranked.slice(0, 2)) {
+      if (Date.now() > deadline) break;
+      let page;
+      try {
+        page = await http.get(name, `${BASE}/watch/${item.slug}/`, { referer: REFERER, timeoutMs: 6000 });
+      } catch {
+        continue;
+      }
+      if (page.status !== 200) continue;
+      const episodeRe = new RegExp(
+        `href=["'](?:https?:\\/\\/${escapeRegex("hentaihaven.xxx")})?(\\/watch\\/${escapeRegex(item.slug)}\\/episode-(\\d+)\\/?)["']`, "g",
+      );
+      const numbers = new Set([...page.text.matchAll(episodeRe)].map((match) => Number(match[2])).filter((n) => n > 0));
+      if (!numbers.size && extractM3u8(page.text)) numbers.add(1);
+      if (numbers.size) return [...numbers].sort((a, b) => a - b);
+    }
+  }
+  return [];
+}
