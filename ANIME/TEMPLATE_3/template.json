@@ -36,13 +36,7 @@
     "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
   ],
   "replicas": [
-    "anify",
-    "kitsune_replica",
-    "consumet",
-    "aniwatch",
-    "miruro",
-    "anivexa",
-    "kuhi"
+    "anime_replica"
   ],
   "static": true,
   "worker": "cms-tpl-anime-template-3"

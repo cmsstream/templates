@@ -1,83 +1,109 @@
 # Provider (`provider/`)
 
-One small HTTP service for every website: it replaces the MOVIES-TV movie finder (`MOVIES-TV/finder`, `FINDER_KEY`)
-and the kitsune_replica gateway (`CMS/gateway`, `REPLICA_KEY`), with one key and one container on the VPS.
+One service for every website, with **one module for each kind of media**. Each module has its own folder, routes,
+tests and error handling: when something breaks, its folder and its `/health` entry say where.
 
 ```
-Cloudflare video proxy Worker of the website (REPLICA_URL = provider, or provider/api for anime)
-  └─ GET {provider}/movie/{tmdbId}?imdb=tt…[&direct=1]           movies   (direct: kit/movie-providers.ts)
-     GET {provider}/series/{tmdbId}/{season}/{episode}[?direct=1] series   (also /tv/… and /api/… prefix)
-     GET {provider}/anime/{anilistId}/{episode}?audio=sub|dub[&direct=1]   anime (direct: kitsune_replica upstream)
-        → { status, kind, embeds: [{ server, url, language }], streams: [...], trace: [...] }
+provider/
+  server.mjs           one HTTP server (port 8792), one PROVIDER_KEY for the video routes, MANGA_MEDIA_KEY for manga
+  movie_finder/        movies + TV series
+    embeds.mjs         ~27 iframe embed hosts (URL builders, no network: instant)
+    index.mjs          answer(question, { direct }) → embeds + direct streams (cache)
+    providers.ts       direct sources: VixSrc, VidRock, VidPrime (bundled to providers.mjs at build)
+  anime_finder/        anime
+    embeds.mjs         AniSrc iframe player (AniList id)
+    index.mjs          answer(question, { direct }) → AniSrc + the in-process anime sources
+    sources/           the anime site providers + extractors (in-process, no other container, no HTTP hop)
+  manga_finder/        manga pictures (cms_manga_api)
+    index.mjs          /manga/image, /manga/harvest, /manga/status
+    harvester.mjs      Playwright Chromium: the Cloudflare clearance cookie
+    fetch.mjs          wreq-js: Chrome TLS fetch of one picture with the cookie
+    cache.mjs          disk LRU (CACHE_DIR)
+    state.mjs          clearance state (Redis when REDIS_URL, else state.json)
+  shared/redis.mjs     tiny Redis client (REDIS_URL) shared by anime cache and manga state
+  tests/               node --test provider/tests/*.test.mjs (no network, no browser)
 ```
 
-- **Embeds** (`provider/embeds.mjs`): ~27 movie/series hosts + AniSrc for anime, URL builders only — no network, instant.
-  The browser tries them first in an iframe (the video never passes through the Worker or the VPS); it asks the Worker
-  again with `direct=1` when all of them failed.
-- **Direct streams** (only with `direct=1`, or always on the legacy routes): our extractors — `kit/movie-providers.ts`
-  for movies/series (VixSrc, VidRock, VidPrime) and the kitsune_replica upstream (`KITSUNE_URL`) for anime (episode
-  list → providers in batches of 3). Answers are kept `CACHE_SECONDS` (default 600) in memory; the same question at
-  the same time is asked once.
-- **Legacy routes** (the current Workers and the gateway keep working without a change):
-  - `GET /watch/movie/{tmdbId}` and `GET /watch/tv/{tmdbId}/{season}/{episode}` → same as `/movie` / `/series` with
-    `direct=1` (the movie finder contract).
-  - `GET /api/...` with `Bearer PROVIDER_KEY` → forwarded to `KITSUNE_URL` (episodes, watch).
-  - `GET /api/proxy?...&exp=&sig=` → signed playlist/segment links of kitsune_replica (no Bearer; the HMAC is the key),
-    playlists rewritten with the same `exp` and signature per line.
+## Routes
 
-## Endpoints
+`GET /health` (open): `{ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", manga_finder: "ok" } }`.
+
+Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 
 | Request | Answer |
 | --- | --- |
-| `GET /health` | `{ "ok": true }` (open) |
-| `GET /movie/{tmdbId}?imdb=tt…[&direct=1]` | `{ status, kind: "movie", embeds, streams, trace }` |
-| `GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]` | `{ status, kind: "tv", embeds, streams, trace }` |
+| `GET /movie/{tmdbId}?imdb=tt…[&direct=1]` | `{ status, kind: "movie", embeds: [{ server, url, language }], streams, trace }` |
+| `GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]` | `{ status, kind: "tv", embeds, streams, trace }` (`/tv/…` and `/api/…` prefix work too) |
 | `GET /anime/{anilistId}/{episode}?audio=sub\|dub[&direct=1]` | `{ status, kind: "anime", cmsId, audio, embeds, streams, intro, outro, trace }` |
-| `GET /watch/movie/…`, `/watch/tv/…` | legacy movie finder (direct=1 by default) |
-| `GET /api/…`, `/api/proxy?…&exp=&sig=` | legacy kitsune_replica gateway |
 
-`/api/movie/…`, `/api/series/…`, `/api/anime/…` work too (when the CMS API link address ends with `/api`).
-`Authorization: Bearer <PROVIDER_KEY>` is needed on all but `/health` and `/api/proxy`.
-Errors: `400` bad id / imdb / audio; `403` missing or wrong key (or bad signature); `404` other paths; `405` other
-methods. A direct extraction that throws on `/movie`, `/series` or `/anime` still answers `200` with the embeds and an
-error line in `trace`; the legacy `/watch/…` routes answer `500` like the old finder.
+- **Embeds** are local URL builders: instant, no network. The browser tries them first (iframe) and asks the same route
+  with `direct=1` only when all of them failed.
+- **Direct streams** (the finder side) run only with `direct=1`: signed `/proxy` links through the Cloudflare Worker.
+  Answers are kept `CACHE_SECONDS` (default 600) in memory. A failing extractor still answers `200` with the embeds
+  and an error line in `trace`.
+
+Manga routes — `X-Media-Key: <MANGA_MEDIA_KEY>` (the CMS `public_manga_image` relay sends it):
+
+| Request | Answer |
+| --- | --- |
+| `GET /manga/image?path=/chapters/…` | the picture bytes (`X-Media-Cache: HIT\|MISS`), disk cache first, else fetched with the clearance cookie |
+| `POST /manga/harvest` | a new clearance cookie now (headless Chromium, ~5–20 s) |
+| `GET /manga/status` | the state of the cookie and of the cache |
+
+Errors: `400` bad id/imdb; `403` wrong/missing key; `404` unknown path; `405` wrong method; `422` missing `path`;
+`502` the API refused / harvest failed (with `{ detail }`).
+
+## Environment
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `PROVIDER_KEY` | — (required) | Bearer of the video routes = Secret key of the `anime_replica` / `movie_replica` API links in the CMS |
+| `MANGA_MEDIA_KEY` | `PROVIDER_KEY` | `X-Media-Key` of the manga routes = `MANGA_MEDIA_KEY` of the CMS |
+| `MANGA_API_BASE` | `https://mangadot.net` | the manga API |
+| `CACHE_DIR` / `CACHE_MAX_MB` | `/data/cache` / `8000` | disk cache of the manga pictures (and `state.json`) |
+| `COOKIE_MAX_AGE` / `HARVEST_COOLDOWN` | `1500` s / `8` s | clearance lifetime / pause after a failed harvest |
+| `MANGA_PROXY` | — | optional residential proxy for the browser and the fetcher |
+| `REDIS_URL` | — | optional: keeps the anime cache and the manga clearance state across restarts |
+| `PORT` | `8792` | listen port |
 
 ## Run it
 
-Docker (build context = the `TEMPLATES` folder):
+Docker (build context = the `TEMPLATES` folder; image ~1.5–2 GB: Node + Chromium):
 
 ```bash
 docker build -f provider/Dockerfile -t cms-provider .
 docker run -d --name provider -p 8792:8792 \
-  -e PROVIDER_KEY="$(openssl rand -hex 24)" \
-  -e KITSUNE_URL="http://kitsune:3000" \
-  cms-provider
+  -e PROVIDER_KEY="$(openssl rand -hex 24)" -e MANGA_MEDIA_KEY="$(openssl rand -hex 24)" \
+  -v provider-data:/data cms-provider
 ```
 
-On the VPS (`vps-deploy/docker-compose.yml`), the `provider` service replaces `templates` and `kitsune-gateway`
-(`kitsune` stays as its internal upstream); Caddy gives it `provider.scoplit.com`.
+On the VPS (`vps-deploy/`): `docker-compose.yml` runs **caddy + cms + provider** only, `Caddyfile` serves
+`cms.scoplit.com` and `provider.scoplit.com`, `env/provider.env` holds the keys. The CMS `env/cms.env` has
+`MANGA_MEDIA_URL=http://provider:8792/manga` and the same `MANGA_MEDIA_KEY`.
 
 Without Docker:
 
 ```bash
 cd TEMPLATES
-npx --yes esbuild@0.25.0 kit/movie-providers.ts --bundle --format=esm --platform=node --outfile=provider/providers.mjs
-PROVIDER_KEY=dev-key KITSUNE_URL=http://127.0.0.1:3000 PORT=8792 node provider/server.mjs
+npm --prefix provider install
+npx --yes esbuild@0.25.0 provider/movie_finder/providers.ts --bundle --format=esm --platform=node --outfile=provider/movie_finder/providers.mjs
+PROVIDER_KEY=dev-key MANGA_MEDIA_KEY=dev-media PORT=8792 node provider/server.mjs
 ```
 
-## Wire it in the CMS (no CMS change)
+## CMS wiring (no CMS code change)
 
-Keep the two existing API link formats, both with the same key:
+| API link | Format | Address | Category |
+| --- | --- | --- | --- |
+| Movie replica | `movie_replica` | `https://provider.scoplit.com` | movies |
+| Anime replica | `anime_replica` | `https://provider.scoplit.com/api` | anime |
 
-| API link | Address | Category |
-| --- | --- | --- |
-| Movie replica (`movie_replica`) | `https://provider.scoplit.com` | movies |
-| kitsune replica (`kitsune_replica`) | `https://provider.scoplit.com/api` | anime |
-
-`cloudflare.replica_finder()` already accepts both formats; Save and publish redeploys the proxy Workers
-(`proxy_version` hashes the address and key).
+Both use the same key (`PROVIDER_KEY`). `cloudflare.replica_finder()` accepts both formats; Save and publish deploys
+the proxy Workers with `REPLICA_URL` / `REPLICA_KEY`. Manga: `MANGA_MEDIA_URL=http://provider:8792/manga` in the CMS.
 
 ## Tests
 
-`node --test kit-tests/provider.test.mjs` (in `TEMPLATES`; also run by the static templates workflow). The tests use a
-fake `find` and a fake kitsune upstream on `127.0.0.1`; no network.
+`node --test provider/tests/*.test.mjs` (in `TEMPLATES`; also run by the static templates workflow):
+
+- `provider.test.mjs` — embed registry, `/health`, movie/series/anime routes, in-process anime sources load, cache, errors
+- `movie_providers.test.mjs` — the direct movie sources and the signed Worker links (16 tests, no network)
+- `manga_finder.test.mjs` — key, paths, disk cache, challenge → harvest → retry, cooldown, harvest/status routes

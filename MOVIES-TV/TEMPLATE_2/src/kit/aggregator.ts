@@ -1,7 +1,7 @@
 // KIT: shared by all templates. Edit in TEMPLATES/kit, then run `node sync-kit.mjs`.
 // The aggregator route: a template written for an aggregator API keeps its code. Only its base address changes:
 //   Anify:   https://api.anify.tv          →  /api/aggregator/anify
-//   kitsune_replica: NEXT_PUBLIC_LOCAL_PROXY_URL    →  /api/aggregator/kitsune_replica
+//   anime_replica:   NEXT_PUBLIC_LOCAL_PROXY_URL    →  /api/aggregator/anime_replica
 // Add src/app/api/aggregator/[...path]/route.ts:
 //   export { aggregator as GET, aggregator as POST } from "@/kit/aggregator";
 // This route sends the call to OUR server for that format (CMS → API links). The CMS writes the address in

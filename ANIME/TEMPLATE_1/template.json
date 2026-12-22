@@ -38,13 +38,7 @@
     "Google Analytics of the original project"
   ],
   "replicas": [
-    "anify",
-    "kitsune_replica",
-    "consumet",
-    "aniwatch",
-    "miruro",
-    "anivexa",
-    "kuhi"
+    "anime_replica"
   ],
   "static": true,
   "worker": "cms-tpl-anime-template-1"

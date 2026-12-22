@@ -1,26 +1,24 @@
-// The provider — one service on the VPS for every website (movies, TV series, anime; manga comes later):
-// it replaces the MOVIES-TV movie finder (FINDER_KEY) and the kitsune_replica gateway (REPLICA_KEY), with one key.
+// The provider — one service of the VPS for every website, with one module for each kind of media:
+//   movie_finder/   /movie/{tmdbId}, /series/{tmdbId}/{season}/{episode}   embeds + direct movie/TV streams
+//   anime_finder/   /anime/{anilistId}/{episode}?audio=sub|dub            embeds + direct anime streams
+//   manga_finder/   /manga/image, /manga/harvest, /manga/status           manga pictures (clearance cookie, disk cache)
+// Every module has its own folder, its own tests and its own error handling: a failure of one does not stop the others.
+// GET /health is open and shows the modules; the video routes and the manga routes answer only their key.
 //
-// New unified routes (Authorization: Bearer <PROVIDER_KEY>):
+// Video routes (Authorization: Bearer <PROVIDER_KEY>):
 //   GET /movie/{tmdbId}?imdb=tt…[&direct=1]
-//   GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]      (/tv/... and /api/... prefix work too)
+//   GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]      (/tv/… and the /api/… prefix work too)
 //   GET /anime/{anilistId}/{episode}?audio=sub|dub[&direct=1]
 //     → { status, kind, embeds: [{ server, url, language }], streams: [...], trace: [...] } (+ cmsId, audio, intro, outro)
-//     Embeds are local URL builders (provider/embeds.mjs): instant, no network. The direct streams (our extractors,
-//     kit/movie-providers.ts for movies; kitsune_replica for anime) run only with direct=1. The browser tries the
-//     embeds first and asks direct=1 when all of them failed.
-//
-// Legacy routes (the current video proxy Worker and gateway keep working without a change):
-//   GET /watch/movie/{tmdbId}, /watch/tv/{tmdbId}/{season}/{episode}   same as /movie, /series with direct=1
-//   GET /api/...                                                      kitsune_replica (Bearer; forwarded upstream)
-//   GET /api/proxy?...&exp=&sig=                                      signed playlist / segment links of kitsune_replica
-//
-// GET /health is open. Direct answers are kept CACHE_SECONDS (default 600) in memory; the same question at the same
-// time is asked once.
+//     Embeds are local URL builders (instant). The direct streams run only with direct=1: the browser tries the embeds
+//     first and asks direct=1 when all of them failed.
+// Manga routes (X-Media-Key: <MANGA_MEDIA_KEY>): see manga_finder/index.mjs.
 import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { PROXY_PATH, createAnime, same } from "./anime.mjs";
-import { buildEmbeds } from "./embeds.mjs";
+import { createAnimeFinder } from "./anime_finder/index.mjs";
+import { createMangaFinder } from "./manga_finder/index.mjs";
+import { createMovieFinder } from "./movie_finder/index.mjs";
 
 const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const CORS = {
@@ -31,122 +29,48 @@ const CORS = {
 const positive = (text, max = 9) => (new RegExp(`^\\d{1,${max}}$`).test(String(text)) && Number(text) > 0 ? Number(text) : 0);
 const message = (error) => (error instanceof Error ? error.message : String(error));
 const empty = (extra = {}) => ({ status: "error", embeds: [], streams: [], trace: [], ...extra });
-const embedTrace = (count) => ({ provider: "embeds", step: "embed", status: "ok", ms: 0, note: `${count} embed(s)` });
-
-function mergeEmbeds(...lists) {
-  const seen = new Set();
-  const all = [];
-  for (const list of lists) {
-    for (const item of list || []) {
-      if (!item || typeof item.url !== "string" || !item.url.startsWith("https://") || seen.has(item.url)) continue;
-      seen.add(item.url);
-      all.push(item);
-    }
-  }
-  return all;
-}
+const same = (a, b) => {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && timingSafeEqual(x, y);
+};
 
 /**
- * The handler of the provider.
- * find(question) → { streams, trace }      movieStreams() of kit/movie-providers.ts (or a fake in the tests).
- * kitsuneUrl                                KITSUNE_URL (the kitsune container, e.g. http://kitsune:3000).
- * key                                       PROVIDER_KEY (the Bearer key of the CMS API links).
+ * find(question) → { streams, trace }      movieStreams() of movie_finder/providers.ts (a fake in the tests).
+ * key                                        PROVIDER_KEY (Bearer of the video routes).
+ * mangaKey                                   MANGA_MEDIA_KEY (X-Media-Key of the manga routes; key by default).
+ * anime / manga                              options of the modules (a fake anime sources engine, a test cache…).
  */
-export function createProvider({ find, kitsuneUrl = "", key, cacheSeconds = 600, log = () => {}, fetchImpl } = {}) {
-  const anime = createAnime({ upstream: kitsuneUrl, key, fetchImpl, log });
-  const cache = new Map();
-  const inflight = new Map();
-
-  /** One direct answer in memory: the same question at the same time asks once. */
-  async function remembered(cacheKey, work) {
-    const saved = cache.get(cacheKey);
-    if (saved && saved.until > Date.now()) return saved.answer;
-    if (inflight.has(cacheKey)) return inflight.get(cacheKey);
-    const run = (async () => {
-      const answer = await work();
-      if (cache.size > 500) cache.clear();
-      cache.set(cacheKey, { until: Date.now() + cacheSeconds * 1000, answer });
-      return answer;
-    })().finally(() => inflight.delete(cacheKey));
-    inflight.set(cacheKey, run);
-    return run;
-  }
-
-  async function movieAnswer(question, direct, legacy) {
-    const embeds = buildEmbeds(question);
-    const summary = embedTrace(embeds.length);
-    if (!direct) {
-      return { status: "ok", kind: question.kind, embeds, streams: [], trace: [summary] };
-    }
-    const cacheKey = `${question.kind}:${question.tmdbId}${question.kind === "tv" ? `:${question.season}:${question.episode}` : ""}${question.imdbId ? `:${question.imdbId}` : ""}`;
-    try {
-      const found = await remembered(cacheKey, async () => {
-        const answer = await find(question);
-        return {
-          streams: Array.isArray(answer?.streams) ? answer.streams : [],
-          trace: (Array.isArray(answer?.trace) ? answer.trace : []).map(({ provider, step, status, ms, note }) => ({ provider, step, status, ms, note })),
-        };
-      });
-      return { status: "ok", kind: question.kind, embeds, streams: found.streams, trace: [summary, ...found.trace] };
-    } catch (error) {
-      if (legacy) throw error;
-      log(`direct ${cacheKey} → error: ${message(error)}`);
-      return {
-        status: "ok", kind: question.kind, embeds, streams: [],
-        trace: [summary, { provider: "direct", step: "source", status: "error", ms: 0, note: message(error) }],
-      };
-    }
-  }
-
-  async function animeAnswer(question, direct, legacy) {
-    const embeds = buildEmbeds(question);
-    const summary = embedTrace(embeds.length);
-    const base = { status: "ok", kind: "anime", cmsId: question.anilistId, audio: question.audio };
-    const none = { start: 0, end: 0 };
-    if (!direct) {
-      return { ...base, embeds, streams: [], intro: none, outro: none, trace: [summary] };
-    }
-    const cacheKey = `anime:${question.anilistId}:${question.episode}:${question.audio}`;
-    try {
-      const found = await remembered(cacheKey, async () => {
-        const answer = await anime.watch(question);
-        return {
-          streams: Array.isArray(answer.streams) ? answer.streams : [],
-          embeds: Array.isArray(answer.embeds) ? answer.embeds : [],
-          intro: answer.intro || none,
-          outro: answer.outro || none,
-          trace: Array.isArray(answer.trace) ? answer.trace : [],
-        };
-      });
-      return {
-        ...base, embeds: mergeEmbeds(embeds, found.embeds), streams: found.streams,
-        intro: found.intro, outro: found.outro, trace: [summary, ...found.trace],
-      };
-    } catch (error) {
-      if (legacy) throw error;
-      log(`direct ${cacheKey} → error: ${message(error)}`);
-      return {
-        ...base, embeds, streams: [], intro: none, outro: none,
-        trace: [summary, { provider: "direct", step: "anime", status: "error", ms: 0, note: message(error) }],
-      };
-    }
-  }
+export function createProvider({
+  find,
+  key,
+  mangaKey = key,
+  cacheSeconds = 600,
+  log = () => {},
+  anime = {},
+  manga = {},
+} = {}) {
+  const movieFinder = createMovieFinder({ find, cacheSeconds, log });
+  const animeFinder = createAnimeFinder({ cacheSeconds, log, ...anime });
+  const mangaFinder = createMangaFinder({ key: mangaKey, log, ...manga });
 
   return async function handle(request, response) {
     const send = (status, body) => {
       response.writeHead(status, headers);
       response.end(JSON.stringify(body));
     };
-    const raw = request.url || "/";
-    const url = new URL(raw, "http://provider.local");
+    const url = new URL(request.url || "/", "http://provider.local");
     if (request.method === "OPTIONS") {
       response.writeHead(204, CORS);
       return response.end();
     }
-    if (url.pathname === PROXY_PATH) return anime.proxy(request, response, raw);
     if (url.pathname === "/health") {
       response.writeHead(200, headers);
-      return response.end(JSON.stringify({ ok: true }));
+      return response.end(JSON.stringify({ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", manga_finder: "ok" } }));
+    }
+    // The manga finder has its own key (X-Media-Key: the CMS relay sends it).
+    if (url.pathname === "/manga" || url.pathname.startsWith("/manga/")) {
+      return mangaFinder.handle(request, response, url);
     }
     if (request.method !== "GET" && request.method !== "HEAD") return send(405, empty({ error: "method not allowed" }));
     const token = String(request.headers.authorization || "").replace(/^Bearer\s+/i, "");
@@ -164,8 +88,8 @@ export function createProvider({ find, kitsuneUrl = "", key, cacheSeconds = 600,
         const episode = positive(match[2], 5);
         if (!anilistId || !episode) return send(400, empty({ error: "bad anilistId or episode" }));
         const audio = url.searchParams.get("audio") === "dub" ? "dub" : "sub";
-        const answer = await animeAnswer({ kind: "anime", anilistId, episode, audio }, direct, false);
-        log(`anime:${anilistId}:${episode}:${audio}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
+        const answer = await animeFinder.answer({ kind: "anime", anilistId, episode, audio }, { direct });
+        log(`anime_finder ${anilistId}:${episode}:${audio}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
         return send(200, answer);
       }
       // --- Movie: /movie/{tmdbId}?imdb=tt…[&direct=1] (also /api/movie/...) ---
@@ -174,11 +98,11 @@ export function createProvider({ find, kitsuneUrl = "", key, cacheSeconds = 600,
         const tmdbId = positive(match[1]);
         if (!tmdbId) return send(400, empty({ error: "bad tmdbId" }));
         const question = { kind: "movie", tmdbId, ...(imdb ? { imdbId: imdb } : {}) };
-        const answer = await movieAnswer(question, direct, false);
-        log(`movie:${tmdbId}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
+        const answer = await movieFinder.answer(question, { direct });
+        log(`movie_finder movie:${tmdbId}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
         return send(200, answer);
       }
-      // --- Series: /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1] (/tv/... and /api/... too) ---
+      // --- Series: /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1] (/tv/… and /api/… too) ---
       if ((match = clean.match(/^\/(?:series|tv)\/([^/]+)\/([^/]+)\/([^/]+)$/))) {
         if (imdb && !/^tt\d{6,9}$/.test(imdb)) return send(400, empty({ error: "bad imdb" }));
         const tmdbId = positive(match[1]);
@@ -186,33 +110,10 @@ export function createProvider({ find, kitsuneUrl = "", key, cacheSeconds = 600,
         const episode = positive(match[3], 5);
         if (!tmdbId || !season || !episode) return send(400, empty({ error: "bad tmdbId, season or episode" }));
         const question = { kind: "tv", tmdbId, season, episode, ...(imdb ? { imdbId: imdb } : {}) };
-        const answer = await movieAnswer(question, direct, false);
-        log(`tv:${tmdbId}:${season}:${episode}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
+        const answer = await movieFinder.answer(question, { direct });
+        log(`movie_finder tv:${tmdbId}:${season}:${episode}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
         return send(200, answer);
       }
-      // --- Legacy movie finder paths of the current video proxy Worker (direct=1 by default) ---
-      if ((match = path.match(/^\/watch\/movie\/([^/]+)$/))) {
-        if (imdb && !/^tt\d{6,9}$/.test(imdb)) return send(400, empty({ error: "bad imdb" }));
-        const tmdbId = positive(match[1]);
-        if (!tmdbId) return send(400, empty({ error: "bad tmdbId" }));
-        const question = { kind: "movie", tmdbId, ...(imdb ? { imdbId: imdb } : {}) };
-        const answer = await movieAnswer(question, true, true);
-        log(`movie:${tmdbId} (legacy) → ${answer.streams.length} stream(s)`);
-        return send(200, answer);
-      }
-      if ((match = path.match(/^\/watch\/tv\/([^/]+)\/([^/]+)\/([^/]+)$/))) {
-        if (imdb && !/^tt\d{6,9}$/.test(imdb)) return send(400, empty({ error: "bad imdb" }));
-        const tmdbId = positive(match[1]);
-        const season = positive(match[2], 4);
-        const episode = positive(match[3], 5);
-        if (!tmdbId || !season || !episode) return send(400, empty({ error: "bad tmdbId, season or episode" }));
-        const question = { kind: "tv", tmdbId, season, episode, ...(imdb ? { imdbId: imdb } : {}) };
-        const answer = await movieAnswer(question, true, true);
-        log(`tv:${tmdbId}:${season}:${episode} (legacy) → ${answer.streams.length} stream(s)`);
-        return send(200, answer);
-      }
-      // --- Legacy kitsune_replica gateway: /api/... (forwarded to KITSUNE_URL, Bearer checked above) ---
-      if (path.startsWith("/api/")) return anime.forward(request, response, raw);
       return send(404, empty({ error: "not found" }));
     } catch (error) {
       log(`error ${path}: ${message(error)}`);
@@ -225,19 +126,27 @@ export function createProvider({ find, kitsuneUrl = "", key, cacheSeconds = 600,
 // --- The server (not when the tests import this file) ---------------------------------------------------------------------
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const key = process.env.PROVIDER_KEY || process.env.FINDER_KEY || "";
+  const key = process.env.PROVIDER_KEY || "";
   if (!key) {
     console.error("PROVIDER_KEY is necessary: the key of the API links in the CMS (Authorization: Bearer …).");
     process.exit(1);
   }
-  // providers.mjs = kit/movie-providers.ts bundled (esbuild; see Dockerfile and README.md).
-  const { movieStreams } = await import("./providers.mjs");
+  // providers.mjs = movie_finder/providers.ts bundled (esbuild; see Dockerfile and README.md).
+  const { movieStreams } = await import("./movie_finder/providers.mjs");
   const port = Number(process.env.PORT || 8792);
   const provider = createProvider({
     find: (question) => movieStreams(question),
-    kitsuneUrl: process.env.KITSUNE_URL || "http://kitsune:3000",
     key,
+    mangaKey: process.env.MANGA_MEDIA_KEY || process.env.MEDIA_KEY || key,
     cacheSeconds: Number(process.env.CACHE_SECONDS || 600),
+    manga: {
+      apiBase: process.env.MANGA_API_BASE || "https://mangadot.net",
+      cacheDir: process.env.CACHE_DIR || "/data/cache",
+      cacheMaxMb: Number(process.env.CACHE_MAX_MB || 8000),
+      cookieMaxAge: Number(process.env.COOKIE_MAX_AGE || 1500),
+      cooldown: Number(process.env.HARVEST_COOLDOWN || 8),
+      proxy: process.env.MANGA_PROXY || "",
+    },
     log: (line) => console.log(new Date().toISOString(), line),
   });
   createServer((request, response) => {

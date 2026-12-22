@@ -1,7 +1,7 @@
-# Movies / TV streams — providers prototype (`kit/movie-providers.ts`)
+# Movies / TV streams — providers prototype (`provider/movie_finder/providers.ts`)
 
 The movie and TV templates (`MOVIES-TV/TEMPLATE_1`, `TEMPLATE_2`) play their streams through the video proxy Worker
-and the Movie replica finder (`MOVIES-TV/finder/`), wired like the anime templates' `kitsune_replica` chain. This module
+and the Movie replica finder (`provider/movie_finder/`), wired like the anime templates' `anime_replica` chain. This module
 is the movie equivalent of `kit/replicas.ts` (anime): it turns a TMDB title into playable streams, using the same
 pipeline as `kitsune-replica` and `@movie-web/providers`:
 
@@ -20,7 +20,7 @@ TMDB title (movie, or TV season + episode)
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Question / stream types, `movieStreams()`, `cleanMovieStreams()` | `kit/movie-providers.ts` | Pure `fetch` (WebCrypto for AES), no browser. Sources run **in parallel**, each cut at `providerTimeoutMs` (14 s). `trace` tells which source/extractor answered or failed |
+| Question / stream types, `movieStreams()`, `cleanMovieStreams()` | `provider/movie_finder/providers.ts` | Pure `fetch` (WebCrypto for AES), no browser. Sources run **in parallel**, each cut at `providerTimeoutMs` (14 s). `trace` tells which source/extractor answered or failed |
 | Working sources (default `MOVIE_SOURCES`) | `vixsrcSource` (rank 100), `vidrockSource` (90), `vidprimeSource` (80) | Ported from `x8rr/movies`, shapes checked live on 2026-12-20: TMDB 550 (movie) and 1396 S1E1 (TV) → 9 / 8 streams, every returned playlist answered `200 #EXTM3U` |
 | Legacy sources + embed extractors (`LEGACY_SOURCES`) | `vidsrcSource`, `twoEmbedSource`, `vidsrcEmbed` (`file:"//base64"` pattern of `@movie-web/providers`), `genericEmbed` (`*`, first `.m3u8`/`.mp4` in the page) | Their pages changed; kept as the reference for porting. Give them with `movieStreams(q, { sources: LEGACY_SOURCES })` |
 | Video proxy links | `proxyQuery()`, `signMovieStreams()` | Same format as the CMS video proxy Worker (`CMS/core/proxy_worker.js`) and `kit/replicas.ts` `proxied()`: `/proxy?url=&referer=&headers=&playlist_key=&exp=&sig=`, `sig = HMAC-SHA256(PROXY_KEY, "/proxy?" + query)` base64url |
@@ -87,11 +87,11 @@ Browser (MOVIES-TV watch page)
               asks the finder: GET {REPLICA_URL}/watch/movie/{tmdbId}   Authorization: Bearer {REPLICA_KEY}
               signs every stream URL: /proxy?url=&referer=&headers=&exp=&sig= (PROXY_KEY)
          └─ hls.js plays the signed .m3u8 through the Worker /proxy (Referer/Origin, playlist rewriting, Range for MP4)
-              └─ MOVIE FINDER (MOVIES-TV/finder/server.mjs): GET /watch/movie/{tmdbId} → movieStreams()
+              └─ MOVIE FINDER (provider/movie_finder/server.mjs): GET /watch/movie/{tmdbId} → movieStreams()
                    → VixSrc + VidRock + VidPrime → streams [{ url, type, server, quality, language, headers, subtitles }]
 ```
 
-- **Finder**: `MOVIES-TV/finder/` (`server.mjs`, `Dockerfile`, `README.md`), tests `kit-tests/movie-finder.test.mjs`
+- **Finder**: `provider/movie_finder/` (`server.mjs`, `Dockerfile`, `README.md`), tests `provider/tests/provider.test.mjs`
   (Bearer key, movie/tv questions, cache, errors). Dumb cache `CACHE_SECONDS` (10 min).
 - **CMS**: format `movie_replica` (migration `0047_movie_replica.py`), `cloudflare.replica_finder()` accepts it (the
   proxy Worker gets `REPLICA_URL`/`REPLICA_KEY` from the Movie replica API link); `MOVIES-TV/*/template.json`:

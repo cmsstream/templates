@@ -1,17 +1,27 @@
-# The unified provider service of the websites (movies, series, anime). Build with the TEMPLATES folder as the context:
+# The provider service of the websites: movie_finder, anime_finder and manga_finder in ONE container.
+# Build with the TEMPLATES folder as the context:
 #   docker build -f provider/Dockerfile -t cms-provider .
-#   docker run -d -p 8792:8792 -e PROVIDER_KEY=<long random> -e KITSUNE_URL=http://kitsune:3000 cms-provider
-FROM node:22-alpine
+#   docker run -d -p 8792:8792 -e PROVIDER_KEY=<long random> -e MANGA_MEDIA_KEY=<long random> -v provider-data:/data cms-provider
+FROM node:22-bookworm-slim
+
+ENV NODE_ENV=production \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
-COPY kit/movie-providers.ts ./movie-providers.ts
+
+# The npm dependencies: wreq-js (Chrome TLS of the anime sources and of the manga pictures), playwright + Chromium
+# (the clearance cookie of the manga API). Installed before the code: the layer stays when only the modules change.
+COPY provider/package.json ./package.json
+RUN npm install --omit=dev && npx playwright install --with-deps chromium
+
 COPY provider/ ./provider/
 
-# kit/movie-providers.ts is TypeScript and imports nothing: esbuild bundles it into provider/providers.mjs (no node_modules needed).
-RUN npx --yes esbuild@0.25.0 ./movie-providers.ts --bundle --format=esm --platform=node --outfile=./provider/providers.mjs \
-    && rm -f ./movie-providers.ts
+# movie_finder/providers.ts is TypeScript and imports nothing: esbuild bundles it into providers.mjs.
+RUN npx --yes esbuild@0.25.0 ./provider/movie_finder/providers.ts --bundle --format=esm --platform=node --outfile=./provider/movie_finder/providers.mjs
 
-ENV PORT=8792
+ENV PORT=8792 \
+    CACHE_DIR=/data/cache
 EXPOSE 8792
-# The key is not baked in the image: give PROVIDER_KEY at run time (VPS env / docker run -e).
+VOLUME /data
+# The keys are not baked in the image: give PROVIDER_KEY and MANGA_MEDIA_KEY at run time (compose env_file).
 CMD ["node", "provider/server.mjs"]

@@ -5,7 +5,7 @@
 //   2. replicaEpisode() asks each replica like the real client of its format: first the episode list, to find the
 //      real provider and episode ID, then the sources of that episode (CMS/docs/research/AGGREGATOR_CONTRACTS.md).
 //   3. cleanStreams() keeps https videos only, removes duplicate addresses, merges subtitles, names each server once.
-// Server code only: the browser never sees the addresses of our servers, except the /proxy of a kitsune_replica replica
+// Server code only: the browser never sees the addresses of our servers, except the /proxy of a anime_replica replica
 // (the video hosts ask for their Referer, so the browser plays HLS and subtitles through it).
 // Logs: each call goes to the server log (Railway → Logs) with its full address, status and time, and into
 // EpisodeAnswer.trace without the address (the page can show it in the browser console). REPLICA_LOG=off stops
@@ -52,7 +52,7 @@ export function replicasFromEnv(): Replica[] {
   }
 }
 
-/** Cloudflare proxy Workers of this website (CMS_PROXY_WORKERS: [{url, key}]). Empty: the kitsune_replica /proxy. */
+/** Cloudflare proxy Workers of this website (CMS_PROXY_WORKERS: [{url, key}]). Empty: the anime_replica /proxy. */
 function proxyWorkers(): Proxy[] {
   try {
     const list = JSON.parse(process.env.CMS_PROXY_WORKERS || "[]");
@@ -72,7 +72,7 @@ function nextProxy(proxies: Proxy[]): Proxy {
   return proxies[proxyTurn++ % proxies.length];
 }
 
-/** The proxy Workers of this website, or the /proxy of the kitsune_replica itself when no Worker is selected. */
+/** The proxy Workers of this website, or the /proxy of the anime_replica itself when no Worker is selected. */
 function proxyList(ask: Ask): Proxy[] {
   const workers = proxyWorkers();
   return workers.length ? workers : [{ base: `${ask.root}/proxy`, key: ask.key }];
@@ -233,7 +233,7 @@ async function aniwatchId(ask: Ask, anilistId: number, titles?: () => Promise<st
   return "";
 }
 
-/** The provider entries of an episodes answer: under "providers" (kitsune_replica, Miruro, Kuhi) or at the top level (Anivexa). */
+/** The provider entries of an episodes answer: under "providers" (anime_replica, Miruro, Kuhi) or at the top level (Anivexa). */
 function providerEpisodes(body: Raw, audio: Audio, n: number) {
   const wrapped = object(body.providers);
   const entries = Object.keys(wrapped).length
@@ -247,7 +247,7 @@ function providerEpisodes(body: Raw, audio: Audio, n: number) {
     .filter((p) => p.episode && text(p.episode.id).includes("watch/"));
 }
 
-/** kitsune_replica, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}.
+/** anime_replica, Miruro-API and Anivexa: /episodes/{id} → the episode ID "watch/{p}/{id}/{sub|dub}/{p}-{n}" → GET /{ID}.
  * MAX_PROVIDERS at the same time; when none of them gives a stream, the next ones. `proxy`: see proxied(). */
 const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
   const all = providerEpisodes(object(await ask(`/episodes/${q.anilistId}`, LIST_SECONDS)), q.audio, q.episode);
@@ -265,7 +265,7 @@ const watchPathVia = (proxy: boolean): Format => async (ask, q, origin) => {
 };
 const watchPath = watchPathVia(false);
 
-/** kitsune_replica /proxy?url=&referer=&headers=&playlist_key=: it sends the Referer, decrypts the Flix manifests (playlist_key)
+/** anime_replica /proxy?url=&referer=&headers=&playlist_key=: it sends the Referer, decrypts the Flix manifests (playlist_key)
  * and rewrites each line of the m3u8 to itself. It reads the whole answer in memory and has no Range: not for MP4. */
 const SIGNED_SECONDS = 6 * 3600; // a signed video link works 6 hours (a long episode, a pause)
 
@@ -317,7 +317,7 @@ const kuhi: Format = async (ask, q, origin) => {
 };
 
 const FORMATS: Record<string, Format> = {
-  anify, consumet, aniwatch, kuhi, kitsune_replica: watchPathVia(true), miruro: watchPath, anivexa: watchPath,
+  anify, consumet, aniwatch, kuhi, anime_replica: watchPathVia(true), miruro: watchPath, anivexa: watchPath,
 };
 
 /** The video formats that this kit can read. */
