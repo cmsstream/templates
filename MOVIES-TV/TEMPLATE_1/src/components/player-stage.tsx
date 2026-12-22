@@ -4,6 +4,7 @@ import { ArrowLeft, Flag, List, Maximize2, Minimize2, SkipForward, X } from "luc
 import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
+import { AdPlace } from "@/kit/ads";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
@@ -19,7 +20,8 @@ type Props = {
 /** The player screen: a black stage, a back arrow and the title on top, a bar at the bottom with episodes, next episode,
  *  full screen. The embeds come first (third-party iframe players from the video proxy Worker), then our direct streams
  *  (signed /proxy links: hls.js / <video>), asked with direct=1 only when no embed works. A video ad (video_start) plays
- *  before the player; without one the player shows at once. */
+ *  before the player; without one the player shows at once. The stage fills the screen; the ads "Below the player" come
+ *  under it, when the visitor scrolls (without ads there is nothing to scroll). */
 export function PlayerStage({ workers, streamPath, poster = "", title, subtitle, backHref, reportHref, next, panel }: Props) {
   const { t, m, ads, language } = useSite();
   const stage = useRef<HTMLDivElement>(null);
@@ -78,7 +80,8 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
 
   const bar = "inline-flex min-h-11 items-center gap-2 rounded-[calc(var(--kit-radius)*0.5)] px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-white";
   return (
-    <div ref={stage} className="kit-on-media fixed inset-0 z-50 flex flex-col overflow-hidden bg-black">
+    <>
+    <div ref={stage} className="kit-on-media relative flex h-dvh flex-col overflow-hidden bg-black">
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 bg-gradient-to-b from-black/80 to-transparent p-3 md:p-5">
         <Link href={backHref} aria-label={m.back} title={m.back} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-white">
           <ArrowLeft className="size-6 rtl:rotate-180" aria-hidden="true" />
@@ -90,7 +93,7 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
       </div>
 
       <div className="relative flex flex-1 items-center justify-center p-6">
-        <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="absolute inset-0 flex items-center justify-center overflow-hidden p-6" onReady={() => setStartedFor(streamPath)}>
+        <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="absolute! inset-0 flex items-center justify-center overflow-hidden p-6" onReady={() => setStartedFor(streamPath)}>
           {loading && !current && <LogoLoader size="cover" />}
           {current?.kind === "embed" && (
             <EmbedFrame
@@ -168,5 +171,9 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
         </aside>
       )}
     </div>
+    <div className="kit-on-media flow-root bg-black px-3 text-white">
+      <AdPlace label={t.ad} ads={ads} place="player" />
+    </div>
+    </>
   );
 }

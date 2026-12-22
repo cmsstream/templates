@@ -6,6 +6,7 @@
 import Hls from "hls.js";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
+import { AdPlace } from "@/kit/ads";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
@@ -97,9 +98,11 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
               <span className="sr-only"> {t.noVideo}</span>
             </p>
           )}
-          <SourceMenu choices={choices} value={chosen} onChange={choose} label={t.server} placement="up" className="absolute left-3 bottom-3 z-20" />
         </div>
       </PreRoll>
+      {/* Under the stage: over it, the button would cover the controls of the embeds. */}
+      <SourceMenu choices={choices} value={chosen} onChange={choose} label={t.server} placement="up" className="mt-3 w-fit" />
+      <AdPlace label={t.ad} ads={ads} place="player" />
     </div>
   );
 }

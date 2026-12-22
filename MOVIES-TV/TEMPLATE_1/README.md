@@ -12,6 +12,7 @@ The idea: an edge-to-edge, dark-first streaming screen in the style of the Netfl
   disables the other filters, as the TMDB catalog ignores them. "Explore titles related to" links come from the genres of the results.
 - `/title/[id]`: full page. Soft navigation to it opens the same content as a modal (`@modal/(.)title/[id]`): Back closes it, a reload shows the page.
 - `/title/[id]/watch?s=1&e=2`: full-screen black player stage (`PlayerStage`, prop `sources`, empty today), episode panel, next episode.
+  The ads "Below the player" are under the stage: the visitor scrolls to them, nothing covers the video.
 - `/me`, `/report`, `/legal`, not-found, error, loading skeletons.
 
 ## Notes
