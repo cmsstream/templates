@@ -55,24 +55,36 @@ export function createMangaDex({
   }
 
   function matchingManga(results, { anilist, mangaupdates, mal, title }) {
-    const wanted = new Set([normalize(title)].filter(Boolean));
-    const byId = results.find((manga) => {
-      const links = manga.attributes?.links || {};
-      return (anilist && String(links.al || "") === String(anilist))
-        || (mangaupdates && String(links.mu || "") === String(mangaupdates))
-        || (mal && String(links.mal || "") === String(mal));
-    });
-    if (byId) return { manga: byId, matched: "id" };
-    // No ID link: accept only a title that is exactly the same (or one title contains the other).
+    const wanted = normalize(title);
+    const link = (manga, key) => String(manga?.attributes?.links?.[key] || "");
+    const namesOf = (manga) => {
+      const a = manga.attributes || {};
+      return [a.title?.en, ...Object.values(a.title || {}), ...(a.altTitles || []).flatMap((item) => Object.values(item || {}))]
+        .filter((value) => typeof value === "string").map(normalize).filter(Boolean);
+    };
+    // 1. Exact AniList / MAL links first (a MangaUpdates link can be shared by a coloured or doujin edition).
+    if (anilist) {
+      const found = results.find((manga) => link(manga, "al") === String(anilist));
+      if (found) return { manga: found, matched: "anilist" };
+    }
+    if (mal) {
+      const found = results.find((manga) => link(manga, "mal") === String(mal));
+      if (found) return { manga: found, matched: "mal" };
+    }
+    if (mangaupdates) {
+      const same = results.filter((manga) => link(manga, "mu") === String(mangaupdates));
+      if (same.length) {
+        const exact = same.find((manga) => wanted && namesOf(manga).includes(wanted));
+        return { manga: exact || same[0], matched: "mangaupdates" };
+      }
+    }
+    // 2. No ID link: accept only a title that is exactly the same (or one title contains the other).
     let best = null;
     for (const manga of results) {
-      const a = manga.attributes || {};
-      const names = [a.title?.en, ...Object.values(a.title || {}), ...(a.altTitles || []).flatMap((item) => Object.values(item || {}))]
-        .filter((value) => typeof value === "string").map(normalize).filter(Boolean);
       let score = 0;
-      for (const name of names) {
-        if (wanted.has(name)) score = Math.max(score, 2);
-        else if ([...wanted].some((want) => name.includes(want) || want.includes(name))) score = Math.max(score, 1);
+      for (const name of namesOf(manga)) {
+        if (wanted && name === wanted) score = Math.max(score, 2);
+        else if (wanted && (name.includes(wanted) || wanted.includes(name))) score = Math.max(score, 1);
       }
       if (score && (!best || score > best.score)) best = { manga, score };
     }
