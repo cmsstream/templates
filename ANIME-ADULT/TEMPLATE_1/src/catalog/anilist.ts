@@ -96,7 +96,9 @@ export async function details(mode: Mode, id: string): Promise<(Details & { idMa
   return {
     ...title, idMal: m.idMal ?? null, people: [...title.people, ...characters],
     units: Array.from({ length: Math.min(title.count ?? 0, 2000) }, (_, i) => ({
-      id: String(i + 1), number: String(i + 1), season: null, name: "", date: "", image: m.streamingEpisodes?.[i]?.thumbnail ?? "",
+      id: String(i + 1), number: String(i + 1), season: null, name: "", date: "",
+      // An episode without its own thumbnail shows the cover of the title.
+      image: m.streamingEpisodes?.[i]?.thumbnail || title.cover || title.banner || "",
       text: "", minutes: title.minutes, pages: null })),
     seasons: [], pictures: [title.banner].filter(Boolean),
     related: (m.relations?.edges ?? []).filter((e: Raw) => permitted(e.node, mode)).map((e: Raw) => ({ ...toTitle(e.node), relation: e.relationType })),

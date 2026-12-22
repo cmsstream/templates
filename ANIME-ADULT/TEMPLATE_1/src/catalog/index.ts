@@ -18,7 +18,8 @@ async function one(site: Site, id: string): Promise<Details | null> {
       full = {
         ...found, count: numbers.length,
         units: numbers.map((number) => ({
-          id: String(number), number: String(number), season: null, name: "", date: "", image: "",
+          id: String(number), number: String(number), season: null, name: "", date: "",
+          image: found.cover || found.banner || "", // no episode thumbnail: the cover of the title
           text: "", minutes: found.minutes, pages: null,
         })),
       };
