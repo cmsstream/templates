@@ -8,7 +8,9 @@
   ],
   "framework": "Next.js 16, React 19",
   "license": "Own code",
-  "apis": {},
+  "apis": {
+    "TMDB_URL": "tmdb"
+  },
   "replicas": [],
   "pages": [
     "/",

@@ -26,8 +26,11 @@ const MEDIA_SECONDS = 7 * 24 * HOUR;
 
 const RULES: Record<string, Rule> = {
   tmdb: {
-    paths: /^\/(genre\/(movie|tv)\/list|trending\/(all|movie|tv)\/week|search\/(multi|movie|tv)|discover\/(movie|tv)|(movie|tv)\/\d{1,9}|tv\/\d{1,9}\/season\/\d{1,3})$/,
-    params: /^(language|page|query|include_adult|sort_by|append_to_response|include_image_language|(with|without)_[a-z_]+(\.[gl]te)?|(primary_release_date|first_air_date|vote_average|vote_count)\.[gl]te)$/,
+    // The last two lines: for the JavaScript of the blog posts.
+    paths: new RegExp("^/(genre/(movie|tv)/list|trending/(all|movie|tv)/week|search/(multi|movie|tv)|discover/(movie|tv)|(movie|tv)/\\d{1,9}|tv/\\d{1,9}/season/\\d{1,3}"
+      + "|trending/(all|movie|tv)/day|(movie|tv)/(popular|top_rated)|movie/(now_playing|upcoming)|tv/(airing_today|on_the_air)"
+      + "|(movie|tv)/\\d{1,9}/(videos|images|credits|similar|recommendations|watch/providers))$"),
+    params: /^(language|page|query|region|year|primary_release_year|first_air_date_year|include_adult|sort_by|append_to_response|include_image_language|(with|without)_[a-z_]+(\.[gl]te)?|(primary_release_date|first_air_date|vote_average|vote_count)\.[gl]te)$/,
     sign(url, headers, key) {
       if (/\/(search|discover)\//.test(url.pathname)) url.searchParams.set("include_adult", "false");
       headers.Authorization = `Bearer ${key}`;

@@ -14,7 +14,7 @@ The CMS sends the domain of each website of the template to this Worker (Cloudfl
 | `/robots.txt`, `/sitemap.xml` | For each domain. |
 | `/api/country` | The country of the visitor (ads). |
 | `/_anilist` | AniList through one cache for all visitors (only for the pages of the same domain). |
-| `/_catalog/<format>/...` | The catalogs of the API links (TMDB, OMDb, MyAnimeList, MangaDex, Comic Vine, Metron, AdultEmbed, PornAPI, cms_manga_api; `keyed.ts`): the Worker adds the key. GET only, only for the pages of the same domain, only the paths that the templates use. One cache for all visitors (1 to 24 hours). Videos that break the rule "no title about minors" (`safety.ts`) never leave the Worker. |
+| `/_catalog/<format>/...` | The catalogs of the API links (TMDB, OMDb, MyAnimeList, MangaDex, Comic Vine, Metron, AdultEmbed, PornAPI, cms_manga_api; `keyed.ts`): the Worker adds the key. GET only, only for the pages of the same domain, only the paths that the templates use (and the lists of TMDB, for the JavaScript of the blog posts). One cache for all visitors (1 to 24 hours). Videos that break the rule "no title about minors" (`safety.ts`) never leave the Worker. |
 | All the pages of a **blog** (`blog.ts`) | The Worker writes the complete HTML: home, `/category/<slug>`, `/<post>`, `/search`, `/legal`, `/_preview/<token>`, `/sitemap.xml` and the IndexNow key file. The posts come from the CMS (`/api/catalog/public/blog`). `blog-code.ts` keeps the HTML, CSS and JavaScript of a post inside the post. A new post shows in about 5 minutes. |
 
 The keys are in the secret `CATALOGS` of the Worker: `[{format, url, key}]`. The CMS writes it at "Save and publish" from the API

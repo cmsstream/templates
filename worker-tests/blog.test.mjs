@@ -145,6 +145,28 @@ test("search, sitemap, robots and the IndexNow proof", async () => {
   assert.notEqual((await get(`/${KEY.replace("0", "f")}.txt`)).text, KEY.replace("0", "f"));
 });
 
+test("the JavaScript of a post asks TMDB without the token", async () => {
+  const cms = globalThis.fetch, sent = [];
+  globalThis.fetch = async (input, init) => {
+    if (!String(input).startsWith("https://tmdb.example")) return cms(input, init);
+    sent.push([String(input), init.headers.Authorization]);
+    return Response.json({ results: [{ id: 1 }] });
+  };
+  const ask = async (path, more = {}, headers = { "Sec-Fetch-Site": "same-origin" }) => handle(new Request(`https://blog.example/_catalog/tmdb${path}`, { headers }), { ...env, ...more }, { waitUntil() {} }, cache);
+  const keys = { CATALOGS: JSON.stringify([{ format: "tmdb", url: "https://tmdb.example/3", key: "secret-token" }]) };
+  for (const path of ["/movie/popular", "/tv/top_rated", "/trending/all/day", "/movie/550/watch/providers", "/discover/movie?with_genres=28&vote_count.gte=500&api_key=mine"]) {
+    const answer = await ask(path, keys);
+    assert.equal(answer.status, 200, path);
+    assert.ok(!(await answer.text()).includes("secret-token"));
+  }
+  assert.ok(sent.every(([url, key]) => key === "Bearer secret-token" && !url.includes("api_key")));
+  for (const path of ["/account", "/movie/550/rating", "/authentication/token/new"]) assert.equal((await ask(path, keys)).status, 403, path);
+  assert.equal((await ask("/movie/popular", keys, { "Sec-Fetch-Site": "cross-site" })).status, 403);
+  assert.equal((await ask("/movie/popular")).status, 404); // no link in the CMS
+  const page = await handle(new Request("https://blog.example/first"), { ...env, ...keys }, { waitUntil() {} }, cache);
+  assert.ok(page.status === 200 && !(await page.text()).includes("secret-token"));
+});
+
 test("no posts yet; and the CMS does not answer", async () => {
   posts = [];
   assert.ok((await get("/")).text.includes("No posts here yet."));
