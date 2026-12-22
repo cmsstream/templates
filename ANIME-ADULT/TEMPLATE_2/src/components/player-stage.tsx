@@ -1,33 +1,93 @@
 "use client";
-// The player screen of an episode. Streaming is not part of this template yet: `sources` is empty today and the stage
-// says so. A later task only fills `sources`. The bar below holds the episode links (children) and the lights switch.
+// The player of one episode (both builds): the video ad (PreRoll), then the direct streams of the video proxy Worker
+// (CMS -> PROXY -> Cloudflare -> provider /anime-adult/{anilistId}/{episode}?direct=1). The streams are signed /proxy
+// links: HLS through hls.js, MP4 through the <video> element. The bar below holds the episode links (children), the
+// "Server" button (one button with flags) and the lights switch.
+import Hls from "hls.js";
 import { Lightbulb, LightbulbOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
+import { LogoLoader } from "@/kit/logo-loader";
+import { EmbedFrame, useBuffering } from "@/kit/player-loading";
+import { PreRoll } from "@/kit/pre-roll";
+import { SourceMenu } from "@/kit/source-menu";
+import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
 import { myWords } from "@/lib/words";
 
-export type Source = { url: string; label: string };
+type Props = {
+  catalogId: string; // AniList id of the title
+  episode: string; // episode number of the page
+  poster: string;
+  reportHref: string;
+  children: React.ReactNode;
+};
 
-export function PlayerStage({ sources, poster, reportHref, children }: {
-  sources: Source[]; poster: string; reportHref: string; children: React.ReactNode;
-}) {
-  const { t, language } = useSite();
+export function PlayerStage({ catalogId, episode, poster, reportHref, children }: Props) {
+  const { t, language, site } = useSite();
   const w = myWords(language);
+  const ads = site?.ads ?? [];
+  const workers = site?.proxy_workers ?? [];
+  const valid = /^\d+$/.test(catalogId) && /^\d+$/.test(episode) && Number(episode) > 0;
+  const path = valid ? `/watch/anime-adult/${catalogId}/${Number(episode)}` : "";
   const [off, setOff] = useState(false);
+  const [startedFor, setStartedFor] = useState("");
+  const ready = !!path && startedFor === path;
+  const source = useWatchSource({ workers, path, ready, language });
+  const { choices, current, chosen, choose, loading, note } = source;
+  const stream = current?.kind === "stream" ? current.stream : undefined;
+  const buffering = useBuffering(stream?.url);
+  const video = useRef<HTMLVideoElement>(null);
+  const currentKey = current?.key ?? "";
+
+  // hls.js for the .m3u8 playlists, the <video> element for the MP4 files. A server that fails gives the next one.
+  useEffect(() => {
+    const element = video.current;
+    if (!element || !stream) return;
+    let hls: Hls | null = null;
+    if (stream.type === "hls" && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true });
+      hls.loadSource(stream.url);
+      hls.attachMedia(element);
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return;
+        hls?.destroy();
+        hls = null;
+        source.fail(currentKey);
+      });
+    } else {
+      element.src = stream.url;
+    }
+    return () => {
+      hls?.destroy();
+      element.removeAttribute("src");
+      element.load();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stream?.url]);
+
+  useEffect(() => { setStartedFor(""); }, [path]);
   useEffect(() => {
     if (!off) return;
     const close = (event: KeyboardEvent) => event.key === "Escape" && setOff(false);
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [off]);
-  const first = sources[0];
+
+  const servers = useMemo(
+    () => choices.map((choice) => ({
+      key: choice.key,
+      server: choice.server,
+      language: choice.language,
+      country: choice.country || (choice.kind === "stream" ? "JP" : ""),
+    })),
+    [choices],
+  );
+
   return (
     <div className="cb-theater" data-lights={off ? "off" : "on"}>
       {off && <button type="button" className="cb-dim" aria-label={w.lightsOn} onClick={() => setOff(false)} />}
-      <div className="cb-stage" role="region" aria-label={w.stage} data-ad-click={first ? "video" : undefined}>
-        {first ? (
-          <video controls playsInline preload="metadata" poster={poster || undefined} src={first.url} aria-label={first.label} />
-        ) : (
+      <div className="cb-stage" role="region" aria-label={w.stage} data-ad-click="video">
+        {!path ? (
           <>
             {poster && <img src={poster} alt="" width={460} height={650} />}
             <div className="cb-stage-note kit-on-media">
@@ -35,10 +95,51 @@ export function PlayerStage({ sources, poster, reportHref, children }: {
               <a href={reportHref}>{t.report}</a>
             </div>
           </>
+        ) : (
+          <PreRoll
+            key={path} ads={ads} poster={poster} label={`${t.watch} ${t.episode} ${episode}`} t={t} className="h-full w-full"
+            onReady={() => setStartedFor(path)}
+          >
+            {loading && !current && <LogoLoader size="cover" />}
+            {current?.kind === "embed" && (
+              <EmbedFrame
+                key={current.key} src={current.embed.url} title={`${t.watch}: ${current.server}`} allow={EMBED_ALLOW}
+                allowFullScreen referrerPolicy="origin" onLoad={() => source.markEmbed(current.key)}
+                className="absolute inset-0 size-full border-0 bg-black"
+              />
+            )}
+            {current?.kind === "stream" && (
+              <>
+                {buffering.waiting && <LogoLoader size="cover" />}
+                <video
+                  ref={video} key={current.stream.url} className="size-full bg-black" controls={buffering.ready}
+                  {...buffering.events} playsInline autoPlay poster={poster || undefined}
+                  onError={() => {
+                    if (current.stream.type !== "hls" || !Hls.isSupported()) source.fail(current.key);
+                  }}
+                >
+                  {(current.stream.subtitles ?? []).map((subtitle) => (
+                    <track key={subtitle.url} kind="subtitles" src={subtitle.url} label={subtitle.language || "Subtitles"} srcLang="en" />
+                  ))}
+                </video>
+              </>
+            )}
+            {!loading && !current && (
+              <div className="cb-stage-note kit-on-media">
+                <p role="status" title={note || undefined}>{t.noVideo}</p>
+                <a href={reportHref}>{t.report}</a>
+              </div>
+            )}
+          </PreRoll>
         )}
       </div>
       <div className="cb-bar">
         {children}
+        {servers.length > 0 && (
+          <SourceMenu
+            choices={servers} value={Math.min(chosen, servers.length - 1)} onChange={choose} label={t.server} placement="up"
+          />
+        )}
         <span className="cb-bar-gap" />
         <button type="button" className="cb-btn cb-ghost" aria-pressed={off} onClick={() => setOff(!off)}>
           {off ? <Lightbulb size={16} aria-hidden="true" /> : <LightbulbOff size={16} aria-hidden="true" />}

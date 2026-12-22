@@ -14,6 +14,11 @@ provider/
     embeds.mjs         AniSrc iframe player (AniList id)
     index.mjs          answer(question, { direct }) → AniSrc + the in-process anime sources
     sources/           the anime site providers + extractors (in-process, no other container, no HTTP hop)
+  hentai_finder/       adult anime (Anime Adult templates)
+    embeds.mjs         no third-party iframe player (the answer has direct streams only)
+    index.mjs          AniList titles → the adult sources at the same time → streams (cache)
+    sources/           hentaiworld (HLS+MP4), hentaihaven (HLS), hentaisea (MP4), hentaigasm (MP4)
+    http.mjs, match.mjs  wreq-js Chrome TLS client, title matching
   manga_finder/        manga pictures (cms_manga_api)
     index.mjs          /manga/image, /manga/harvest, /manga/status
     harvester.mjs      Playwright Chromium: the Cloudflare clearance cookie
@@ -26,7 +31,7 @@ provider/
 
 ## Routes
 
-`GET /health` (open): `{ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", manga_finder: "ok" } }`.
+`GET /health` (open): `{ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", hentai_finder: "ok", manga_finder: "ok" } }`.
 
 Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 
@@ -35,6 +40,7 @@ Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 | `GET /movie/{tmdbId}?imdb=tt…[&direct=1]` | `{ status, kind: "movie", embeds: [{ server, url, language }], streams, trace }` |
 | `GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]` | `{ status, kind: "tv", embeds, streams, trace }` (`/tv/…` and `/api/…` prefix work too) |
 | `GET /anime/{anilistId}/{episode}?audio=sub\|dub[&direct=1]` | `{ status, kind: "anime", cmsId, audio, embeds, streams, intro, outro, trace }` |
+| `GET /anime-adult/{anilistId}/{episode}[&direct=1]` | `{ status, kind: "anime_adult", cmsId, embeds: [], streams, trace }` (`/hentai/…` and `/api/…` too) |
 
 - **Embeds** are local URL builders: instant, no network. The browser tries them first (iframe) and asks the same route
   with `direct=1` only when all of them failed.
@@ -62,7 +68,8 @@ Errors: `400` bad id/imdb; `403` wrong/missing key; `404` unknown path; `405` wr
 | `MANGA_API_BASE` | `https://mangadot.net` | the manga API |
 | `CACHE_DIR` / `CACHE_MAX_MB` | `/data/cache` / `8000` | disk cache of the manga pictures (and `state.json`) |
 | `COOKIE_MAX_AGE` / `HARVEST_COOLDOWN` | `1500` s / `8` s | clearance lifetime / pause after a failed harvest |
-| `MANGA_PROXY` | — | optional residential proxy for the browser and the fetcher |
+| `MANGA_PROXY` | – | optional residential proxy for the browser and the fetcher |
+| `HENTAI_PROVIDER_TIMEOUT_MS` | `14000` | time limit of each adult anime source (then it is a trace line) |
 | `REDIS_URL` | — | optional: keeps the anime cache and the manga clearance state across restarts |
 | `PORT` | `8792` | listen port |
 

@@ -1,0 +1,220 @@
+// The adult anime finder module of the provider: one episode of an adult AniList title -> direct streams.
+// The catalog (ANIME-ADULT templates) is AniList; this module maps the title (English / romaji / native names) to
+// the adult sites that have the episode:
+//   hentaiworld  HentaiWorld  HLS master + MP4
+//   hentaihaven  HentaiHaven HLS master (JSON-LD)
+//   hentaisea    HentaiSea   MP4 (JSON-LD)
+//   hentaigasm   Hentaigasm  MP4 (JW Player)
+// The sources run at the same time; each has its own time limit. Streams are normalized to the provider stream
+// shape (url, type, server, quality, language, headers, subtitles, origin) so the video proxy Worker signs them
+// like the anime and movie streams. Answers are kept CACHE_SECONDS (default 600) in memory; the same question at
+// the same time is asked once. Only direct=1 runs the sources.
+import { buildAdultEmbeds } from "./embeds.mjs";
+import { createHttp } from "./http.mjs";
+import { find as findHentaiGasm } from "./sources/hentaigasm.mjs";
+import { find as findHentaiHaven } from "./sources/hentaihaven.mjs";
+import { find as findHentaiSea } from "./sources/hentaisea.mjs";
+import { find as findHentaiWorld } from "./sources/hentaiworld.mjs";
+
+const message = (error) => (error instanceof Error ? error.message : String(error));
+const none = () => ({ start: 0, end: 0 });
+const embedTrace = (count) => ({ provider: "embeds", step: "embed", status: "ok", ms: 0, note: `${count} embed(s)` });
+
+export const defaultFinders = [
+  { name: "hentaiworld", find: findHentaiWorld },
+  { name: "hentaihaven", find: findHentaiHaven },
+  { name: "hentaisea", find: findHentaiSea },
+  { name: "hentaigasm", find: findHentaiGasm },
+];
+
+const ANILIST_QUERY =
+  "query ($id: Int) { Media(id: $id) { id isAdult episodes title { romaji english native } synonyms } }";
+
+/** The AniList titles of one adult anime (the search words of the sources). */
+export async function lookupAniList(anilistId, http) {
+  const answer = await http.get("anilist", "https://graphql.anilist.co", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query: ANILIST_QUERY, variables: { id: anilistId } }),
+    timeoutMs: 8000,
+  });
+  if (answer.status !== 200) throw new Error(`anilist HTTP ${answer.status}`);
+  let body;
+  try {
+    body = JSON.parse(answer.text);
+  } catch {
+    throw new Error("anilist: not JSON");
+  }
+  const media = body?.data?.Media;
+  if (!media) throw new Error(`anilist: title ${anilistId} not found`);
+  const names = [media.title?.english, media.title?.romaji, media.title?.native, ...(Array.isArray(media.synonyms) ? media.synonyms : [])];
+  const titles = [...new Set(names.filter((name) => typeof name === "string").map((name) => name.trim()).filter(Boolean))];
+  if (!titles.length) throw new Error(`anilist: title ${anilistId} has no name`);
+  return { titles, episodes: Number(media.episodes) || null, adult: media.isAdult === true };
+}
+
+function normalizeStreams(list, fallbackOrigin) {
+  const seen = new Set();
+  const streams = [];
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || typeof item !== "object") continue;
+    const url = typeof item.url === "string" ? item.url.trim() : "";
+    const type = item.type === "hls" || item.type === "mp4" ? item.type : "";
+    if (!/^https:\/\//i.test(url) || !type || seen.has(url)) continue;
+    seen.add(url);
+    const headers = {};
+    for (const [key, value] of Object.entries(item.headers && typeof item.headers === "object" ? item.headers : {})) {
+      if (typeof value === "string" && value) headers[key] = value;
+    }
+    const subtitles = [];
+    for (const track of Array.isArray(item.subtitles) ? item.subtitles : []) {
+      if (!track || typeof track.url !== "string" || !/^https:\/\//i.test(track.url)) continue;
+      const language = String(track.language || track.lang || track.label || "");
+      subtitles.push({ url: track.url, language, label: String(track.label || language) });
+    }
+    streams.push({
+      url,
+      type,
+      server: typeof item.server === "string" && item.server.trim() ? item.server.trim() : fallbackOrigin,
+      quality: typeof item.quality === "string" ? item.quality : "",
+      language: typeof item.language === "string" && item.language ? item.language : "en",
+      headers,
+      subtitles,
+      origin: typeof item.origin === "string" && item.origin ? item.origin : fallbackOrigin,
+    });
+  }
+  return streams;
+}
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timeout ${ms} ms`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * lookup: async (anilistId, http) -> { titles, episodes, adult } (lookupAniList by default; a fake in the tests).
+ * finders: [{ name, find({ titles, episode, http, deadline }) -> { streams, note } }] (defaultFinders).
+ * http: createHttp() or a fake with get(session, url, options) in the tests.
+ */
+export function createHentaiFinder({
+  lookup = lookupAniList,
+  finders = defaultFinders,
+  http = createHttp(),
+  cacheSeconds = 600,
+  sourceTimeoutMs = Number(process.env.HENTAI_PROVIDER_TIMEOUT_MS || 14_000),
+  log = () => {},
+} = {}) {
+  const cache = new Map();
+  const inflight = new Map();
+  const titleCache = new Map();
+  const titleSeconds = 600;
+
+  async function remember(cacheKey, work) {
+    const saved = cache.get(cacheKey);
+    if (saved && saved.until > Date.now()) return saved.answer;
+    if (inflight.has(cacheKey)) return inflight.get(cacheKey);
+    const run = (async () => {
+      const answer = await work();
+      if (cache.size > 500) cache.clear();
+      cache.set(cacheKey, { until: Date.now() + cacheSeconds * 1000, answer });
+      return answer;
+    })().finally(() => inflight.delete(cacheKey));
+    inflight.set(cacheKey, run);
+    return run;
+  }
+
+  async function titleInfo(anilistId) {
+    const saved = titleCache.get(anilistId);
+    if (saved && saved.until > Date.now()) return saved.value;
+    const value = await lookup(anilistId, http);
+    if (!value || !Array.isArray(value.titles) || !value.titles.length) throw new Error("anilist: no title");
+    if (titleCache.size > 500) titleCache.clear();
+    titleCache.set(anilistId, { value, until: Date.now() + titleSeconds * 1000 });
+    return value;
+  }
+
+  async function runSources({ anilistId, episode, titles }) {
+    const deadline = Date.now() + sourceTimeoutMs;
+    const answers = await Promise.all(finders.map(async (finder) => {
+      const start = Date.now();
+      try {
+        const result = await withTimeout(
+          Promise.resolve().then(() => finder.find({ anilistId, episode, titles, http, deadline })),
+          sourceTimeoutMs,
+          finder.name,
+        );
+        const streams = normalizeStreams(result?.streams, finder.name);
+        const note = [streams.length ? `${streams.length} stream(s)` : "no stream", result?.note].filter(Boolean).join(" - ");
+        return {
+          streams,
+          trace: {
+            provider: finder.name, step: "source", status: streams.length ? "ok" : "empty", ms: Date.now() - start, note,
+          },
+        };
+      } catch (error) {
+        return {
+          streams: [],
+          trace: { provider: finder.name, step: "source", status: "error", ms: Date.now() - start, note: message(error) },
+        };
+      }
+    }));
+    const streams = [];
+    const seen = new Set();
+    for (const answer of answers) {
+      for (const stream of answer.streams) {
+        if (seen.has(stream.url)) continue;
+        seen.add(stream.url);
+        streams.push(stream);
+      }
+    }
+    const names = new Map();
+    for (const stream of streams) {
+      const count = (names.get(stream.server) ?? 0) + 1;
+      names.set(stream.server, count);
+      if (count > 1) stream.server = `${stream.server} ${count}`;
+    }
+    return { streams, trace: [embedTrace(0), ...answers.map((answer) => answer.trace)] };
+  }
+
+  /** question: { kind: "anime_adult", anilistId, episode }. */
+  async function answer(question, { direct = false } = {}) {
+    const embeds = buildAdultEmbeds(question);
+    const summary = embedTrace(embeds.length);
+    const base = { status: "ok", kind: "anime_adult", cmsId: question.anilistId };
+    if (!direct) {
+      return { ...base, embeds, streams: [], intro: none(), outro: none(), trace: [summary] };
+    }
+    const cacheKey = `hentai:${question.anilistId}:${question.episode}`;
+    let info;
+    try {
+      const start = Date.now();
+      info = await titleInfo(question.anilistId);
+      log(`hentai_finder anilist ${question.anilistId}: ${info.titles[0]} (${Date.now() - start} ms)`);
+    } catch (error) {
+      log(`hentai_finder lookup ${question.anilistId} -> error: ${message(error)}`);
+      return {
+        ...base, embeds, streams: [], intro: none(), outro: none(),
+        trace: [summary, { provider: "anilist", step: "lookup", status: "error", ms: 0, note: message(error) }],
+      };
+    }
+    try {
+      const found = await remember(cacheKey, () => runSources({ anilistId: question.anilistId, episode: question.episode, titles: info.titles }));
+      return {
+        ...base, embeds, streams: found.streams, intro: none(), outro: none(), trace: [summary, ...found.trace.slice(1)],
+      };
+    } catch (error) {
+      log(`hentai_finder direct ${cacheKey} -> error: ${message(error)}`);
+      return {
+        ...base, embeds, streams: [], intro: none(), outro: none(),
+        trace: [summary, { provider: "direct", step: "source", status: "error", ms: 0, note: message(error) }],
+      };
+    }
+  }
+
+  return { answer };
+}

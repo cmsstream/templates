@@ -6,13 +6,11 @@ import type { Labels } from "@/components/poster-card";
 import { PosterCard } from "@/components/poster-card";
 import { Rail } from "@/components/rail";
 import { SaveButton } from "@/components/save-button";
-import { Stage, type Source } from "@/components/stage";
+import { Stage } from "@/components/stage";
 import { WideToggle } from "@/components/wide-toggle";
 import { number, scoreText } from "@/lib/format";
 import { hrefOf } from "@/lib/params";
 import { enumWord, fill } from "@/lib/words";
-
-const NO_SOURCES: Source[] = []; // streaming is a later task: the stage only needs this list
 
 /** The watch layout: player, episode strip, facts and description on the left; the series on the right; similar titles below. */
 export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; labels: Labels }) {
@@ -24,6 +22,7 @@ export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; la
   const from = Math.max(0, (at < 0 ? 0 : at) - 60);
   const strip = units.slice(from, from + 120);
   const episodeLabel = unit ? `${t.episode} ${unit.number}` : title.name;
+  const playable = unit ?? units[0]; // the title page plays the first episode; no episode = the stage says there is no video
   const facts: { icon: typeof Tv; label: string; value: string }[] = [
     ...(title.maker ? [{ icon: Clapperboard, label: w.studio, value: title.maker.name }] : []),
     ...(title.year ? [{ icon: Clock, label: t.year, value: String(title.year) }] : []),
@@ -42,7 +41,11 @@ export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; la
     <div className="watch mx-auto grid max-w-[110rem] gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:data-[wide=true]:grid-cols-1" data-wide="false">
       <HistoryMark id={title.id} title={title.name} poster={title.cover} path={unit ? `${base}/${unit.id}` : base} unit={unit?.number} />
       <div className="flex min-w-0 flex-col gap-5">
-        <Stage sources={NO_SOURCES} backdrop={title.banner || title.cover} caption={episodeLabel} />
+        <Stage
+          catalogId={title.catalogId} episode={playable?.number ?? ""} poster={title.banner || title.cover}
+          caption={playable ? `${t.episode} ${playable.number}` : title.name}
+          reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {prev ? <Link href={`${base}/${prev.id}`} rel="prev" data-ad-click="episode" className={control}><SkipBack size={16} aria-hidden="true" className="rtl:rotate-180" />{t.previousShort}</Link> : null}

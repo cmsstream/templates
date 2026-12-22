@@ -10,7 +10,12 @@ Pages: `/` release posts with month ribbons and episode buttons, `/series` A to 
 Catalog: AniList anime (adult, through `src/catalog/safety.ts`, untouched) + MyAnimeList facts (API link `mal`).
 Own words: `src/lib/words.ts` (15 languages). Look: `src/app/classic.css`.
 
-Missing: streaming sources (the stage shows `t.noVideo`; `PlayerStage` takes a typed `sources` list, empty today).
+Videos: `PlayerStage` plays the episode through the video proxy Worker of the website (CMS → PROXY): the Play gate and
+the video ad (`video_start`) first, then the direct streams of the provider (`/anime-adult/{anilistId}/{episode}`): HLS
+through hls.js and MP4 through the `<video>` element. The bar holds one "Server" button with the flags.
+`template.json` lists `"replicas": ["anime_adult_replica"]`: add an API link of that format (category Anime Adult, 18+)
+with the provider address and key, select it on the website, then Save and publish deploys the Worker with the key.
+
 The A to Z letters jump inside the 150 titles loaded on the page, because the catalog cannot filter by first letter.
 
 ## Two builds (ADR-002)

@@ -10,6 +10,9 @@
   "apis": {
     "MAL_URL": "mal"
   },
+  "replicas": [
+    "anime_adult_replica"
+  ],
   "pages": [
     "/",
     "/search",
@@ -27,7 +30,8 @@
   "ad_places": [
     "header",
     "footer",
-    "page"
+    "page",
+    "video_start"
   ],
   "blueprint": "HentaiHaven",
   "static": true,

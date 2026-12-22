@@ -27,7 +27,13 @@ AniList anime, adult only (`src/catalog`, with the safety filter), MyAnimeList f
 - `/random`: `page.static.tsx` makes the same choice as the server page (page 1 to 6 of the popular list, 30 per page, fallback `/browse`).
 - `/title/_` and `/title/_/_` serve all the titles and episodes; the values come from the address in the browser.
 
+## Videos
+- `Stage` (`src/components/stage.tsx`) plays the episode through the video proxy Worker of the website (CMS → PROXY):
+  the Play gate and the video ad (`video_start`) first, then the direct streams of the provider (`/anime-adult/{anilistId}/{episode}`):
+  HLS through hls.js and MP4 through the `<video>` element. One "Server" button with the flags opens the server list.
+- `template.json` lists `"replicas": ["anime_adult_replica"]`: add an API link of that format (category Anime Adult, 18+)
+  with the provider address and key, select it on the website, then Save and publish deploys the Worker with the key.
+
 ## Missing
 - Static build: the report form needs `/api/report`, which the Worker does not have yet (the same as the Anime templates).
-- No video: `Stage` (`src/components/stage.tsx`) takes a typed `sources` list that is empty today and shows "no video yet".
 - No studios list page: the catalog has no list of studios, so there is none.

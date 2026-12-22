@@ -1,4 +1,4 @@
-# The provider service of the websites: movie_finder, anime_finder and manga_finder in ONE container.
+# The provider service of the websites: movie_finder, anime_finder, hentai_finder and manga_finder in ONE container.
 # Build with the TEMPLATES folder as the context:
 #   docker build -f provider/Dockerfile -t cms-provider .
 #   docker run -d -p 8792:8792 -e PROVIDER_KEY=<long random> -e MANGA_MEDIA_KEY=<long random> -v provider-data:/data cms-provider

@@ -1,6 +1,7 @@
 // The provider — one service of the VPS for every website, with one module for each kind of media:
 //   movie_finder/   /movie/{tmdbId}, /series/{tmdbId}/{season}/{episode}   embeds + direct movie/TV streams
 //   anime_finder/   /anime/{anilistId}/{episode}?audio=sub|dub            embeds + direct anime streams
+//   hentai_finder/  /anime-adult/{anilistId}/{episode}                    direct adult anime streams
 //   manga_finder/   /manga/image, /manga/harvest, /manga/status           manga pictures (clearance cookie, disk cache)
 // Every module has its own folder, its own tests and its own error handling: a failure of one does not stop the others.
 // GET /health is open and shows the modules; the video routes and the manga routes answer only their key.
@@ -10,6 +11,8 @@
 //   GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]      (/tv/… and the /api/… prefix work too)
 //   GET /anime/{anilistId}/{episode}?audio=sub|dub[&direct=1]
 //     → { status, kind, embeds: [{ server, url, language }], streams: [...], trace: [...] } (+ cmsId, audio, intro, outro)
+//   GET /anime-adult/{anilistId}/{episode}[&direct=1]   (also /hentai/... and the /api/... prefix)
+//     → { status, kind: "anime_adult", embeds: [], streams: [...], trace: [...] }
 //     Embeds are local URL builders (instant). The direct streams run only with direct=1: the browser tries the embeds
 //     first and asks direct=1 when all of them failed.
 // Manga routes (X-Media-Key: <MANGA_MEDIA_KEY>): see manga_finder/index.mjs.
@@ -17,6 +20,7 @@ import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { createAnimeFinder } from "./anime_finder/index.mjs";
+import { createHentaiFinder } from "./hentai_finder/index.mjs";
 import { createMangaFinder } from "./manga_finder/index.mjs";
 import { createMovieFinder } from "./movie_finder/index.mjs";
 
@@ -39,7 +43,7 @@ const same = (a, b) => {
  * find(question) → { streams, trace }      movieStreams() of movie_finder/providers.ts (a fake in the tests).
  * key                                        PROVIDER_KEY (Bearer of the video routes).
  * mangaKey                                   MANGA_MEDIA_KEY (X-Media-Key of the manga routes; key by default).
- * anime / manga                              options of the modules (a fake anime sources engine, a test cache…).
+ * anime / adult / manga                      options of the modules (a fake anime engine, a fake adult finder, a test cache…).
  */
 export function createProvider({
   find,
@@ -48,10 +52,12 @@ export function createProvider({
   cacheSeconds = 600,
   log = () => {},
   anime = {},
+  adult = {},
   manga = {},
 } = {}) {
   const movieFinder = createMovieFinder({ find, cacheSeconds, log });
   const animeFinder = createAnimeFinder({ cacheSeconds, log, ...anime });
+  const adultFinder = createHentaiFinder({ cacheSeconds, log, ...adult });
   const mangaFinder = createMangaFinder({ key: mangaKey, log, ...manga });
 
   return async function handle(request, response) {
@@ -66,7 +72,7 @@ export function createProvider({
     }
     if (url.pathname === "/health") {
       response.writeHead(200, headers);
-      return response.end(JSON.stringify({ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", manga_finder: "ok" } }));
+      return response.end(JSON.stringify({ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", hentai_finder: "ok", manga_finder: "ok" } }));
     }
     // The manga finder has its own key (X-Media-Key: the CMS relay sends it).
     if (url.pathname === "/manga" || url.pathname.startsWith("/manga/")) {
@@ -90,6 +96,15 @@ export function createProvider({
         const audio = url.searchParams.get("audio") === "dub" ? "dub" : "sub";
         const answer = await animeFinder.answer({ kind: "anime", anilistId, episode, audio }, { direct });
         log(`anime_finder ${anilistId}:${episode}:${audio}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
+        return send(200, answer);
+      }
+      // --- Adult anime: /anime-adult/{anilistId}/{episode}[&direct=1] (also /hentai/... and /api/...) ---
+      if ((match = clean.match(/^\/(?:anime-adult|hentai)\/([^/]+)\/([^/]+)$/))) {
+        const anilistId = positive(match[1]);
+        const episode = positive(match[2], 5);
+        if (!anilistId || !episode) return send(400, empty({ error: "bad anilistId or episode" }));
+        const answer = await adultFinder.answer({ kind: "anime_adult", anilistId, episode }, { direct });
+        log(`hentai_finder ${anilistId}:${episode}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
         return send(200, answer);
       }
       // --- Movie: /movie/{tmdbId}?imdb=tt…[&direct=1] (also /api/movie/...) ---
@@ -139,6 +154,7 @@ if (isMain) {
     key,
     mangaKey: process.env.MANGA_MEDIA_KEY || process.env.MEDIA_KEY || key,
     cacheSeconds: Number(process.env.CACHE_SECONDS || 600),
+    adult: { sourceTimeoutMs: Number(process.env.HENTAI_PROVIDER_TIMEOUT_MS || 14_000) },
     manga: {
       apiBase: process.env.MANGA_API_BASE || "https://mangadot.net",
       cacheDir: process.env.CACHE_DIR || "/data/cache",

@@ -3,16 +3,13 @@ import { ChevronLeft, ChevronRight, List } from "lucide-react";
 import { pathOf } from "@/catalog";
 import type { Details } from "@/catalog/types";
 import { Frame } from "@/components/frame";
-import { PlayerStage, type Source } from "@/components/player-stage";
+import { PlayerStage } from "@/components/player-stage";
 import { Mini, unitPath } from "@/components/post";
 import { Track } from "@/components/track";
 import { Crumbs, Fold, Notice } from "@/components/ui";
 import type { Site } from "@/kit/cms";
 import { ctxOf } from "@/lib/ctx";
 import { loadTitle } from "@/views/title";
-
-// No streaming source yet: a later task fills this list.
-const NO_SOURCES: Source[] = [];
 
 /** The title of an episode page. null: the title or the episode is unknown (the page says 404). */
 export async function loadEpisode(site: Site, id: string, unit: string): Promise<Details | "down" | null> {
@@ -45,7 +42,8 @@ export function EpisodeView({ site, id, unit, data }: { site: Site; id: string; 
         { name: t.home, href: "/" }, { name: title.name, href: pathOf(title) }, { name: label },
       ]} />
       <h1 className="cb-h1">{title.name} · {label}</h1>
-      <PlayerStage key={current.number} sources={NO_SOURCES} poster={current.image || title.banner || title.cover}
+      <PlayerStage key={current.number} catalogId={title.catalogId} episode={current.number}
+        poster={current.image || title.banner || title.cover}
         reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}>
         {bar(before, w.previousEpisode, "start")}
         <a className="cb-btn cb-ghost" href={`${pathOf(title)}#episodes`}><List size={16} aria-hidden="true" />{t.backToTitle}</a>

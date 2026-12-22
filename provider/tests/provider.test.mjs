@@ -147,7 +147,7 @@ const get = (path, token = KEY, init = {}) => fetch(base + path, {
 test("/health is open and shows the modules; the video routes need the provider key", async () => {
   const health = await get("/health", null);
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true, modules: { movie_finder: "ok", anime_finder: "ok", manga_finder: "ok" } });
+  assert.deepEqual(await health.json(), { ok: true, modules: { movie_finder: "ok", anime_finder: "ok", hentai_finder: "ok", manga_finder: "ok" } });
   assert.equal((await get("/movie/550", null)).status, 403);
   assert.equal((await get("/movie/550", "wrong")).status, 403);
   assert.equal((await get("/anime/207191/1", "wrong")).status, 403);
