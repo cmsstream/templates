@@ -107,7 +107,15 @@ export function PlayerStage({ catalogId, episode, poster, reportHref, children }
   }, [knownVersions, versionTouched, versionFilter]);
   useEffect(() => {
     if (!versioned.length) return;
-    if (!versioned.some((entry) => entry.index === chosenRef.current)) choose(versioned[0].index);
+    if (versionFilter === "all") {
+      if (!versioned.some((entry) => entry.index === chosenRef.current)) choose(versioned[0].index);
+      return;
+    }
+    const current = choices[chosenRef.current];
+    if (current?.version === versionFilter) return; // already on a stream of the chosen version
+    const matching = versioned.filter((entry) => entry.choice.version === versionFilter);
+    if (matching.length) choose(matching[0].index);
+    else if (!versioned.some((entry) => entry.index === chosenRef.current)) choose(versioned[0].index);
   }, [versionFilter, choices, versioned, choose]);
 
   const menuChoices = useMemo(
