@@ -83,7 +83,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                 <li key={hit.id}>
                   <Link href={hit.href} onClick={() => { remember(text); onClose(); }}
                     className="flex min-h-14 items-center gap-3 rounded-xl p-2 hover:bg-secondary">
-                    {hit.cover ? <img src={hit.cover} alt="" width={40} height={60} loading="lazy" className="aspect-[2/3] w-10 rounded-md object-cover" /> : <span className="aspect-[2/3] w-10 rounded-md bg-secondary" />}
+                    {hit.cover ? <img src={hit.cover} alt="" width={64} height={96} loading="lazy" className="aspect-[2/3] w-16 shrink-0 rounded-lg object-cover" /> : <span className="aspect-[2/3] w-16 shrink-0 rounded-lg bg-secondary" />}
                     <span className="min-w-0"><span className="line-clamp-2 font-medium" dir="auto">{hit.name}</span>{hit.year ? <span className="text-sm text-muted-foreground">{hit.year}</span> : null}</span>
                   </Link>
                 </li>

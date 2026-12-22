@@ -1,4 +1,4 @@
-import { ExternalLink, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import Link from "@/components/link";
 import { pathOf, type Title } from "@/catalog";
 import { SaveButton } from "@/components/save-button";
@@ -8,46 +8,31 @@ import { fill, type MyWords } from "@/lib/words";
 
 export type Labels = { t: Words; w: MyWords; language: string };
 
-/** Tall poster: a plate with the title at the bottom edge; on hover or focus a panel slides up with the facts. */
+/** One picture of the gallery: the whole cover with nothing on it; the title, the facts and the heart are under it. */
 export function PosterCard({ title, labels, eager = false }: { title: Title; labels: Labels; eager?: boolean }) {
   const { w, language } = labels;
-  const facts = [
-    title.count ? fill(w.episodesCount, { n: title.count }) : "",
-    title.score !== null ? `${scoreText(language, title.score)} / 10` : "",
-  ].filter(Boolean);
+  const facts = [title.year ? String(title.year) : "", title.count ? fill(w.episodesCount, { n: title.count }) : ""].filter(Boolean);
   return (
-    <article className="poster group relative">
-      <Link href={pathOf(title)} title={title.name} className="poster-cover relative block aspect-[2/3] overflow-hidden rounded-xl bg-secondary">
+    <article className="poster group min-w-0">
+      <Link href={pathOf(title)} title={title.name} tabIndex={-1} aria-hidden="true" className="block aspect-[2/3] overflow-hidden rounded-2xl bg-secondary">
         {title.cover ? (
-          <img src={title.cover} alt="" width={230} height={345} loading={eager ? "eager" : "lazy"} decoding="async"
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
+          <img src={title.cover} alt="" width={460} height={690} loading={eager ? "eager" : "lazy"} decoding="async"
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
         ) : (
-          <span aria-hidden="true" className="grid size-full place-items-center text-4xl font-bold text-muted-foreground">{title.name.slice(0, 1)}</span>
-        )}
-        <span className="poster-plate kit-on-media absolute inset-x-1.5 bottom-1.5 rounded-lg bg-black/60 px-2.5 py-1.5 backdrop-blur-sm">
-          <span className="line-clamp-2 text-[0.8rem] font-semibold leading-snug" dir="auto">{title.name}</span>
-          {title.year ? <span className="block text-[0.7rem] opacity-80">{title.year}</span> : null}
-        </span>
-        {title.score !== null && (
-          <span className="kit-on-media absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[0.7rem] font-semibold backdrop-blur-sm">
-            <Star size={11} aria-hidden="true" className="fill-current" />{scoreText(language, title.score)}
-          </span>
+          <span className="grid size-full place-items-center text-5xl font-bold text-muted-foreground">{title.name.slice(0, 1)}</span>
         )}
       </Link>
-      <div className="poster-panel kit-on-media pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-b-xl bg-gradient-to-t from-black/95 via-black/85 to-black/60 p-3 pt-10 opacity-0">
-        <p className="line-clamp-2 text-sm font-semibold leading-snug" dir="auto">{title.name}</p>
-        {title.genres.length > 0 && <p className="line-clamp-2 text-[0.72rem] opacity-80">{title.genres.slice(0, 3).join(" · ")}</p>}
-        {(facts.length > 0 || title.maker) && (
-          <p className="text-[0.72rem] opacity-90">
-            {[...facts, title.maker?.name].filter(Boolean).join(" · ")}
+      <div className="mt-2.5 flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <Link href={pathOf(title)} title={title.name} className="line-clamp-2 text-[0.95rem] font-semibold leading-snug hover:underline md:text-base" dir="auto">{title.name}</Link>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.82rem] text-muted-foreground">
+            {facts.map((fact) => <span key={fact}>{fact}</span>)}
+            {title.score !== null && (
+              <span className="inline-flex items-center gap-1"><Star size={13} aria-hidden="true" className="fill-current" /><span className="sr-only">{labels.t.scoreWord} </span>{scoreText(language, title.score)}</span>
+            )}
           </p>
-        )}
-        <div className="pointer-events-auto flex items-center gap-2">
-          <Link href={pathOf(title)} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--brand)] px-3 text-sm font-semibold text-[var(--brand-ink)]">
-            <ExternalLink size={15} aria-hidden="true" />{w.open}<span className="sr-only" dir="auto"> {title.name}</span>
-          </Link>
-          <SaveButton item={{ id: title.id, title: title.name, poster: title.cover }} />
         </div>
+        <SaveButton variant="quiet" item={{ id: title.id, title: title.name, poster: title.cover }} />
       </div>
     </article>
   );

@@ -1,11 +1,12 @@
 # Anime Adult 1 (Poster App)
 
-An app-like dark interface for the adult anime catalog (layout idea from Hanime: poster wall, tag-first filter, watch page).
+An app-like dark interface for the adult anime catalog (layout idea from Hanime: tag-first filter, watch page).
+The covers are a gallery (`.gallery` in `src/app/app.css`): big pictures, nothing on them; title, year, episodes, score and heart are under them.
 The words are neutral; all pictures come from the catalog.
 
 ## Pages
-- `/` rows of tall poster cards (trending, newest, most popular, top rated, recently updated), genre chips on top.
-- `/browse` tag-first filter (full-height dialog: tags to include, tags to exclude, genres), segmented sort, chips, poster wall, pages.
+- `/` a row of very big covers (trending), then a gallery for newest, most popular, top rated and recently updated; genre chips on top.
+- `/browse` tag-first filter (full-height dialog: tags to include, tags to exclude, genres), segmented sort, chips, gallery, pages.
 - `/search` text results with the same filters. `/tags` cards for each tag group. `/random` redirects to a real title.
 - `/title/[id]` and `/title/[id]/[unit]` watch layout: player stage, episode strip, facts, tags, related series, similar titles.
 - `/me` favorites and history (this browser), `/report`, `/legal`, `not-found`, `error`, `loading`.

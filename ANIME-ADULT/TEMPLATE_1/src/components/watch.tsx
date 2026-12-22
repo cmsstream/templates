@@ -120,7 +120,7 @@ export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; la
             {title.related.slice(0, 10).map((r) => (
               <li key={r.id}>
                 <Link href={pathOf(r)} title={r.name} className="flex min-h-16 items-center gap-3 rounded-xl border bg-card/60 p-2 hover:bg-secondary">
-                  {r.cover ? <img src={r.cover} alt="" width={48} height={72} loading="lazy" className="aspect-[2/3] w-12 shrink-0 rounded-md object-cover" /> : <span className="aspect-[2/3] w-12 shrink-0 rounded-md bg-secondary" />}
+                  {r.cover ? <img src={r.cover} alt="" width={96} height={144} loading="lazy" className="aspect-[2/3] w-24 shrink-0 rounded-lg object-cover" /> : <span className="aspect-[2/3] w-24 shrink-0 rounded-lg bg-secondary" />}
                   <span className="min-w-0">
                     <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{enumWord(w.relations, r.relation)}</span>
                     <span className="line-clamp-2 font-semibold leading-snug" dir="auto">{r.name}</span>
@@ -134,10 +134,10 @@ export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; la
       )}
 
       {title.recommended.length > 0 && (
-        <section aria-labelledby="similar-title" className="min-w-0 [--card-w:clamp(9rem,14vw,12.5rem)] lg:col-span-full">
-          <h2 id="similar-title" className="mb-3 text-xl font-bold md:text-2xl">{w.moreLikeThis}</h2>
+        <section aria-labelledby="similar-title" className="min-w-0 lg:col-span-full">
+          <h2 id="similar-title" className="mb-4 text-xl font-bold md:text-2xl">{w.moreLikeThis}</h2>
           <Rail label={w.moreLikeThis}>
-            {title.recommended.map((r) => <li key={r.id} className="w-[var(--card-w)] shrink-0 snap-start"><PosterCard title={r} labels={labels} /></li>)}
+            {title.recommended.map((r) => <li key={r.id} className="w-[clamp(11rem,18vw,15rem)] shrink-0 snap-start"><PosterCard title={r} labels={labels} /></li>)}
           </Rail>
         </section>
       )}

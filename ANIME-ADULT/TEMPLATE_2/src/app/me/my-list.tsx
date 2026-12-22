@@ -8,7 +8,7 @@ import { myWords } from "@/lib/words";
 function Pic({ src, name }: { src: string; name: string }) {
   return (
     <span className="cb-poster">
-      {src ? <img src={src} alt={name} width={230} height={345} loading="lazy" /> : <span className="cb-poster-blank" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>}
+      {src ? <img src={src} alt={name} width={460} height={690} loading="lazy" /> : <span className="cb-poster-blank" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>}
     </span>
   );
 }
@@ -34,11 +34,11 @@ export function MyList() {
           )}
         </h2>
         {favorites.length === 0 ? <p className="cb-lead">{t.emptyFavorites}</p> : (
-          <ul className="cb-mylist">
+          <ul className="cb-gallery cb-mylist">
             {favorites.map((f) => (
               <li key={f.id}>
                 <a href={`/title/${f.id}`} title={f.title}><Pic src={f.poster} name={f.title} /></a>
-                <a className="cb-mini-name text-xs" href={`/title/${f.id}`} dir="auto">{f.title}</a>
+                <a className="cb-mini-name text-sm font-semibold" href={`/title/${f.id}`} dir="auto">{f.title}</a>
                 <button type="button" className="cb-small-btn" onClick={() => toggle({ id: f.id, title: f.title, poster: f.poster })}>{w.remove}</button>
               </li>
             ))}

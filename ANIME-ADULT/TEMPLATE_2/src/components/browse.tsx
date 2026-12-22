@@ -1,4 +1,4 @@
-// A list page of the archive (a genre or a year): sort bar, release posts with month ribbons, pager.
+// A list page of the archive (a genre or a year): sort bar, gallery, pager.
 import { facets as loadFacets, list } from "@/catalog";
 import type { Query } from "@/catalog/types";
 import { Frame } from "@/components/frame";
@@ -33,7 +33,7 @@ export async function Browse({ c, path, filter, params, heading, crumbs }: {
         <Notice text={t.nothing} action={{ label: t.goHome, href: "/" }} />
       ) : (
         <>
-          <PostList items={result.items} c={c} ribbons={sort === "newest"} />
+          <PostList items={result.items} c={c} />
           <Pager page={page} hasNext={result.hasNext} hrefFor={(n) => here({ page: n > 1 ? n : undefined })}
             previous={sort === "newest" ? w.newer : t.previousShort} next={sort === "newest" ? w.older : t.nextShort} w={w} />
         </>

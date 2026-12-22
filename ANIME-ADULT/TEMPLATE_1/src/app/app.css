@@ -11,20 +11,17 @@ body:has(dialog[open]) { overflow: hidden; }
 
 .rail { scrollbar-width: thin; scroll-snap-type: x proximity; }
 
-/* Poster card: the plate hides and the panel slides up on hover or keyboard focus. */
-.poster-plate { transition: opacity var(--kit-motion, 200ms); }
-.poster-panel { transform: translateY(0.75rem); transition: opacity var(--kit-motion, 200ms), transform var(--kit-motion, 200ms); }
-.poster .poster-panel .pointer-events-auto { pointer-events: none; }
-.poster:hover .poster-panel, .poster:focus-within .poster-panel { opacity: 1; transform: none; }
-.poster:hover .poster-panel .pointer-events-auto, .poster:focus-within .poster-panel .pointer-events-auto { pointer-events: auto; }
-.poster:hover .poster-plate, .poster:focus-within .poster-plate { opacity: 0; }
-@media (hover: none) {
-  .poster-panel { display: none; }
-  .poster:hover .poster-plate { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .poster-panel { transform: none; }
-}
+/* The gallery: big covers with air between them. Nothing stands on a picture; the words are under it. */
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.875rem; }
+@media (min-width: 40rem) { .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.5rem; } }
+@media (min-width: 48rem) { .app[data-folded="false"] .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .app[data-folded] .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .app[data-folded] .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.25rem 1.75rem; } }
+@media (min-width: 110rem) { .app[data-folded] .gallery { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* A section of the home page shows full lines only: 6 covers, 8 in four columns, 12 in six. */
+.gallery-short > :nth-child(n + 7) { display: none; }
+@media (min-width: 80rem) { .gallery-short > :nth-child(-n + 8) { display: block; } }
+@media (min-width: 110rem) { .gallery-short > :nth-child(-n + 12) { display: block; } }
 
 /* Full-screen overlays: native dialogs. */
 dialog.search-overlay {

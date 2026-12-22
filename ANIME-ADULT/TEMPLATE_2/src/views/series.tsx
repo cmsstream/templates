@@ -17,7 +17,7 @@ export type SeriesData = { page: number; sort: "az" | "za"; view: "index" | "pos
 export async function loadSeries(site: Site, params: Params): Promise<SeriesData> {
   const page = pageOf(params);
   const sort = params.sort === "za" ? "za" : "az";
-  const view = params.view === "posters" ? "posters" : "index";
+  const view = params.view === "index" ? "index" : "posters";
   const batches = await Promise.all(
     Array.from({ length: BATCH }, (_, i) => list(site, { sort, page: (page - 1) * BATCH + i + 1, perPage: 50 }).catch(() => null)),
   );
@@ -28,7 +28,7 @@ export function SeriesView({ site, data }: { site: Site; data: SeriesData }) {
   const { t, w, language } = ctxOf(site);
   const { page, sort, view, batches } = data;
   const answered = batches.filter((b) => b !== null);
-  const base = { sort: sort === "za" ? "za" : undefined, view: view === "posters" ? "posters" : undefined };
+  const base = { sort: sort === "za" ? "za" : undefined, view: view === "index" ? "index" : undefined };
   const here = (extra: Record<string, string | number | undefined>) => href("/series", { ...base, ...extra });
 
   const seen = new Set<string>();
@@ -49,8 +49,8 @@ export function SeriesView({ site, data }: { site: Site; data: SeriesData }) {
           { key: "za", label: w.sorts.za, href: href("/series", { sort: "za", view: base.view }) },
         ]} />
         <SortBar label={t.display} current={view} items={[
-          { key: "index", label: w.viewIndex, href: href("/series", { sort: base.sort }) },
-          { key: "posters", label: w.viewPosters, href: href("/series", { sort: base.sort, view: "posters" }) },
+          { key: "index", label: w.viewIndex, href: href("/series", { sort: base.sort, view: "index" }) },
+          { key: "posters", label: w.viewPosters, href: href("/series", { sort: base.sort }) },
         ]} />
       </div>
       {answered.length === 0 ? (
@@ -73,7 +73,7 @@ export function SeriesView({ site, data }: { site: Site; data: SeriesData }) {
             <section key={l} className="cb-az" id={`l-${l === "#" ? "other" : l}`}>
               <h2>{l === "#" ? w.otherLetter : l}</h2>
               {view === "posters" ? (
-                <ul className="cb-table-grid">
+                <ul className="cb-gallery">
                   {groups.get(l)!.map((title) => <li key={title.id}><Mini title={title} /></li>)}
                 </ul>
               ) : (

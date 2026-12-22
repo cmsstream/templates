@@ -9,7 +9,7 @@ export function Poster({ title, lazy = true, className = "" }: { title: Pick<Tit
   return (
     <span className={`cb-poster ${className}`}>
       {title.cover ? (
-        <img src={title.cover} alt={title.name} width={230} height={345} loading={lazy ? "lazy" : "eager"} decoding="async" />
+        <img src={title.cover} alt={title.name} width={460} height={690} loading={lazy ? "lazy" : "eager"} decoding="async" />
       ) : (
         <span className="cb-poster-blank" aria-hidden="true" style={title.color ? { background: `linear-gradient(160deg, color-mix(in srgb, ${title.color} 40%, var(--kit-surface)), var(--kit-surface-2))` } : undefined}>
           {title.name.trim().charAt(0).toUpperCase()}
@@ -20,17 +20,6 @@ export function Poster({ title, lazy = true, className = "" }: { title: Pick<Tit
 }
 
 export const genreHref = (name: string) => `/genre/${encodeURIComponent(name)}`;
-
-export function GenreLinks({ genres, max = 4 }: { genres: string[]; max?: number }) {
-  if (!genres.length) return null;
-  return (
-    <ul className="cb-chips">
-      {genres.slice(0, max).map((g) => (
-        <li key={g}><a className="cb-chip" href={genreHref(g)}>{g}</a></li>
-      ))}
-    </ul>
-  );
-}
 
 export function Crumbs({ label, items }: { label: string; items: { name: string; href?: string }[] }) {
   return (

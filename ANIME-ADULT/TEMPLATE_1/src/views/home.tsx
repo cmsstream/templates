@@ -25,7 +25,7 @@ export function HomeView({ site, data }: { site: Site; data: HomeData }) {
   ];
   const loaded = lists.filter((l): l is Title[] => l !== null && l.length > 0);
   return (
-    <div className="mx-auto flex max-w-[110rem] flex-col gap-8 md:gap-10">
+    <div className="mx-auto flex max-w-[110rem] flex-col gap-12 md:gap-16">
       <h1 className="sr-only" dir="auto">{site.name}</h1>
       {facets && facets.genres.length > 0 && (
         <nav aria-label={w.genresPanel}>

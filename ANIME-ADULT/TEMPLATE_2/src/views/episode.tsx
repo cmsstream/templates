@@ -69,7 +69,7 @@ export function EpisodeView({ site, id, unit, data }: { site: Site; id: string; 
       {title.recommended.length > 0 && (
         <section aria-labelledby="rec-h">
           <h2 className="cb-h2" id="rec-h">{t.recommended}</h2>
-          <ul className="cb-grid6">{title.recommended.slice(0, 6).map((r) => <li key={r.id}><Mini title={r} /></li>)}</ul>
+          <ul className="cb-gallery">{title.recommended.slice(0, 12).map((r) => <li key={r.id}><Mini title={r} /></li>)}</ul>
         </section>
       )}
     </Frame>

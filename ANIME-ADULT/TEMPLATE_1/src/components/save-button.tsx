@@ -5,8 +5,8 @@ import { useFavorites } from "@/kit/favorites";
 
 type Item = { id: string; title: string; poster: string };
 
-/** Saves a title in the favorites of this browser. "icon" is for cards, "pill" for the title page. */
-export function SaveButton({ item, variant = "icon" }: { item: Item; variant?: "icon" | "pill" }) {
+/** Saves a title in the favorites of this browser. "quiet" is for the cards (under the picture), "pill" for the title page. */
+export function SaveButton({ item, variant = "quiet" }: { item: Item; variant?: "quiet" | "pill" }) {
   const { t } = useSite();
   const { has, toggle } = useFavorites();
   const saved = has(item.id);
@@ -23,8 +23,8 @@ export function SaveButton({ item, variant = "icon" }: { item: Item; variant?: "
   }
   return (
     <button type="button" aria-pressed={saved} aria-label={label} title={label} onClick={() => toggle(item)}
-      className="grid size-11 shrink-0 place-items-center rounded-full border border-white/40 bg-black/40 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      style={saved ? { background: "var(--brand)", color: "var(--brand-ink)", borderColor: "var(--brand)" } : undefined}>
+      className="grid size-11 shrink-0 place-items-center -me-2.5 -mt-2.5 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
+      style={saved ? { color: "var(--brand)" } : undefined}>
       {icon}
     </button>
   );

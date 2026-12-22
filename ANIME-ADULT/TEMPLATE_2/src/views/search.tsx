@@ -2,7 +2,7 @@
 import { ChevronDown, Search as SearchIcon } from "lucide-react";
 import { facets as loadFacets, list, type Facets, type Page, type Query, type Title } from "@/catalog";
 import { Frame } from "@/components/frame";
-import { PostRow } from "@/components/post";
+import { PostList } from "@/components/post";
 import { Notice, Pager } from "@/components/ui";
 import type { Site } from "@/kit/cms";
 import { ctxOf } from "@/lib/ctx";
@@ -17,7 +17,7 @@ export type SearchData = { params: Params; known: Facets | null; query: Query; r
 export async function loadSearch(site: Site, params: Params): Promise<SearchData> {
   const known = await loadFacets(site).catch(() => null);
   const query = queryFrom(params, known);
-  const result = await list(site, { ...query, perPage: 20 }).catch(() => null);
+  const result = await list(site, { ...query, perPage: 24 }).catch(() => null);
   return { params, known, query, result };
 }
 
@@ -136,7 +136,7 @@ export function SearchView({ site, data }: { site: Site; data: SearchData }) {
         <Notice text={t.nothing} action={filtered || query.q ? { label: t.reset, href: "/search" } : undefined} />
       ) : (
         <>
-          <ul className="cb-rows">{result.items.map((title) => <PostRow key={title.id} title={title} c={c} />)}</ul>
+          <PostList items={result.items} c={c} />
           <Pager page={page} hasNext={result.hasNext} hrefFor={here} previous={t.previousShort} next={t.nextShort} w={w} />
         </>
       )}

@@ -40,7 +40,7 @@ export function Rail({ children, label }: { children: React.ReactNode; label: st
   return (
     <div className="group/rail relative">
       <ul ref={list} onScroll={measure} aria-label={label}
-        className="rail flex snap-x gap-3 overflow-x-auto pb-3 [contain:paint] md:gap-4">
+        className="rail flex snap-x gap-3.5 overflow-x-auto pb-3 [contain:paint] md:gap-6">
         {children}
       </ul>
       {!edge.start && (

@@ -1,4 +1,4 @@
-// A list page of the archive (a genre or a year): sort bar, release posts with month ribbons, pager.
+// A list page of the archive (a genre or a year): sort bar, gallery, pager.
 // The data (load) and the markup (view) are used by the server pages and the static pages (ADR-002).
 import { facets as loadFacets, list, type Page, type Query, type Title } from "@/catalog";
 import { Frame } from "@/components/frame";
@@ -57,7 +57,7 @@ export function BrowseView({ site, path, data, heading, crumbs }: {
         <Notice text={t.nothing} action={{ label: t.goHome, href: "/" }} />
       ) : (
         <>
-          <PostList items={result.items} c={c} ribbons={sort === "newest"} />
+          <PostList items={result.items} c={c} />
           <Pager page={page} hasNext={result.hasNext} hrefFor={(n) => here({ page: n > 1 ? n : undefined })}
             previous={sort === "newest" ? w.newer : t.previousShort} next={sort === "newest" ? w.older : t.nextShort} w={w} />
         </>

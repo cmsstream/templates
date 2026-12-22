@@ -1,9 +1,9 @@
 # ANIME-ADULT 2 — Boxed Archive
 
-A classic blog and archive look (layout idea: HentaiHaven): a centered 1180px box on a slightly different page tone,
-main column about 70 percent, right sidebar (search, genres in two columns, numbered top rated, years archive).
+A classic blog and archive look (layout idea: HentaiHaven): a centered box (100rem at most) on a slightly different page tone,
+a gallery of big clean covers (`.cb-gallery` in `src/app/classic.css`, nothing on the pictures), right sidebar (search, genres in two columns, numbered top rated, years archive).
 
-Pages: `/` release posts with month ribbons and episode buttons, `/series` A to Z index (list or poster table),
+Pages: `/` gallery of releases with the first episode buttons, `/series` A to Z index (covers, or a list),
 `/genres`, `/genre/[name]`, `/years`, `/year/[year]`, `/search` (folding advanced form, all state in the address),
 `/title/[id]`, `/title/[id]/[n]` (player stage), `/me`, `/report`, `/legal`.
 

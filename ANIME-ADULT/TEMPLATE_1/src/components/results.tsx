@@ -136,7 +136,7 @@ export function Results({ base, query, facets, page, labels }: {
         </div>
       ) : (
         <>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,44%),1fr))] gap-3 md:gap-4 lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+          <ul className="gallery mt-2">
             {page.items.map((title, i) => <li key={title.id} className="min-w-0"><PosterCard title={title} labels={labels} eager={i < 6} /></li>)}
           </ul>
           {(page_n > 1 || page.hasNext) && (
