@@ -13,7 +13,7 @@
 import type { Site } from "../../kit/cms";
 import { blogResponse, indexNowProof, isBlog } from "./blog";
 import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
-import { handleCatalog, handleMedia, type Relay } from "./keyed";
+import { handleCatalog, handleMangaProvider, handleMedia, type Relay } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
 import { hasTitles, titlePaths, titlesPage } from "./titles";
 import { neverBlock } from "./neverblock";
@@ -169,6 +169,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
 
   if (path.startsWith("/_catalog/")) return handleCatalog(request, url, env.CATALOGS, cache, mangaRelayOf(env));
   if (path.startsWith("/_media/")) return handleMedia(request, url, env.CATALOGS, cache, mangaRelayOf(env));
+  if (path.startsWith("/_manga/")) return handleMangaProvider(request, url, cache, mangaRelayOf(env));
 
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
 

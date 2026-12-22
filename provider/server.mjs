@@ -23,6 +23,7 @@ import { pathToFileURL } from "node:url";
 import { createAnimeFinder } from "./anime_finder/index.mjs";
 import { createHentaiFinder } from "./hentai_finder/index.mjs";
 import { createMangaFinder } from "./manga_finder/index.mjs";
+import { createMangaProvider } from "./manga_provider/index.mjs";
 import { createMovieFinder } from "./movie_finder/index.mjs";
 
 const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
@@ -55,11 +56,13 @@ export function createProvider({
   anime = {},
   adult = {},
   manga = {},
+  mangaProvider = {},
 } = {}) {
   const movieFinder = createMovieFinder({ find, cacheSeconds, log });
   const animeFinder = createAnimeFinder({ cacheSeconds, log, ...anime });
   const adultFinder = createHentaiFinder({ cacheSeconds, log, ...adult });
   const mangaFinder = createMangaFinder({ key: mangaKey, log, ...manga });
+  const mangaSource = createMangaProvider({ key: mangaKey, log, ...mangaProvider });
 
   return async function handle(request, response) {
     const send = (status, body) => {
@@ -75,8 +78,10 @@ export function createProvider({
       response.writeHead(200, headers);
       return response.end(JSON.stringify({ ok: true, modules: { movie_finder: "ok", anime_finder: "ok", hentai_finder: "ok", manga_finder: "ok" } }));
     }
-    // The manga finder has its own key (X-Media-Key: the CMS relay sends it).
+    // The manga routes have their own key (X-Media-Key: the CMS relay sends it):
+    // /manga/chapters, /manga/pages, /manga/sources (new provider) and /manga/image, /manga/harvest, /manga/status.
     if (url.pathname === "/manga" || url.pathname.startsWith("/manga/")) {
+      if (await mangaSource.handle(request, response, url)) return;
       return mangaFinder.handle(request, response, url);
     }
     if (request.method !== "GET" && request.method !== "HEAD") return send(405, empty({ error: "method not allowed" }));

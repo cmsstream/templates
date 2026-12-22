@@ -9,7 +9,7 @@
   "framework": "Next.js 16, React 19, Tailwind 4",
   "license": "Own code",
   "apis": {
-    "CMS_MANGA_API_URL": "cms_manga_api"
+    "MANGABAKA_URL": "mangabaka"
   },
   "pages": [
     "/",

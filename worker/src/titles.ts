@@ -63,8 +63,13 @@ function aniListOf(type: "MANGA" | "ANIME", adult: boolean): Catalog {
 }
 
 // --- The catalogs with a key --------------------------------------------------------------------------------------------
-async function keyed<T>(s: Source, format: string, path: string, params: Record<string, string>): Answer<T> {
-  const answer = await askCatalog(s.catalogs, format, path, new URLSearchParams(params), s.cache, s.relay);
+async function keyed<T>(s: Source, format: string, path: string, params: Record<string, string | string[]>): Answer<T> {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (Array.isArray(value)) for (const item of value) query.append(name, item);
+    else if (value !== undefined && value !== null && value !== "") query.set(name, value);
+  }
+  const answer = await askCatalog(s.catalogs, format, path, query, s.cache, s.relay);
   if (answer.status === 404) return ((await answer.json()) as { error?: string }).error === "not found" ? null : undefined;
   return answer.ok ? ((await answer.json()) as T) : undefined;
 }
@@ -183,12 +188,59 @@ function cmsMangaOf(adult: boolean): Catalog {
 }
 const CMS_MANGA: Record<string, Catalog> = { manga: cmsMangaOf(false), manga_adult: cmsMangaOf(true) };
 
+// MangaBaka: the normal manga catalog (all-ages content_rating: safe + suggestive). The same fields as
+// src/catalog/mangabaka.ts of the manga templates (one answer for the two).
+type MbTitle = { language?: string; title?: string; is_primary?: boolean; traits?: string[] };
+type MbTag = { name?: string; content_rating?: string };
+type MbSeries = {
+  id: number; titles?: MbTitle[]; description?: string | null; cover?: { x250?: string; x350?: string; raw?: string; url_template?: string };
+  content_rating?: string; state?: string; type?: string; status?: string; total_chapters?: number | null;
+  rating?: number | null; genres?: string[]; tags?: MbTag[]; published?: { start_date?: string | null };
+};
+const mbName = (m: MbSeries) => {
+  const titles = (m.titles ?? []).filter((t) => t && t.title);
+  return (titles.find((t) => String(t.language || "").toLowerCase().startsWith("en"))?.title
+    || titles.find((t) => /ja-Latn|romaji/i.test(String(t.language || "")))?.title
+    || titles.find((t) => t.is_primary)?.title
+    || titles[0]?.title || `Manga ${m.id}`).trim();
+};
+const mbAllowed = (m: MbSeries) => ["safe", "suggestive"].includes(String(m.content_rating || "").toLowerCase())
+  && !(m.tags ?? []).some((t) => /^(loli|lolicon|shota|shotacon)$/i.test(String(t.name || "").trim()))
+  && !/\b(loli|lolicon|shota|shotacon)\b/i.test(mbName(m));
+function mangabakaManga(): Catalog {
+  const ask = <T,>(s: Source, path: string, params: Record<string, string | string[]> = {}) => keyed<T>(s, "mangabaka", path, params);
+  return {
+    name: "mangabaka",
+    async links(s, page) {
+      const found = await ask<{ data?: MbSeries[] }>(s, "/v2/series/search", {
+        content_rating: ["safe", "suggestive"], page: String(page), limit: "40", sort_by: "popularity_desc",
+      });
+      return [...new Map((found?.data ?? []).filter(mbAllowed).map((m) => [String(m.id), { id: String(m.id), name: mbName(m) }])).values()];
+    },
+    async title(s, id) {
+      const found = await ask<{ data?: MbSeries }>(s, `/v2/series/${id}`, { schema: "full" });
+      const m = found?.data;
+      if (!m) return found === null ? null : undefined;
+      if (!mbAllowed(m)) return null;
+      const cover = m.cover?.x350 || m.cover?.x250 || m.cover?.raw || "";
+      return {
+        id, name: mbName(m), text: plain(m.description || ""), image: cover || undefined,
+        genres: (m.tags ?? []).map((t) => String(t.name || "")).filter(Boolean).slice(0, 12),
+        date: String(m.published?.start_date || "").slice(0, 10), type: "ComicSeries", similar: [],
+      };
+    },
+  };
+}
+const MANGABAKA_MANGA = mangabakaManga();
+
 const CATALOGS: Record<string, Catalog> = {
   manga: aniListOf("MANGA", false), manga_adult: aniListOf("MANGA", true), anime_adult: aniListOf("ANIME", true),
   comics: comicsOf(false), comics_adult: comicsOf(true), adult: videos,
 };
-/** The manga templates: cms_manga_api when the website has its API link, else AniList. */
-const catalogOf = (s: Source) => (keyedOf(s.catalogs, "cms_manga_api") && CMS_MANGA[s.site.category]) || CATALOGS[s.site.category];
+/** The manga templates: MangaBaka when the website has its API link, else cms_manga_api, else AniList. */
+const catalogOf = (s: Source) =>
+  (s.site.category === "manga" && keyedOf(s.catalogs, "mangabaka") && MANGABAKA_MANGA)
+  || (keyedOf(s.catalogs, "cms_manga_api") && CMS_MANGA[s.site.category]) || CATALOGS[s.site.category];
 export const hasTitles = (site: Site) => site.category in CATALOGS;
 
 // --- The pages ----------------------------------------------------------------------------------------------------------

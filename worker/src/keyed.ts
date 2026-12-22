@@ -42,6 +42,13 @@ const RULES: Record<string, Rule> = {
     paths: /^\/manga(\/[0-9a-f-]{36}\/feed)?$/, params: /^(limit|title|contentRating\[\]|translatedLanguage\[\]|order\[chapter\])$/,
     sign: () => undefined, // no key
   },
+  mangabaka: {
+    // Public catalog (no key). A descriptive User-Agent; the API has no browser-challenge for it.
+    paths: /^\/(?:v2\/series\/search|v2\/series\/\d{1,9}|v2\/series\/\d{1,9}\/similar|v1\/tags)$/,
+    params: /^(q|type|type_not|status|status_not|content_rating|not_content_rating|tag|tag_not|tag_mode|original_language|available_language|rating_lower|chapters_lower|published_start_date_lower|published_start_date_upper|sort_by|schema|with_ignore_content_rating_count|page|limit|publisher_id)$/,
+    seconds: (path) => (path === "/v2/series/search" ? HOUR : path === "/v1/tags" ? 24 * HOUR : 7 * 24 * HOUR),
+    sign: (_url, headers) => { headers["User-Agent"] = "ScoplitManga/1.0 (contact: cmsstream9@gmail.com)"; },
+  },
   comicvine: {
     paths: /^\/((volumes|issues|publishers|characters)|(volume|issue|publisher)\/40\d\d-\d{1,9})\/$/,
     params: /^(format|field_list|limit|offset|filter|sort)$/, seconds: (path) => (path.startsWith("/publisher") ? 24 : 6) * HOUR,
@@ -219,6 +226,53 @@ export async function handleMedia(request: Request, url: URL, catalogs: string |
   if (!found.ok || !type.startsWith("image/")) return refuse(found.status === 404 ? 404 : 502, "the media refused the picture");
   const response = new Response(found.body, {
     status: 200, headers: { "Content-Type": type, "Cache-Control": `public, max-age=${MEDIA_SECONDS}` },
+  });
+  await cache.put(key, response.clone());
+  return response;
+}
+
+/** The manga provider of one website: /_manga/chapters, /_manga/pages, /_manga/sources.
+ *  The browser asks this domain; the CMS relay (public_manga_provider) asks the VPS provider with its key.
+ *  Answers are kept 10 min (chapters) / 3 min (pages). */
+const MANGA_PARAMS: Record<string, RegExp> = {
+  chapters: /^(source|anilist|mangaupdates|mal|title|lang|rating)$/,
+  pages: /^(source|chapter)$/,
+  sources: /^$/,
+};
+export async function handleMangaProvider(request: Request, url: URL, cache: Cache, relay?: Relay): Promise<Response> {
+  const site = request.headers.get("Sec-Fetch-Site");
+  const same = site ? site === "same-origin" : (request.headers.get("Referer") ?? "").startsWith(`${url.protocol}//${url.host}/`);
+  if (request.method !== "GET" || !same) return refuse(403, "not permitted");
+  const route = url.pathname.slice("/_manga/".length);
+  const allowed = MANGA_PARAMS[route];
+  if (!allowed) return refuse(404, "not found");
+  const params = [...url.searchParams].filter(([name]) => allowed.test(name));
+  if (params.length !== [...url.searchParams].length) return refuse(403, "not permitted");
+  const query = new URLSearchParams(params.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const key = `https://manga-provider.cache/${route}?${query}`;
+  const saved = await cache.match(key);
+  if (saved) return saved;
+  if (!relay) return refuse(503, "the manga provider is not configured");
+  const question = new URLSearchParams(query);
+  question.set("route", route);
+  let found: Response;
+  try {
+    found = await fetch(`${relay.url.replace(/\/+$/, "")}/api/catalog/public/manga-provider?${question}`, {
+      headers: { Accept: "application/json", "X-Worker-Key": relay.key }, signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    return refuse(502, "the manga provider does not answer");
+  }
+  if (!found.ok) return refuse(502, `the manga provider returned ${found.status}`);
+  const text = await found.text();
+  try {
+    JSON.parse(text);
+  } catch {
+    return refuse(502, "the manga provider returned no JSON");
+  }
+  const response = new Response(text, {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${route === "pages" ? 180 : 600}` },
   });
   await cache.put(key, response.clone());
   return response;
