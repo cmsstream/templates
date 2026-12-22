@@ -11,7 +11,7 @@ export const fi: Words = {
   noVotes: "Ei vielä ääniä", save: "Tallenna listalle", saved: "Tallennettu. Poista", savedTitles: "Tallennetut nimet", recent: "Jatka katselua",
   emptySaved: "Sinulla ei ole tallennettuja nimiä. Avaa nimike ja tallenna se.", emptyRecent: "Katsomasi nimet näkyvät täällä.",
   noVideo: "Tässä jaksossa ei ole vielä videota.", testVideo: "Tämä on esimerkkivideo.", openService: "Katso virallisessa palvelussa",
-  language: "Versio", legal: "Oikeudelliset tiedot", contact: "Yhteystiedot", report: "Ilmoita ongelmasta",
+  displayLanguage: "Kieli", language: "Versio", legal: "Oikeudelliset tiedot", contact: "Yhteystiedot", report: "Ilmoita ongelmasta",
   reportHelp: "Kerro meille toimimattomasta videosta tai lähetä tekijänoikeusvalitus.", kind: "Tyyppi", broken: "Video ei toimi",
   complaint: "Tekijänoikeusvalitus", other: "Muu kysymys", message: "Viesti", contactHelp: "Sähköpostisi, vastausta varten", ad: "Mainos", skipAd: "Ohita mainos", skipIn: "Ohita ajan kuluttua", send: "Lähetä ilmoitus",
   sent: "Ilmoitus on lähetetty. Kiitos.", lost: "Tätä sivua ei ole", goHome: "Etusivulle", retry: "Yritä uudelleen",

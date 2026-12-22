@@ -7,6 +7,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -51,6 +52,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             <div className="flex items-center justify-end gap-1">
               <Link href="/search" className="cx-iconbtn cx-mobile-only" aria-label={t.search}><Search size={22} aria-hidden="true" /></Link>
               <Link href="/me" className="cx-iconbtn cx-sm-up" aria-label={t.account} title={t.account}><User size={22} aria-hidden="true" /></Link>
+              <LanguageMenu t={t} className="cx-iconbtn" />
               <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="cx-iconbtn" />
             </div>
           </div>

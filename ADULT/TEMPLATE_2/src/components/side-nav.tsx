@@ -1,6 +1,7 @@
 import { History, House, User } from "lucide-react";
 import type { Channel } from "@/catalog";
 import type { Facets } from "@/catalog/types";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import type { Words } from "@/kit/text";
 import type { MyWords } from "@/lib/words";
@@ -55,6 +56,7 @@ export function SideNav({ t, w, facets, channels, performers, dark }: {
         {groups.size > 0 && <p className="xv-side-all"><a className="xv-all" href="/tags">{w.allTags}</a></p>}
       </nav>
       <div className="xv-side-mode">
+        <LanguageMenu t={t} className="kit-mode xv-mode" />
         <ModeToggle t={t} mainIsDark={dark} className="kit-mode xv-mode" />
         <span>{t.darkMode} / {t.lightMode}</span>
       </div>

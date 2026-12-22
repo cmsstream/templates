@@ -8,6 +8,7 @@ import { SearchBox } from "@/components/ui";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -45,6 +46,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           </ul>
           <div className="cb-tab-tools">
             <a className="cb-tab-tool" href="/search" aria-label={t.search} title={t.search}><Search size={18} aria-hidden="true" /></a>
+            <LanguageMenu t={t} />
             <ModeToggle t={t} mainIsDark={mainIsDark(site)} />
           </div>
         </nav>

@@ -2,6 +2,7 @@
 // page (window.__SITE__); without it, the browser asks the public settings of the CMS for this domain.
 // On this computer (localhost), ?site=<domain> selects the website to show.
 import type { Site } from "@/kit/cms";
+import { withVisitorLanguage } from "@/kit/language";
 
 let loading: Promise<Site> | null = null;
 
@@ -14,11 +15,11 @@ export function siteHost() {
 export function loadSite(): Promise<Site> {
   loading ??= (async () => {
     const injected = (window as unknown as { __SITE__?: Site }).__SITE__;
-    if (injected) return injected;
+    if (injected) return withVisitorLanguage(injected);
     const cms = (process.env.NEXT_PUBLIC_CMS_URL || "").replace(/\/+$/, "");
     const answer = await fetch(`${cms}/api/catalog/public/site?site=${encodeURIComponent(siteHost())}`);
     if (!answer.ok) throw new Error(`The website does not answer (${answer.status}).`);
-    return (await answer.json()) as Site;
+    return withVisitorLanguage((await answer.json()) as Site);
   })();
   loading.catch(() => (loading = null)); // a later page may try again
   return loading;

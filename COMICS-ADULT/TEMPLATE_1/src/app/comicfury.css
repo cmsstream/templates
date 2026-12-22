@@ -78,6 +78,7 @@ textarea.cf-input { min-height: 8rem; }
 .cf-logo { order: 1; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.2rem 0.9rem; font-family: var(--cf-head); font-weight: 800; font-size: 1.3rem; text-decoration: none; color: var(--kit-text); background: var(--cf-soft); max-width: 100%; transform: rotate(-1deg); }
 .cf-logo span { overflow-wrap: anywhere; }
 .cf-mode { order: 2; margin-inline-start: auto; }
+.cf-mode + .cf-mode { margin-inline-start: 0; }
 .cf-search { order: 3; flex: 1 1 100%; display: flex; min-width: 0; border: var(--cf-line) solid var(--cf-ink); border-radius: 999px; overflow: hidden; background: var(--cf-paper); }
 .cf-search input { border: 0; border-radius: 0; background: transparent; padding-inline: 1rem; }
 .cf-search input:focus-visible { outline-offset: -3px; }

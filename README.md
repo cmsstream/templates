@@ -90,6 +90,9 @@ A template written for an aggregator or catalog API needs **no code change**. On
 - The player plays each address directly (no proxy). Our servers must give addresses that play without special headers.
 - Loading states: `<LogoLoader>` of `kit/logo-loader.tsx` shows the logo of the website (its name if it has no logo).
   Players use `useBuffering` and `EmbedFrame` of `kit/player-loading.tsx`. Never a spinner or a picture of the template.
+- Language: `loadSite()` puts the language of the visitor in `site.language` (`kit/language.ts`: choice in the menu, browser,
+  country, English). Bots get the default language of the CMS. `site.content_language` keeps the default language (manga
+  chapters). Put `<LanguageMenu>` of `kit/language-menu.tsx` next to each `<ModeToggle>`, with the same class.
 - Tests: `node --test kit-tests/` (uses the TypeScript package of `ANIME/TEMPLATE_1`; run `npm install` there first).
 - Logs: each call is in the server log (Railway → the service of the website → Logs), lines start with `[replicas]`,
   with the full address, status and time. The same calls without the addresses are in the browser console (F12 → Console,

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { myWords } from "@/lib/words";
 
@@ -37,6 +38,7 @@ export function SiteHeader({ site, dark }: { site: Site; dark: boolean }) {
         <Link href="/search" className="mag-nav-link mag-search-word" aria-current={current("/search")}>
           <Search size={15} aria-hidden="true" /> <span>{t.search}</span>
         </Link>
+        <LanguageMenu t={t} className="mag-icon-button kit-mode" />
         <ModeToggle t={t} mainIsDark={dark} className="mag-icon-button kit-mode" />
         <button type="button" className="mag-icon-button" aria-expanded={open} aria-controls="mag-menu" aria-label={t.menu}
           onClick={() => dialog.current?.showModal()}>

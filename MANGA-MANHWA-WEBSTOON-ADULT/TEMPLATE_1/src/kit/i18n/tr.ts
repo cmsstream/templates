@@ -11,7 +11,7 @@ export const tr: Words = {
   noVotes: "Henüz oy yok", save: "Listeme kaydet", saved: "Kaydedildi. Kaldır", savedTitles: "Kaydedilen başlıklar", recent: "İzlemeye devam et",
   emptySaved: "Kaydedilmiş başlığınız yok. Bir başlık açıp kaydedin.", emptyRecent: "İzlediğiniz başlıklar burada görünür.",
   noVideo: "Bu bölümün henüz videosu yok.", testVideo: "Bu bir örnek videodur.", openService: "Resmi serviste izle",
-  language: "Sürüm", legal: "Yasal bilgiler", contact: "İletişim", report: "Sorun bildir",
+  displayLanguage: "Dil", language: "Sürüm", legal: "Yasal bilgiler", contact: "İletişim", report: "Sorun bildir",
   reportHelp: "Çalışmayan bir video hakkında bize yazın veya telif hakkı şikayeti gönderin.", kind: "Tür", broken: "Bir video çalışmıyor",
   complaint: "Telif hakkı şikayeti", other: "Başka bir soru", message: "Mesaj", contactHelp: "Yanıt için e-postanız", ad: "Reklam", skipAd: "Reklamı atla", skipIn: "Şu kadar sonra atla", send: "Bildirimi gönder",
   sent: "Bildirim gönderildi. Teşekkürler.", lost: "Bu sayfa mevcut değil", goHome: "Ana sayfaya git", retry: "Tekrar dene",

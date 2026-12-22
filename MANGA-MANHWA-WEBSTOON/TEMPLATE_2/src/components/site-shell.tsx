@@ -10,6 +10,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -113,6 +114,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             ))}
           </nav>
           <div className="flex flex-none items-center gap-1 border-t border-border p-2">
+            <LanguageMenu t={t} className="dex-icon-btn" />
             <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="dex-icon-btn" />
             <div className="dex-label ms-1 flex min-w-0 flex-wrap gap-x-3 text-[11px] text-muted-foreground">
               <Link href="/legal" className="inline-flex min-h-7 items-center hover:text-foreground">{t.legal}</Link>

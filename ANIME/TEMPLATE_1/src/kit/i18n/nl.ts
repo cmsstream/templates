@@ -11,7 +11,7 @@ export const nl: Words = {
   noVotes: "Nog geen stemmen", save: "Opslaan in mijn lijst", saved: "Opgeslagen. Verwijderen", savedTitles: "Opgeslagen titels", recent: "Verder kijken",
   emptySaved: "Je hebt geen opgeslagen titels. Open een titel en sla hem op.", emptyRecent: "De titels die je bekijkt, verschijnen hier.",
   noVideo: "Deze aflevering heeft nog geen video.", testVideo: "Dit is een voorbeeldvideo.", openService: "Kijk op de officiële dienst",
-  language: "Versie", legal: "Juridische informatie", contact: "Contact", report: "Een probleem melden",
+  displayLanguage: "Taal", language: "Versie", legal: "Juridische informatie", contact: "Contact", report: "Een probleem melden",
   reportHelp: "Vertel ons over een video die niet werkt, of stuur een auteursrechtklacht.", kind: "Type", broken: "Een video werkt niet",
   complaint: "Auteursrechtklacht", other: "Andere vraag", message: "Bericht", contactHelp: "Je e-mailadres, voor het antwoord", ad: "Advertentie", skipAd: "Advertentie overslaan", skipIn: "Overslaan over", send: "Melding verzenden",
   sent: "De melding is verzonden. Bedankt.", lost: "Deze pagina bestaat niet", goHome: "Naar de startpagina", retry: "Opnieuw proberen",

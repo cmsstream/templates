@@ -2,6 +2,7 @@ import { BookCopy, Heart, Home, Library, X } from "lucide-react";
 import Link from "@/components/link";
 import type { Publisher } from "@/catalog";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import type { Words } from "@/kit/text";
@@ -44,6 +45,7 @@ export function Drawer({ site, t, w, libraries }: { site: Site; t: Words; w: MyW
         <NavLink href="/me"><Heart {...icon} />{t.account}</NavLink>
       </nav>
       <div className="lb-drawer-foot">
+        <LanguageMenu t={t} className="lb-ib" />
         <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="lb-ib" />
       </div>
     </aside>

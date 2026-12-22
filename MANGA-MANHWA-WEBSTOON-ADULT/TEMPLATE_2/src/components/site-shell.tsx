@@ -7,6 +7,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -41,6 +42,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           </nav>
           <div className="eh-tools">
             <Link href="/me" className="eh-icon" aria-label={t.favorites} title={t.favorites} prefetch={false}><Heart aria-hidden="true" /></Link>
+            <LanguageMenu t={t} className="eh-icon" />
             <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="eh-icon" />
           </div>
         </div>

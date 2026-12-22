@@ -9,6 +9,7 @@ import { SiteProvider, useSite } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -94,6 +95,7 @@ function Frame({ site, children }: { site: Site; children: React.ReactNode }) {
             <Search size={20} aria-hidden="true" />
             <span className="hidden text-sm text-muted-foreground md:inline">{w.searchTitles}</span>
           </button>
+          <LanguageMenu t={t} />
           <ModeToggle t={t} mainIsDark={mainIsDark(site)} />
           <Link href="/me" aria-label={t.account} title={t.account}
             className="grid size-11 place-items-center rounded-full border hover:bg-secondary"><Bookmark size={20} aria-hidden="true" /></Link>

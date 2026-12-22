@@ -11,7 +11,7 @@ export const sv: Words = {
   noVotes: "Inga röster än", save: "Spara till min lista", saved: "Sparat. Ta bort", savedTitles: "Sparade titlar", recent: "Fortsätt titta",
   emptySaved: "Du har inga sparade titlar. Öppna en titel och spara den.", emptyRecent: "Titlarna du tittar på visas här.",
   noVideo: "Det här avsnittet har ingen video än.", testVideo: "Det här är en exempelvideo.", openService: "Titta på den officiella tjänsten",
-  language: "Version", legal: "Juridisk information", contact: "Kontakt", report: "Rapportera ett problem",
+  displayLanguage: "Språk", language: "Version", legal: "Juridisk information", contact: "Kontakt", report: "Rapportera ett problem",
   reportHelp: "Berätta om en video som inte fungerar, eller skicka en upphovsrättsanmälan.", kind: "Typ", broken: "En video fungerar inte",
   complaint: "Upphovsrättsanmälan", other: "Annan fråga", message: "Meddelande", contactHelp: "Din e-post, för svaret", ad: "Annons", skipAd: "Hoppa över annonsen", skipIn: "Hoppa över om", send: "Skicka rapport",
   sent: "Rapporten är skickad. Tack.", lost: "Den här sidan finns inte", goHome: "Till startsidan", retry: "Försök igen",

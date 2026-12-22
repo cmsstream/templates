@@ -10,17 +10,17 @@ const MODE = { type: "MANGA", adult: false } as const;
 // With the API link "cms_manga_api", all the data comes from it. Without it: AniList, MangaDex and MyAnimeList.
 const ask = (_site: Site, query: Query) => (cmsManga.isOn() ? cmsManga.list(MODE, query) : anilist.list(MODE, query));
 async function one(site: Site, id: string): Promise<Details | null> {
-  if (cmsManga.isOn()) return cmsManga.details(MODE, id, site.language);
+  if (cmsManga.isOn()) return cmsManga.details(MODE, id, (site.content_language ?? site.language));
   const found = await anilist.details(MODE, id);
   if (!found) return null;
   const names = [found.otherNames[0], found.name].filter(Boolean);
-  const [facts, units] = await Promise.all([malFacts("manga", found.idMal), chapters(id, names, site.language, MODE.adult)]);
+  const [facts, units] = await Promise.all([malFacts("manga", found.idMal), chapters(id, names, (site.content_language ?? site.language), MODE.adult)]);
   return { ...found, facts: [...found.facts, ...facts], units: units.length ? units : found.units };
 }
 export const facets = (_site: Site): Promise<Facets> => (cmsManga.isOn() ? cmsManga.facets(MODE) : anilist.facets(MODE));
 /** The page pictures of one chapter. Empty: no source, or it does not answer (the reader says so). */
 export const pages = (site: Site, id: string, unitId: string): Promise<string[]> =>
-  (cmsManga.isOn() ? cmsManga.pages(id, unitId, site.language).then((all) => all.map((p) => p.src)).catch(() => []) : Promise.resolve([]));
+  (cmsManga.isOn() ? cmsManga.pages(id, unitId, (site.content_language ?? site.language)).then((all) => all.map((p) => p.src)).catch(() => []) : Promise.resolve([]));
 
 export * from "./types";
 export { CatalogDown } from "./http";

@@ -16,6 +16,7 @@ export type Theme = {
 export type Verification = { kind: "meta" | "file"; name: string; content: string };
 export type Site = {
   host: string; name: string; category: string; age_group: "all" | "18"; language: string; // en, fr, ar, de, nl, sv, da, nb, fi, es, pt, it, ru, pl, tr
+  content_language?: string; // the language of the website when `language` is the one of the visitor (language.ts)
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
   legal: string; shows_ads: boolean; theme?: Theme; ads?: Ad[]; verify?: Verification[];
   style?: string | null; // ADR-002: one of styles.json. Empty: the colors of `theme` (the old way)

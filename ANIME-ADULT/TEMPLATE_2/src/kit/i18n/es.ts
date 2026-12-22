@@ -11,7 +11,7 @@ export const es: Words = {
   noVotes: "Aún no hay votos", save: "Guardar en mi lista", saved: "Guardado. Quitar", savedTitles: "Títulos guardados", recent: "Seguir viendo",
   emptySaved: "No tienes títulos guardados. Abre un título y guárdalo.", emptyRecent: "Aquí aparecen los títulos que ves.",
   noVideo: "Este episodio aún no tiene video.", testVideo: "Este es un video de muestra.", openService: "Ver en el servicio oficial",
-  language: "Versión", legal: "Información legal", contact: "Contacto", report: "Informar de un problema",
+  displayLanguage: "Idioma", language: "Versión", legal: "Información legal", contact: "Contacto", report: "Informar de un problema",
   reportHelp: "Háblanos de un video que no funciona o envía una queja por derechos de autor.", kind: "Tipo", broken: "Un video no funciona",
   complaint: "Queja por derechos de autor", other: "Otra consulta", message: "Mensaje", contactHelp: "Tu correo electrónico, para la respuesta", ad: "Publicidad", skipAd: "Omitir anuncio", skipIn: "Omitir en", send: "Enviar informe",
   sent: "El informe se ha enviado. Gracias.", lost: "Esta página no existe", goHome: "Ir a la página principal", retry: "Intentar de nuevo",

@@ -13,6 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import React, { ReactNode, useState } from "react";
 
 import SearchBar from "./search-bar";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { MenuIcon, X } from "lucide-react";
 import useScrollPosition from "@/hooks/use-scroll-position";
@@ -80,10 +81,12 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
         </div>
         <div className="w-1/3 hidden lg:flex items-center gap-5">
           <SearchBar />
+          <LanguageMenu t={t} />
           <ModeToggle t={t} mainIsDark={mainIsDark} />
           <Link href="/me" prefetch={false} className="shrink-0 font-semibold hover:text-[var(--brand)]">{listLabel}</Link>
         </div>
         <div className="lg:hidden flex items-center gap-5">
+          <LanguageMenu t={t} />
           <ModeToggle t={t} mainIsDark={mainIsDark} />
           <MobileMenuSheet trigger={<MenuIcon suppressHydrationWarning aria-label={t.menu} />} listLabel={listLabel} />
         </div>

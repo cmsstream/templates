@@ -8,6 +8,7 @@ import { SearchBox } from "@/components/search-box";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -58,6 +59,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             </form>
             <Link href="/search" aria-label={t.search} title={t.search} className={`${icon} md:hidden`}><Search size={22} aria-hidden="true" /></Link>
             <Link href="/me" aria-label={t.account} title={t.account} className={icon}><List size={22} aria-hidden="true" /></Link>
+            <LanguageMenu t={t} className={`${icon} border-0 bg-transparent`} />
             <ModeToggle t={t} mainIsDark={dark} className={`${icon} border-0 bg-transparent`} />
           </div>
         </div>

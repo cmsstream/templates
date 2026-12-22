@@ -7,6 +7,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -33,6 +34,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
               <Link href="/random" className={link} prefetch={false}>{w.random}</Link>
               <Link href="/tags" className={link} aria-current={pathname === "/tags" ? "page" : undefined}>{w.tags}</Link>
               <Link href="/me" className={link} aria-current={pathname === "/me" ? "page" : undefined}>{t.account}</Link>
+              <LanguageMenu t={t} className="kit-mode !h-10 !w-10" />
               <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="kit-mode !h-10 !w-10" />
             </nav>
             <div className="order-last flex w-full min-w-0 sm:order-2 sm:w-auto sm:flex-1"><HeaderSearch /></div>

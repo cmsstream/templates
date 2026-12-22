@@ -51,6 +51,12 @@
 .kit-mode:hover { background: var(--kit-surface-2); }
 .kit-mode:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
+/* The language menu (language-menu.tsx): the select lies invisible over the globe, thus the whole button opens it. */
+.kit-language { position: relative; flex-shrink: 0; }
+.kit-language select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.kit-language option { background: Canvas; color: CanvasText; }
+.kit-language:has(select:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+
 /* ADR-002 styles (styles.ts): only when the website has a style (<html data-style>). A website without a style keeps
    its look. Templates use these variables for cards, buttons and titles: --kit-radius, --kit-border-width,
    --kit-border-color, --kit-shadow, --kit-blur, --font-heading, --font-body, --heading-*, --kit-motion. */

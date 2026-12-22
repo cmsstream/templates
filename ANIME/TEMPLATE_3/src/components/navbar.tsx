@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import React from "react";
 
 import SearchBar from "./search-bar";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { Flag, Home, ListVideo, Search } from "lucide-react";
 import useScrollPosition from "@/hooks/use-scroll-position";
@@ -81,6 +82,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             <Link href={ROUTES.SEARCH} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary lg:hidden">
               <Search className="h-5 w-5" aria-hidden />
             </Link>
+            <LanguageMenu t={t} />
             <ModeToggle t={t} mainIsDark={mainIsDark} />
           </div>
         </div>

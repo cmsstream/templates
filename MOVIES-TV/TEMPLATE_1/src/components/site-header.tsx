@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { HeaderSearch } from "@/components/header-search";
 import { useSite } from "@/components/site-context";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 
@@ -53,6 +54,7 @@ export function SiteHeader() {
         </nav>
         <div className="ms-auto flex items-center gap-0.5">
           <Suspense fallback={null}><HeaderSearch /></Suspense>
+          <LanguageMenu t={t} className="grid size-11 place-items-center rounded-full text-inherit hover:bg-[color-mix(in_srgb,currentColor_15%,transparent)] focus-visible:outline-3 focus-visible:outline-current" />
           <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="grid size-11 place-items-center rounded-full text-inherit hover:bg-[color-mix(in_srgb,currentColor_15%,transparent)] focus-visible:outline-3 focus-visible:outline-current" />
           <Link href="/me" aria-label={t.account} title={t.account}
             className="grid size-11 place-items-center rounded-full hover:bg-[color-mix(in_srgb,currentColor_15%,transparent)] focus-visible:outline-3 focus-visible:outline-current">

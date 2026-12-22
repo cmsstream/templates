@@ -11,6 +11,7 @@ import { SiteLogo } from "./site-logo";
 import { Thumb } from "./thumb";
 import { useSite } from "@/components/site-context";
 import { useFavorites } from "@/kit/favorites";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { minutesText } from "@/lib/format";
 import { useT } from "@/lib/use-t";
@@ -96,6 +97,7 @@ export function Header({ nav, dark }: { nav: NavData; dark: boolean }) {
                 <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">{favorites.length > 99 ? "99+" : favorites.length}</span>
               )}
             </Link>
+            <LanguageMenu t={t} />
             <ModeToggle t={t} mainIsDark={dark} />
           </div>
           <div className="order-3 w-full lg:order-2 lg:mx-auto lg:max-w-3xl lg:flex-1">

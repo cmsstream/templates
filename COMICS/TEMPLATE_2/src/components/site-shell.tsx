@@ -8,6 +8,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -49,6 +50,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           <div className="order-3 flex w-full min-w-0 md:order-2 md:w-auto md:flex-1 md:justify-center"><div className="flex w-full max-w-3xl"><SearchBar /></div></div>
           <div className="order-2 ms-auto flex items-center gap-2 md:order-3 md:ms-0">
             <Link href="/me" className="gc-icon-btn" aria-label={t.account} title={t.account}><Heart size={20} aria-hidden="true" /></Link>
+            <LanguageMenu t={t} className="gc-icon-btn" />
             <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="gc-icon-btn" />
           </div>
           <nav aria-label={w.mainMenu} className="gc-scroll-x order-4 -mx-4 w-[calc(100%+2rem)] gap-2 px-4 pb-1 md:mx-0 md:w-full md:px-0">

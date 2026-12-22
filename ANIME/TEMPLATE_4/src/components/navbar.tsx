@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { Flag, Home, ListVideo, MenuIcon, Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { ROUTES } from "@/constants/routes";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -63,6 +64,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             </Link>
           ))}
         </nav>
+        <LanguageMenu t={t} />
         <ModeToggle t={t} mainIsDark={mainIsDark} />
       </aside>
 
@@ -106,6 +108,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
           <Link href={ROUTES.SEARCH} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-[var(--kit-radius)] hover:bg-secondary">
             <Search className="h-5 w-5" aria-hidden />
           </Link>
+          <LanguageMenu t={t} />
           <ModeToggle t={t} mainIsDark={mainIsDark} />
         </div>
       </header>

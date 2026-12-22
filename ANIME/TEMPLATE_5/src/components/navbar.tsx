@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { ROUTES } from "@/constants/routes";
 import SearchBar from "./search-bar";
@@ -74,6 +75,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             <span className="hidden sm:inline">{t.search}</span>
             <kbd className="hidden rounded border border-border px-1.5 text-[11px] sm:inline">{mac ? "⌘" : "Ctrl"} K</kbd>
           </button>
+          <LanguageMenu t={t} />
           <ModeToggle t={t} mainIsDark={mainIsDark} />
         </div>
       </div>

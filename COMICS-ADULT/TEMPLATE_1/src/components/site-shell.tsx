@@ -8,6 +8,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
@@ -40,6 +41,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             <input id="cf-q" type="search" name="q" placeholder={t.searchPlaceholder} maxLength={80} autoComplete="off" />
             <button type="submit" aria-label={t.find}><Search size={18} aria-hidden /></button>
           </SoftForm>
+          <LanguageMenu t={t} className="kit-mode cf-mode" />
           <ModeToggle t={t} mainIsDark={mainIsDark(site)} className="kit-mode cf-mode" />
         </div>
         <nav aria-label={t.menu} className="cf-tabs">

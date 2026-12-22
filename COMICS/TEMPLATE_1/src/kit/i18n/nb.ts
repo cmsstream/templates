@@ -11,7 +11,7 @@ export const nb: Words = {
   noVotes: "Ingen stemmer ennå", save: "Lagre til min liste", saved: "Lagret. Fjern", savedTitles: "Lagrede titler", recent: "Fortsett å se",
   emptySaved: "Du har ingen lagrede titler. Åpne en tittel og lagre den.", emptyRecent: "Titlene du ser på, vises her.",
   noVideo: "Denne episoden har ingen video ennå.", testVideo: "Dette er en testvideo.", openService: "Se på den offisielle tjenesten",
-  language: "Versjon", legal: "Juridisk informasjon", contact: "Kontakt", report: "Meld fra om et problem",
+  displayLanguage: "Språk", language: "Versjon", legal: "Juridisk informasjon", contact: "Kontakt", report: "Meld fra om et problem",
   reportHelp: "Fortell oss om en video som ikke fungerer, eller send en klage om opphavsrett.", kind: "Type", broken: "En video fungerer ikke",
   complaint: "Klage om opphavsrett", other: "Annet spørsmål", message: "Melding", contactHelp: "E-posten din, for svaret", ad: "Annonse", skipAd: "Hopp over annonsen", skipIn: "Hopp over om", send: "Send melding",
   sent: "Meldingen er sendt. Takk.", lost: "Denne siden finnes ikke", goHome: "Gå til forsiden", retry: "Prøv igjen",

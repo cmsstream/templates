@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import React, { useState } from "react";
 
 import SearchBar from "./search-bar";
+import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { Home, ListVideo, MenuIcon, Search, Flag, Tags, X } from "lucide-react";
 import useScrollPosition from "@/hooks/use-scroll-position";
@@ -51,6 +52,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
           >
             <Search className="h-5 w-5" aria-hidden />
           </Link>
+          <LanguageMenu t={t} />
           <ModeToggle t={t} mainIsDark={mainIsDark} />
           <Link
             href="/me"
