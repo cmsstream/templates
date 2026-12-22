@@ -17,7 +17,7 @@ import { AdPlace } from "@/kit/ads";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
-import { EMBED_ALLOW, EMBED_SANDBOX, EMBED_TIMEOUT_MS } from "@/kit/watch-source";
+import { EMBED_ALLOW, EMBED_TIMEOUT_MS } from "@/kit/watch-source";
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
@@ -174,7 +174,7 @@ const VideoPlayerSection = () => {
     if (active?.kind === "embed") {
       content = (
         <div className={`${frame} relative w-full h-full`} data-ad-click="video">
-          <EmbedFrame key={active.key} src={active.url} title={title} allow={EMBED_ALLOW} allowFullScreen sandbox={EMBED_SANDBOX}
+          <EmbedFrame key={active.key} src={active.url} title={title} allow={EMBED_ALLOW} allowFullScreen
             referrerPolicy="origin" onLoad={() => setEmbedReady(active.key)} className="absolute inset-0 size-full border-0" />
         </div>
       );

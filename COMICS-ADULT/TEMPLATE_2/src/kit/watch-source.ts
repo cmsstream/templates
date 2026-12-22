@@ -19,9 +19,9 @@ export type WatchChoice =
   | { kind: "embed"; key: string; server: string; language: string; embed: EmbedOption }
   | { kind: "stream"; key: string; server: string; language: string; stream: StreamOption };
 
-/** The attributes of a third-party embed iframe: it plays in a sandbox (no popups, no top navigation). */
+/** The attributes of a third-party embed iframe. No `sandbox`: the embed players refuse a sandboxed frame ("Sandbox
+ *  detected"); like the public streaming sites, the frame gets allow (autoplay, fullscreen...) and referrerPolicy=origin. */
 export const EMBED_ALLOW = "autoplay; fullscreen; encrypted-media; picture-in-picture";
-export const EMBED_SANDBOX = "allow-scripts allow-same-origin allow-presentation allow-forms";
 export const EMBED_TIMEOUT_MS = 10_000;
 
 type RawAnswer = { embeds?: unknown; streams?: unknown; trace?: { note?: unknown }[] };

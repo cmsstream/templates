@@ -7,7 +7,7 @@ import { useSite } from "@/components/site-context";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
-import { EMBED_ALLOW, EMBED_SANDBOX, useWatchSource } from "@/kit/watch-source";
+import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
 
 type Props = {
   workers: string[]; streamPath: string; poster?: string; title: string; subtitle: string; backHref: string; reportHref: string;
@@ -97,7 +97,6 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
               title={`${t.watch}: ${current.server}`}
               allow={EMBED_ALLOW}
               allowFullScreen
-              sandbox={EMBED_SANDBOX}
               referrerPolicy="origin"
               onLoad={() => source.markEmbed(current.key)}
               className="size-full border-0 bg-black"

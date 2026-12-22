@@ -9,7 +9,7 @@ import { useSite } from "@/components/site-context";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
-import { EMBED_ALLOW, EMBED_SANDBOX, useWatchSource } from "@/kit/watch-source";
+import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
 import type { Words } from "@/kit/text";
 import type { MyWords } from "@/lib/words";
 
@@ -61,7 +61,6 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
               title={`${t.watch}: ${current.server}`}
               allow={EMBED_ALLOW}
               allowFullScreen
-              sandbox={EMBED_SANDBOX}
               referrerPolicy="origin"
               onLoad={() => source.markEmbed(current.key)}
               style={{ width: "100%", height: "100%", border: 0 }}
