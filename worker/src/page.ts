@@ -7,13 +7,14 @@ import { nameOf, plain, type Title } from "./catalog";
 
 export type PageInfo = {
   title: string; description: string; canonical: string; image?: string; noindex?: boolean;
+  type?: string; // Open Graph: "website" without it
   jsonLd?: object[]; content: string; // content: the main text and links (Google reads them before the app starts)
 };
 
-const escape = (text: string) =>
+export const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
-const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+export const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+export const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
 /** The <html> attributes of the website: lang, dir, the style (CSS variables) and data-style/-layout/-tone. */
 function htmlAttributes(site: Site) {
@@ -38,7 +39,7 @@ export function writePage(html: string, site: Site, page: PageInfo): string {
     `<meta property="og:title" content="${escape(page.title)}"/>`,
     `<meta property="og:description" content="${escape(page.description)}"/>`,
     `<meta property="og:url" content="${escape(url)}"/>`,
-    `<meta property="og:type" content="website"/>`,
+    `<meta property="og:type" content="${page.type ?? "website"}"/>`,
     page.image ? `<meta property="og:image" content="${escape(page.image)}"/>` : "",
     `<meta name="twitter:card" content="${page.image ? "summary_large_image" : "summary"}"/>`,
     site.age_group === "18" ? `<meta name="rating" content="adult"/>` : "",
@@ -50,11 +51,11 @@ export function writePage(html: string, site: Site, page: PageInfo): string {
   return html
     .replace(/<html[^>]*>/, `<html${htmlAttributes(site)}>`)
     .replace(/<title>[\s\S]*?<\/title>/, "")
-    .replace("<head>", `<head>${head}`)
-    .replace(/<div id="kit-seo"[^>]*><\/div>/, (slot) => slot.replace("></div>", `>${page.content}</div>`));
+    .replace("<head>", () => `<head>${head}`) // a function: a title can have "$&"
+    .replace(/<div id="kit-seo"[^>]*><\/div>/, (slot) => slot.replace("></div>", () => `>${page.content}</div>`));
 }
 
-const breadcrumb = (site: Site, items: [string, string][]) => ({
+export const breadcrumb = (site: Site, items: [string, string][]) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `https://${site.host}${path}` })),
 });

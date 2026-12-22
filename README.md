@@ -27,7 +27,8 @@ TEMPLATES/
 ├── ADULT/
 ├── ANIME-ADULT/
 ├── MANGA-MANHWA-WEBSTOON-ADULT/
-└── COMICS-ADULT/
+├── COMICS-ADULT/
+└── BLOG/                     blogs: the posts come from the CMS, the Worker writes the pages
 
 PROJECT/REFERENCE/            clones of projects in other frameworks (Vue, Svelte, Angular).
                               Read only, never deployed, not in git. We rebuild their UI in our framework.

@@ -1,0 +1,28 @@
+{
+  "name": "Blog 1 (Obi)",
+  "category": "blog",
+  "description": "An editorial blog for any subject: anime, movies, manga, comics or adult. Wide covers wrapped in a paper band with the title. The posts come from the CMS: Blogs.",
+  "age_groups": [
+    "all",
+    "18"
+  ],
+  "framework": "Next.js 16, React 19",
+  "license": "Own code",
+  "apis": {},
+  "replicas": [],
+  "pages": [
+    "/",
+    "/category/{category}",
+    "/{post}",
+    "/search",
+    "/legal"
+  ],
+  "ad_places": [
+    "header",
+    "content",
+    "footer",
+    "page"
+  ],
+  "static": true,
+  "worker": "cms-tpl-blog-template-1"
+}

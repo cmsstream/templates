@@ -7,9 +7,11 @@
 //   /robots.txt, /sitemap.xml   for this domain
 //   /anime/<id>         the one page of all titles (/anime/_); /title/<id> for the other templates (movies.ts,
 //                       titles.ts)
+//   blogs               all the pages (blog.ts)
 //   HTML pages          the settings of the website (window.__SITE__), its style on <html>, the SEO tags and the main
 //                       text and links of the page (Google reads them first, then the app starts)
 import type { Site } from "../../kit/cms";
+import { blogResponse, indexNowProof, isBlog } from "./blog";
 import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
 import { handleCatalog, handleMedia, type Relay } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
@@ -170,6 +172,12 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
 
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
 
+  const proof = path.match(/^\/([0-9a-f]{32})\.txt$/)?.[1]; // IndexNow, only for a blog
+  if (proof) {
+    const blog = await siteOf(url.hostname, env, cache).catch(() => null);
+    if (blog && isBlog(blog) && await indexNowProof(blog, proof, env.CMS_URL, cache).catch(() => false)) return text(proof, "text/plain; charset=utf-8", SITE_SECONDS);
+  }
+
   // Files of the app (JavaScript, CSS, fonts, images, data files): the same for all websites.
   const asset = env.CATALOGS ? keyedAssetPath(path) : assetPath(path);
   if (asset.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(asset) && !asset.endsWith(".html") && path !== "/robots.txt" && path !== "/sitemap.xml") {
@@ -189,6 +197,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   if (site.never_block && path.startsWith(`/${site.never_block}/`)) return neverBlock(request, url, site, env.CMS_WORKER_KEY, cache);
 
   if (path === "/robots.txt") return text(robotsTxt(site), "text/plain; charset=utf-8", SITE_SECONDS);
+  if (isBlog(site)) return blogResponse(site, url, env.CMS_URL, cache, ctx, () => env.ASSETS.fetch(new URL("/", url).toString()));
   if (path === "/sitemap.xml") {
     const titles = site.search?.api === "anilist" && !hasTitles(site)
       ? (await Promise.all([1, 2].map((p) => popular(p, 50, site!.age_group === "18", cache, aniListVia(env))))).flat()
