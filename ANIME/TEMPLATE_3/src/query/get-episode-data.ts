@@ -39,10 +39,11 @@ export const parseEpisodeId = (episodeId: string) => {
   return { anilistId: Number(parts[2]) || 0, audio: parts[3] === "dub" ? "dub" : "sub", number: Number(parts[4]) || 0 };
 };
 
-const getEpisodeData = async (episodeId: string, language: string): Promise<EpisodeData> => {
+const getEpisodeData = async (episodeId: string, language: string, direct = false): Promise<EpisodeData> => {
   const { anilistId, audio, number } = parseEpisodeId(episodeId);
+  // Embed-first: the first answer has the embeds (no extraction); direct=1 asks the finder and the signed streams.
   const { data } = await api.get<WatchAnswer>(`/watch/${anilistId}/${number}`, {
-    params: { audio, ...(language ? { language } : {}) },
+    params: { audio, ...(language ? { language } : {}), ...(direct ? { direct: "1" } : {}) },
   });
   logTrace(anilistId, number, audio, data);
   const seen = new Set<string>();
@@ -65,10 +66,10 @@ const getEpisodeData = async (episodeId: string, language: string): Promise<Epis
   };
 };
 
-export const useGetEpisodeData = (episodeId: string, language = "", enabled = true) =>
+export const useGetEpisodeData = (episodeId: string, language = "", enabled = true, direct = false) =>
   useQuery({
-    queryFn: () => getEpisodeData(episodeId, language),
-    queryKey: [GET_EPISODE_DATA, episodeId, language],
+    queryFn: () => getEpisodeData(episodeId, language, direct),
+    queryKey: [GET_EPISODE_DATA, episodeId, language, direct],
     refetchOnWindowFocus: false,
     retry: false,
     enabled: !!episodeId && enabled,

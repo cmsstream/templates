@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -13,10 +13,11 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useSite } from "@/components/site-context";
-import { AdPlace, useVideoAd } from "@/kit/ads";
-import { VideoAd } from "@/kit/video-ad";
+import { AdPlace } from "@/kit/ads";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
+import { PreRoll } from "@/kit/pre-roll";
+import { EMBED_ALLOW, EMBED_SANDBOX, EMBED_TIMEOUT_MS } from "@/kit/watch-source";
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
@@ -24,7 +25,8 @@ const loadingFrame = <div className={frame}><LogoLoader size="cover" /></div>;
 
 const KitsuneReplicaPlayer = dynamic(() => import("@/components/kitsune-replica-player"), { ssr: false, loading: () => loadingFrame });
 
-/** The player of one episode. The videos come from the CMS (licensed sources only). */
+/** The player of one episode: the embeds first (third-party players), the direct streams of the finder when none works.
+ *  The video ad (video_start) plays before the player; without one the player shows at once. */
 const VideoPlayerSection = () => {
   const { ads, t } = useSite();
   const searchParams = useSearchParams();
@@ -51,8 +53,9 @@ const VideoPlayerSection = () => {
   const [audio, setAudio] = useState<"sub" | "dub">("sub");
   const [server, setServer] = useState(0);
   const [autoSkip, setAutoSkip] = useState(true);
-  const [adDone, setAdDone] = useState(false);
-  const videoAd = useVideoAd(ads);
+  const [needDirectFor, setNeedDirectFor] = useState("");
+  const [failed, setFailed] = useState<string[]>([]);
+  const [embedReady, setEmbedReady] = useState("");
 
   useEffect(() => {
     setLanguage(localStorage.getItem("preferredLanguage") || "");
@@ -62,30 +65,71 @@ const VideoPlayerSection = () => {
   }, []);
   useEffect(() => {
     setServer(0);
-    setAdDone(false);
+    setFailed([]);
+    setEmbedReady("");
   }, [activeEpisodeId, audio]);
 
   // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
   const watchId = activeEpisodeId.replace(/\/(sub|dub)\//, `/${audio}/`);
-  const { data: episodeData, isLoading: isLoadingData, isError } = useGetEpisodeData(watchId, language);
+  const needDirect = !!watchId && needDirectFor === watchId;
+  // Embed-first: the first answer has the embeds (no extraction); direct=1 asks the finder and the signed streams.
+  const initial = useGetEpisodeData(watchId, language);
+  const direct = useGetEpisodeData(watchId, language, needDirect, true);
+  const episodeData = direct.data ?? initial.data;
+  const isLoadingData = initial.isLoading;
+  const isError = initial.isError || direct.isError;
   const currentEpNumber =
     allEpisodesData?.episodes?.find((e) => e.episodeId === activeEpisodeId)?.number || Number(epParam) || 1;
 
-  // The servers: the videos first, then the official players.
-  const servers = useMemo(() => {
-    if (!episodeData) return [];
+  // The servers: the embeds first, then the videos of our finder (asked only when no embed works).
+  const choices = useMemo(() => {
+    const embeds = episodeData?.embeds ?? [];
+    const sources = episodeData?.sources ?? [];
     return [
-      ...episodeData.sources.map((s, i) => ({ kind: "video" as const, index: i, name: s.server || `${t.server} ${i + 1}` })),
-      ...episodeData.embeds.map((e, i) => ({ kind: "embed" as const, index: i, name: e.server })),
+      ...embeds.map((embed, i) => ({
+        kind: "embed" as const, key: `embed:${embed.url}`, name: embed.server || `${t.server} ${i + 1}`,
+        language: embed.language || "", url: embed.url,
+      })),
+      ...sources.map((source, i) => ({
+        kind: "video" as const, key: `stream:${source.url}`, name: source.server || `${t.server} ${i + 1}`,
+        language: source.language || "", index: i,
+      })),
     ];
-  }, [episodeData]);
+  }, [episodeData, t.server]);
+  const chosen = choices[server] ?? choices[0];
+  const active = chosen && !failed.includes(chosen.key) ? chosen : undefined;
+
+  const fail = useCallback((key: string) => {
+    if (!key) return;
+    setFailed((old) => (old.includes(key) ? old : [...old, key]));
+  }, []);
+
+  // A failed server (or a list that changed): the next one; when none is left, ask the direct streams.
+  useEffect(() => {
+    if (!episodeData) return;
+    if (!choices.length) {
+      if (watchId && !needDirect) setNeedDirectFor(watchId);
+      return;
+    }
+    if (active) return;
+    const next = choices.findIndex((choice) => !failed.includes(choice.key));
+    if (next >= 0) setServer(next);
+    else if (watchId && !needDirect) setNeedDirectFor(watchId);
+  }, [episodeData, choices, active, failed, needDirect, watchId]);
+
+  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server.
+  useEffect(() => {
+    if (!active || active.kind !== "embed" || embedReady === active.key) return;
+    const timer = setTimeout(() => fail(active.key), EMBED_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [active, embedReady, fail]);
+
   const languages = useMemo(
     () =>
       [...new Set([...(episodeData?.sources ?? []), ...(episodeData?.embeds ?? [])].map((s) => s.language || ""))].filter(Boolean),
     [episodeData],
   );
-  const chosen = servers[server] ?? servers[0];
-  const serverList = servers.map((s, i) => ({ serverId: i + 1, serverName: s.name }));
+  const serverList = choices.map((s, i) => ({ serverId: i + 1, serverName: s.name }));
 
   function chooseAudio(value: "sub" | "dub") {
     setAudio(value);
@@ -104,9 +148,12 @@ const VideoPlayerSection = () => {
   const nextAiring = allEpisodesData?.nextAiringEpisode;
   const days = nextAiring ? Math.floor(nextAiring.timeUntilAiring / 86400) : 0;
   const hours = nextAiring ? Math.floor((nextAiring.timeUntilAiring % 86400) / 3600) : 0;
+  const poster = anime?.anime?.info?.poster || "";
+  const title = anime?.anime?.info?.name || t.watch;
+  const waiting = needDirect && direct.isLoading;
 
   let screen: React.ReactNode;
-  if (!episodeData || isError || !chosen) {
+  if (!episodeData || isError || (!chosen && !waiting)) {
     screen = (
       <div className={`${frame} grid place-items-center p-6 text-center`}>
         <div className="flex flex-col items-center gap-3 max-w-md">
@@ -121,40 +168,43 @@ const VideoPlayerSection = () => {
         </div>
       </div>
     );
-  } else if (videoAd && !adDone && chosen.kind === "video") {
-    screen = <div className={frame}><VideoAd t={t} ad={videoAd} onDone={() => setAdDone(true)} /></div>;
-  } else if (chosen.kind === "embed") {
-    const embed = episodeData.embeds[chosen.index];
-    screen = (
-      <div className={frame} data-ad-click="video">
-        <EmbedFrame key={embed.url} src={embed.url} title={anime?.anime?.info?.name || t.watch} allowFullScreen
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerPolicy="origin"
-          className="relative w-full h-full border-0" />
-      </div>
-    );
   } else {
-    const first = episodeData.sources[chosen.index];
-    const info = { ...episodeData, sources: [first, ...episodeData.sources.filter((s) => s !== first)] };
-    screen = (
-      <div data-ad-click="video">
-        <KitsuneReplicaPlayer
-          key={`${watchId}-${first.url}`}
-          episodeInfo={info}
-          serversData={{
-            episodeId: activeEpisodeId, episodeNo: String(currentEpNumber),
-            sub: audio === "sub" ? serverList : [], dub: audio === "dub" ? serverList : [], raw: [],
-          }}
-          animeInfo={{
-            id: String(animeIdParam || anime?.anime?.info?.id || "0"),
-            title: anime?.anime?.info?.name || "Anime",
-            image: anime?.anime?.info?.poster || "",
-          }}
-          subOrDub={audio}
-          autoSkip={autoSkip}
-          onError={() => server + 1 < servers.length && setServer(server + 1)}
-        />
-      </div>
-    );
+    // The stage stays mounted in PreRoll (the ad plays once, not again while the direct streams load).
+    let content: React.ReactNode;
+    if (active?.kind === "embed") {
+      content = (
+        <div className={`${frame} relative w-full h-full`} data-ad-click="video">
+          <EmbedFrame key={active.key} src={active.url} title={title} allow={EMBED_ALLOW} allowFullScreen sandbox={EMBED_SANDBOX}
+            referrerPolicy="origin" onLoad={() => setEmbedReady(active.key)} className="absolute inset-0 size-full border-0" />
+        </div>
+      );
+    } else if (active?.kind === "video" && episodeData.sources[active.index]) {
+      const first = episodeData.sources[active.index];
+      const info = { ...episodeData, sources: [first, ...episodeData.sources.filter((s) => s !== first)] };
+      content = (
+        <div className="relative w-full" data-ad-click="video">
+          <KitsuneReplicaPlayer
+            key={`${watchId}-${first.url}`}
+            episodeInfo={info}
+            serversData={{
+              episodeId: activeEpisodeId, episodeNo: String(currentEpNumber),
+              sub: audio === "sub" ? serverList : [], dub: audio === "dub" ? serverList : [], raw: [],
+            }}
+            animeInfo={{
+              id: String(animeIdParam || anime?.anime?.info?.id || "0"),
+              title: anime?.anime?.info?.name || "Anime",
+              image: anime?.anime?.info?.poster || "",
+            }}
+            subOrDub={audio}
+            autoSkip={autoSkip}
+            onError={() => fail(active.key)}
+          />
+        </div>
+      );
+    } else {
+      content = <div className={frame}><LogoLoader size="cover" /></div>;
+    }
+    screen = <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className={`${frame} relative`}>{content}</PreRoll>;
   }
 
   return (
@@ -176,11 +226,11 @@ const VideoPlayerSection = () => {
               </Button>
             ))}
           </div>
-          {servers.length > 1 && (
+          {choices.length > 1 && (
             <div className="flex flex-wrap items-center gap-2.5">
               <Server className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />
-              {servers.map((s, i) => (
-                <Button key={`${s.kind}-${s.index}`} size="sm" aria-pressed={i === server} onClick={() => setServer(i)}
+              {choices.map((s, i) => (
+                <Button key={s.key} size="sm" aria-pressed={i === server} onClick={() => { setFailed((old) => old.filter((key) => key !== s.key)); setServer(i); }}
                   className={`font-bold text-xs px-3 ${i === server ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
                   {s.name}
                 </Button>

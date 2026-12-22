@@ -5,94 +5,38 @@ import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
 import { LogoLoader } from "@/kit/logo-loader";
-import { useBuffering } from "@/kit/player-loading";
-
-/** A stream from the video proxy Workers of the website (CMS -> PROXY -> Cloudflare: signed /proxy?…&sig=… links). */
-export type Source = {
-  url: string;
-  type: "hls" | "mp4";
-  server: string;
-  quality?: string;
-  language?: string;
-  subtitles?: { url: string; language: string }[];
-};
-
-/** The streams from the proxy Workers: the first Worker that answers (the same as static-api.ts of the anime templates). */
-async function loadStreams(workers: string[], path: string): Promise<{ streams: Source[]; note: string }> {
-  const list = workers.map((url) => url.replace(/\/+$/, "")).filter(Boolean);
-  if (!list.length) return { streams: [], note: "no video source: select a Cloudflare account and the Movie replica API link, then publish" };
-  let note = "";
-  for (const worker of list) {
-    try {
-      const answer = await fetch(`${worker}${path}`, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
-      if (!answer.ok) {
-        note = `HTTP ${answer.status}`;
-        continue;
-      }
-      const data = await answer.json();
-      const streams = (Array.isArray(data?.streams) ? data.streams : []).filter(
-        (stream: Source) => stream && typeof stream.url === "string" && (stream.type === "hls" || stream.type === "mp4"),
-      ) as Source[];
-      if (streams.length) return { streams, note: "" };
-      note = data?.trace?.[0]?.note || "no stream";
-    } catch (error) {
-      note = error instanceof Error ? error.message : String(error);
-    }
-  }
-  return { streams: [], note };
-}
+import { EmbedFrame, useBuffering } from "@/kit/player-loading";
+import { PreRoll } from "@/kit/pre-roll";
+import { EMBED_ALLOW, EMBED_SANDBOX, useWatchSource } from "@/kit/watch-source";
 
 type Props = {
-  workers: string[]; streamPath: string; title: string; subtitle: string; backHref: string; reportHref: string;
+  workers: string[]; streamPath: string; poster?: string; title: string; subtitle: string; backHref: string; reportHref: string;
   next: { href: string; label: string } | null;
   panel: React.ReactNode | null; // the episode list (series)
 };
 
-/** The player screen: a black stage, a back arrow and the title on top, a bar at the bottom with episodes, next episode, full screen. */
-export function PlayerStage({ workers, streamPath, title, subtitle, backHref, reportHref, next, panel }: Props) {
-  const { t, m } = useSite();
+/** The player screen: a black stage, a back arrow and the title on top, a bar at the bottom with episodes, next episode,
+ *  full screen. The embeds come first (third-party iframe players from the video proxy Worker), then our direct streams
+ *  (signed /proxy links: hls.js / <video>), asked with direct=1 only when no embed works. A video ad (video_start) plays
+ *  before the player; without one the player shows at once. */
+export function PlayerStage({ workers, streamPath, poster = "", title, subtitle, backHref, reportHref, next, panel }: Props) {
+  const { t, m, ads } = useSite();
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [full, setFull] = useState(false);
-  const [streams, setStreams] = useState<Source[]>([]);
-  const [chosen, setChosen] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [note, setNote] = useState("");
-  const workerKey = workers.join(",");
-
-  // The streams of this title / episode: the proxy Worker of the website asks the Movie replica finder.
-  useEffect(() => {
-    let current = true;
-    setLoading(true);
-    setStreams([]);
-    setChosen(0);
-    setNote("");
-    loadStreams(workers, streamPath).then((found) => {
-      if (!current) return;
-      setStreams(found.streams);
-      setNote(found.note);
-      setLoading(false);
-    });
-    return () => { current = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workerKey, streamPath]);
+  const source = useWatchSource({ workers, path: streamPath });
+  const { choices, current, chosen, choose, loading, note } = source;
+  const stream = current?.kind === "stream" ? current.stream : undefined;
+  const buffering = useBuffering(stream?.url);
+  const currentKey = current?.key ?? "";
 
   // hls.js for the .m3u8 playlists, the <video> element for the MP4 files. A server that fails gives the next one.
-  const stream = streams[chosen];
-  const buffering = useBuffering(stream?.url);
   useEffect(() => {
     const element = video.current;
     if (!element || !stream) return;
     let hls: Hls | null = null;
-    const nextServer = () => {
-      if (chosen + 1 < streams.length) setChosen(chosen + 1);
-      else {
-        setNote("playback error");
-        buffering.stop();
-      }
-    };
     if (stream.type === "hls" && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true });
       hls.loadSource(stream.url);
@@ -101,7 +45,7 @@ export function PlayerStage({ workers, streamPath, title, subtitle, backHref, re
         if (!data.fatal) return;
         hls?.destroy();
         hls = null;
-        nextServer();
+        source.fail(currentKey);
       });
     } else {
       element.src = stream.url;
@@ -143,37 +87,51 @@ export function PlayerStage({ workers, streamPath, title, subtitle, backHref, re
         </div>
       </div>
 
-      <div className="grid flex-1 place-items-center p-6">
-        {(loading || (stream && buffering.waiting)) && <LogoLoader size="cover" />}
-        {stream ? (
-          <video
-            ref={video}
-            key={stream.url}
-            className="size-full bg-black"
-            controls={buffering.ready}
-            {...buffering.events}
-            playsInline
-            autoPlay
-            onError={() => {
-              if (stream.type !== "hls" || !Hls.isSupported()) {
-                if (chosen + 1 < streams.length) setChosen(chosen + 1);
-                else {
-                  setNote("playback error");
-                  buffering.stop();
-                }
-              }
-            }}
-          >
-            {(stream.subtitles ?? []).map((subtitle) => (
-              <track key={subtitle.url} kind="subtitles" src={subtitle.url} label={subtitle.language || "Subtitles"} srcLang="en" />
-            ))}
-          </video>
-        ) : !loading && (
-          <p role="status" className="max-w-md text-center text-base opacity-80 md:text-lg" title={note || undefined}>
-            {m.noSource}
-            {note ? <span className="sr-only"> {note}</span> : null}
-          </p>
-        )}
+      <div className="relative flex flex-1 items-center justify-center p-6">
+        <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="absolute inset-0 flex items-center justify-center overflow-hidden p-6">
+          {loading && !current && <LogoLoader size="cover" />}
+          {current?.kind === "embed" && (
+            <EmbedFrame
+              key={current.key}
+              src={current.embed.url}
+              title={`${t.watch}: ${current.server}`}
+              allow={EMBED_ALLOW}
+              allowFullScreen
+              sandbox={EMBED_SANDBOX}
+              referrerPolicy="origin"
+              onLoad={() => source.markEmbed(current.key)}
+              className="size-full border-0 bg-black"
+            />
+          )}
+          {current?.kind === "stream" && (
+            <>
+              {buffering.waiting && <LogoLoader size="cover" />}
+              <video
+                ref={video}
+                key={current.stream.url}
+                className="size-full bg-black"
+                controls={buffering.ready}
+                {...buffering.events}
+                playsInline
+                autoPlay
+                poster={poster || undefined}
+                onError={() => {
+                  if (current.stream.type !== "hls" || !Hls.isSupported()) source.fail(current.key);
+                }}
+              >
+                {(current.stream.subtitles ?? []).map((subtitle) => (
+                  <track key={subtitle.url} kind="subtitles" src={subtitle.url} label={subtitle.language || "Subtitles"} srcLang="en" />
+                ))}
+              </video>
+            </>
+          )}
+          {!loading && !current && (
+            <p role="status" className="max-w-md text-center text-base opacity-80 md:text-lg" title={note || undefined}>
+              {m.noSource}
+              {note ? <span className="sr-only"> {note}</span> : null}
+            </p>
+          )}
+        </PreRoll>
       </div>
 
       <div className="relative z-10 flex flex-wrap items-center gap-1 bg-gradient-to-t from-black/85 to-transparent px-3 pb-3 pt-8 md:px-5 md:pb-5">
@@ -188,11 +146,11 @@ export function PlayerStage({ workers, streamPath, title, subtitle, backHref, re
             <span>{m.nextEpisode}<span className="sr-only">: {next.label}</span></span>
           </Link>
         )}
-        {streams.length > 1 && streams.map((option, index) => (
+        {choices.length > 1 && choices.map((option, index) => (
           <button
-            key={option.url}
+            key={option.key}
             type="button"
-            onClick={() => setChosen(index)}
+            onClick={() => choose(index)}
             aria-pressed={index === chosen}
             className={bar}
             style={{ background: index === chosen ? "rgba(255,255,255,.22)" : undefined }}

@@ -32,7 +32,9 @@
   "ad_places": [
     "header",
     "footer",
-    "page"
+    "page",
+    "video_start",
+    "video_click"
   ],
   "static": true,
   "worker": "cms-tpl-movies-tv-template-2"

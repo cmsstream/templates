@@ -29,7 +29,7 @@ export function WatchView({ site, id, found, e }: { site: Site; id: string; foun
   return (
     <>
       <PlayerStage
-        workers={site.proxy_workers ?? []} streamPath={streamPath} title={title.name} subtitle={subtitle} backHref={`/title/${id}`}
+        workers={site.proxy_workers ?? []} streamPath={streamPath} poster={title.banner || title.cover || ""} title={title.name} subtitle={subtitle} backHref={`/title/${id}`}
         reportHref={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}
         next={next}
         panel={tv ? <EpisodeList id={id} seasons={title.seasons} initial={season} units={units} mode="watch" current={now ? { season, episode: now.number } : undefined} /> : null}

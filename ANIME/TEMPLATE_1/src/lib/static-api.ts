@@ -11,8 +11,9 @@ import { loadSite } from "@/lib/static-site";
 
 const NOT_FOUND = new SiteRefusal(404, "Anime not found");
 
-/** The streams of an episode from the proxy Workers of the website (CMS → PROXY → Cloudflare accounts). */
-async function loadWatch(site: Site, anilistId: number, number: number, audio: string) {
+/** The streams of an episode from the proxy Workers of the website (CMS → PROXY → Cloudflare accounts).
+ *  Without direct: the embeds of the provider at once; with direct=true: the direct streams (signed /proxy links). */
+async function loadWatch(site: Site, anilistId: number, number: number, audio: string, direct = false) {
   const empty = {
     cmsId: anilistId, audio, streams: [], embeds: [], links: [], subtitles: [],
     intro: { start: 0, end: 0 }, outro: { start: 0, end: 0 }, trace: [],
@@ -30,7 +31,7 @@ async function loadWatch(site: Site, anilistId: number, number: number, audio: s
   for (let i = 0; i < workers.length; i++) {
     const worker = workers[(start + i) % workers.length];
     try {
-      const answer = await fetch(`${worker}/watch/${anilistId}/${number}?audio=${audio}`, {
+      const answer = await fetch(`${worker}/watch/${anilistId}/${number}?audio=${audio}${direct ? "&direct=1" : ""}`, {
         signal: AbortSignal.timeout(30_000),
         cache: "no-store",
       });
@@ -40,7 +41,7 @@ async function loadWatch(site: Site, anilistId: number, number: number, audio: s
       }
       const data = await answer.json();
       last = data;
-      if (Array.isArray(data?.streams) && data.streams.length) return data;
+      if ((Array.isArray(data?.embeds) && data.embeds.length) || (Array.isArray(data?.streams) && data.streams.length)) return data;
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
     }
@@ -74,7 +75,7 @@ const ROUTES: [RegExp, (m: RegExpMatchArray, q: URLSearchParams) => Promise<unkn
   // Videos: the browser asks the proxy Workers of the website (CMS → PROXY). The Workers ask the finder and sign
   // the links of the video pieces: the browser never receives a secret.
   [/^\/watch\/(\d+)\/(\d+)$/, async (m, q) =>
-    loadWatch(await loadSite(), Number(m[1]), Number(m[2]), q.get("audio") === "dub" ? "dub" : "sub")],
+    loadWatch(await loadSite(), Number(m[1]), Number(m[2]), q.get("audio") === "dub" ? "dub" : "sub", q.get("direct") === "1")],
 ];
 
 function answer(config: InternalAxiosRequestConfig, status: number, data: unknown): AxiosResponse {
