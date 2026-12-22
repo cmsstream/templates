@@ -31,7 +31,7 @@ export const de: Words = {
   filterLanguage: "Sprache", rated: "Altersfreigabe", sort: "Sortieren", season: "Staffel", status: "Status",
   episodePlaylist: "Episodenliste", searchEpisode: "Episode suchen", searchForEpisode: "Episode suchen...",
   selectRange: "Bereich wählen", noEpisodes: "Keine Episoden", episodeAiring: "Episode {n} erscheint bald",
-  airsIn: "Die nächste Episode erscheint in {time}.", autoSkip: "Automatisch überspringen", auto: "Auto", server: "Server",
+  airsIn: "Die nächste Episode erscheint in {time}.", autoSkip: "Automatisch überspringen", auto: "Auto", server: "Server", uncensored: "Unzensiert", censored: "Zensiert",
   addToList: "Zur Liste hinzufügen", errorAddingToList: "Fehler beim Hinzufügen zur Liste", alreadyInList: "Ist bereits in dieser Liste",
   listChanged: "Liste geändert", addedToList: "Zu deiner Liste hinzugefügt", planToWatch: "Will ich schauen", watching: "Schaue ich gerade",
   onHold: "Pausiert", completed: "Abgeschlossen", dropped: "Abgebrochen", aired: "Ausgestrahlt", studios: "Studios",

@@ -1,5 +1,6 @@
 // HentaiSea (hentaisea.com): HTML search cards -> video page JSON-LD VideoObject contentUrl (MP4).
-import { plain, titleScore } from "../match.mjs";
+// The version comes from the card title / page title when it says "uncensored" or "censored".
+import { pageTitles, plain, titleScore, versionOf } from "../match.mjs";
 
 export const name = "hentaisea";
 const BASE = "https://hentaisea.com";
@@ -60,11 +61,22 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
       note = `search HTTP ${search.status}`;
       continue;
     }
-    const cards = parseSearch(search.text)
-      .map((card) => ({ ...card, episode: episodeOf(card), score: titleScore(title, baseTitle(card)) }))
+    const ranked = parseSearch(search.text)
+      .map((card) => ({
+        ...card, episode: episodeOf(card), score: titleScore(title, baseTitle(card)),
+        version: versionOf(card.title, card.href),
+      }))
       .filter((card) => card.episode === episode && card.score >= 0.55)
       .sort((a, b) => b.score - a.score);
-    for (const card of cards.slice(0, 2)) {
+    // One page for each version that the search shows (uncensored, censored or unknown).
+    const byVersion = new Map();
+    for (const card of ranked) {
+      if (!byVersion.has(card.version)) byVersion.set(card.version, card);
+    }
+    const streams = [];
+    const seenUrls = new Set();
+    let matched = "";
+    for (const [cardVersion, card] of [...byVersion.entries()].slice(0, 2)) {
       if (Date.now() > deadline) break;
       let page;
       try {
@@ -78,19 +90,20 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
         continue;
       }
       const url = extractMp4(page.text);
-      if (!url) {
-        note = `no mp4 in ${card.href}`;
+      if (!url || seenUrls.has(url)) {
+        if (!url) note = `no mp4 in ${card.href}`;
         continue;
       }
-      return {
-        streams: [{
-          url, type: "mp4", server: "Hentaisea", quality: "HD", language: "en",
-          headers: { Referer: REFERER }, subtitles: [], origin: name,
-        }],
-        note: card.href.slice("/video/".length),
-      };
+      seenUrls.add(url);
+      if (!matched) matched = card.href.slice("/video/".length);
+      const version = versionOf(pageTitles(page.text), card.title, card.href) || cardVersion;
+      streams.push({
+        url, type: "mp4", server: "Hentaisea", quality: "HD", language: "en",
+        headers: { Referer: REFERER }, subtitles: [], origin: name, version,
+      });
     }
-    if (!cards.length) note = `no episode ${episode} for "${title}"`;
+    if (streams.length) return { streams, note: matched };
+    if (!ranked.length) note = `no episode ${episode} for "${title}"`;
   }
   return { streams: [], note };
 }

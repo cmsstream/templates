@@ -31,7 +31,7 @@ export const sv: Words = {
   filterLanguage: "Språk", rated: "Åldersgräns", sort: "Sortera", season: "Säsong", status: "Status",
   episodePlaylist: "Avsnittslista", searchEpisode: "Sök avsnitt", searchForEpisode: "Sök efter avsnitt...",
   selectRange: "Välj intervall", noEpisodes: "Inga avsnitt", episodeAiring: "Avsnitt {n} släpps snart",
-  airsIn: "Nästa avsnitt släpps om {time}.", autoSkip: "Auto-hoppa", auto: "Auto", server: "Server",
+  airsIn: "Nästa avsnitt släpps om {time}.", autoSkip: "Auto-hoppa", auto: "Auto", server: "Server", uncensored: "Okcensurerad", censored: "Censurerad",
   addToList: "Lägg till i listan", errorAddingToList: "Fel vid tillägg till listan", alreadyInList: "Finns redan i den här listan",
   listChanged: "Listan ändrad", addedToList: "Tillagd i din lista", planToWatch: "Planerar att titta", watching: "Tittar på",
   onHold: "Pausad", completed: "Klar", dropped: "Avbruten", aired: "Sänd", studios: "Studior",

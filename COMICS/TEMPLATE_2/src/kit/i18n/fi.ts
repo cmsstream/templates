@@ -31,7 +31,7 @@ export const fi: Words = {
   filterLanguage: "Kieli", rated: "Ikäraja", sort: "Järjestys", season: "Kausi", status: "Tila",
   episodePlaylist: "Jaksolista", searchEpisode: "Hae jaksoa", searchForEpisode: "Hae jaksoa...",
   selectRange: "Valitse väli", noEpisodes: "Ei jaksoja", episodeAiring: "Jakso {n} tulossa pian",
-  airsIn: "Seuraava jakso tulee {time} päästä.", autoSkip: "Automaattinen ohitus", auto: "Auto", server: "Palvelin",
+  airsIn: "Seuraava jakso tulee {time} päästä.", autoSkip: "Automaattinen ohitus", auto: "Auto", server: "Palvelin", uncensored: "Sensuroimaton", censored: "Sensuroitu",
   addToList: "Lisää listaan", errorAddingToList: "Virhe lisättäessä listaan", alreadyInList: "On jo tässä listassa",
   listChanged: "Lista muutettu", addedToList: "Lisätty listaasi", planToWatch: "Aikomus katsoa", watching: "Katselen",
   onHold: "Tauolla", completed: "Valmis", dropped: "Keskeytetty", aired: "Esitetty", studios: "Studiot",

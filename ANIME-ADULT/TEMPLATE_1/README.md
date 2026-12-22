@@ -31,6 +31,8 @@ AniList anime, adult only (`src/catalog`, with the safety filter), MyAnimeList f
 - `Stage` (`src/components/stage.tsx`) plays the episode through the video proxy Worker of the website (CMS → PROXY):
   the Play gate and the video ad (`video_start`) first, then the direct streams of the provider (`/anime-adult/{anilistId}/{episode}`):
   HLS through hls.js and MP4 through the `<video>` element. One "Server" button with the flags opens the server list.
+- Sources that state the version return it (`uncensored` / `censored`; the server name shows it). When both versions exist
+  the player shows a Version switch (All / Uncensored / Censored), defaulting to Uncensored; unspecified sources stay available.
 - `template.json` lists `"replicas": ["anime_adult_replica"]`: add an API link of that format (category Anime Adult, 18+)
   with the provider address and key, select it on the website, then Save and publish deploys the Worker with the key.
 

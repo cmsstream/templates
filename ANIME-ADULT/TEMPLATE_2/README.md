@@ -12,7 +12,9 @@ Own words: `src/lib/words.ts` (15 languages). Look: `src/app/classic.css`.
 
 Videos: `PlayerStage` plays the episode through the video proxy Worker of the website (CMS → PROXY): the Play gate and
 the video ad (`video_start`) first, then the direct streams of the provider (`/anime-adult/{anilistId}/{episode}`): HLS
-through hls.js and MP4 through the `<video>` element. The bar holds one "Server" button with the flags.
+through hls.js and MP4 through the `<video>` element. The bar holds one "Server" button with the flags. Sources that
+state the version return it (`uncensored` / `censored`; the server name shows it); when both versions exist the bar shows
+a Version switch (All / Uncensored / Censored), defaulting to Uncensored, and unspecified sources stay available.
 `template.json` lists `"replicas": ["anime_adult_replica"]`: add an API link of that format (category Anime Adult, 18+)
 with the provider address and key, select it on the website, then Save and publish deploys the Worker with the key.
 

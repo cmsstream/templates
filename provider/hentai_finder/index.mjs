@@ -6,9 +6,10 @@
 //   hentaisea    HentaiSea   MP4 (JSON-LD)
 //   hentaigasm   Hentaigasm  MP4 (JW Player)
 // The sources run at the same time; each has its own time limit. Streams are normalized to the provider stream
-// shape (url, type, server, quality, language, headers, subtitles, origin) so the video proxy Worker signs them
-// like the anime and movie streams. Answers are kept CACHE_SECONDS (default 600) in memory; the same question at
-// the same time is asked once. Only direct=1 runs the sources.
+// shape (url, type, server, quality, language, headers, subtitles, origin, version) so the video proxy Worker signs
+// them like the anime and movie streams. version is "uncensored", "censored" or "" (not stated by the source); the
+// server name carries it and uncensored streams come first. Answers are kept CACHE_SECONDS (default 600) in memory;
+// the same question at the same time is asked once. Only direct=1 runs the sources.
 import { buildAdultEmbeds } from "./embeds.mjs";
 import { createHttp } from "./http.mjs";
 import { find as findHentaiGasm } from "./sources/hentaigasm.mjs";
@@ -53,6 +54,9 @@ export async function lookupAniList(anilistId, http) {
   return { titles, episodes: Number(media.episodes) || null, adult: media.isAdult === true };
 }
 
+const VERSION_LABEL = { uncensored: "Uncensored", censored: "Censored" };
+const versionRank = (version) => (version === "uncensored" ? 0 : version === "censored" ? 2 : 1);
+
 function normalizeStreams(list, fallbackOrigin) {
   const seen = new Set();
   const streams = [];
@@ -72,15 +76,18 @@ function normalizeStreams(list, fallbackOrigin) {
       const language = String(track.language || track.lang || track.label || "");
       subtitles.push({ url: track.url, language, label: String(track.label || language) });
     }
+    const version = item.version === "uncensored" || item.version === "censored" ? item.version : "";
+    const baseServer = typeof item.server === "string" && item.server.trim() ? item.server.trim() : fallbackOrigin;
     streams.push({
       url,
       type,
-      server: typeof item.server === "string" && item.server.trim() ? item.server.trim() : fallbackOrigin,
+      server: version ? `${baseServer} (${VERSION_LABEL[version]})` : baseServer,
       quality: typeof item.quality === "string" ? item.quality : "",
       language: typeof item.language === "string" && item.language ? item.language : "en",
       headers,
       subtitles,
       origin: typeof item.origin === "string" && item.origin ? item.origin : fallbackOrigin,
+      version,
     });
   }
   return streams;
@@ -172,6 +179,8 @@ export function createHentaiFinder({
         streams.push(stream);
       }
     }
+    // Uncensored first (the default of the player), then unspecified, then censored.
+    streams.sort((a, b) => versionRank(a.version) - versionRank(b.version));
     const names = new Map();
     for (const stream of streams) {
       const count = (names.get(stream.server) ?? 0) + 1;

@@ -31,7 +31,7 @@ export const nb: Words = {
   filterLanguage: "Språk", rated: "Aldersgrense", sort: "Sorter", season: "Sesong", status: "Status",
   episodePlaylist: "Episodeliste", searchEpisode: "Søk etter episode", searchForEpisode: "Søk etter episode...",
   selectRange: "Velg område", noEpisodes: "Ingen episoder", episodeAiring: "Episode {n} kommer snart",
-  airsIn: "Neste episode kommer om {time}.", autoSkip: "Automatisk hopp", auto: "Auto", server: "Server",
+  airsIn: "Neste episode kommer om {time}.", autoSkip: "Automatisk hopp", auto: "Auto", server: "Server", uncensored: "Utsensurert", censored: "Sensurert",
   addToList: "Legg til i liste", errorAddingToList: "Feil ved tillegging til liste", alreadyInList: "Finnes allerede i denne listen",
   listChanged: "Listen er endret", addedToList: "Lagt til i listen din", planToWatch: "Planlegger å se", watching: "Ser nå",
   onHold: "På vent", completed: "Fullført", dropped: "Droppet", aired: "Sendt", studios: "Studioer",

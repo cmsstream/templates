@@ -31,7 +31,7 @@ export const ru: Words = {
   filterLanguage: "Язык", rated: "Возрастной рейтинг", sort: "Сортировка", season: "Сезон", status: "Статус",
   episodePlaylist: "Список серий", searchEpisode: "Поиск серии", searchForEpisode: "Найти серию...",
   selectRange: "Выбрать диапазон", noEpisodes: "Нет серий", episodeAiring: "Серия {n} скоро выйдет",
-  airsIn: "Следующая серия выйдет через {time}.", autoSkip: "Автопропуск", auto: "Авто", server: "Сервер",
+  airsIn: "Следующая серия выйдет через {time}.", autoSkip: "Автопропуск", auto: "Авто", server: "Сервер", uncensored: "\u0411\u0435\u0437 \u0446\u0435\u043d\u0437\u0443\u0440\u044b", censored: "\u0421 \u0446\u0435\u043d\u0437\u0443\u0440\u043e\u0439",
   addToList: "Добавить в список", errorAddingToList: "Не удалось добавить в список", alreadyInList: "Уже в этом списке",
   listChanged: "Список изменён", addedToList: "Добавлено в ваш список", planToWatch: "Запланировано", watching: "Смотрю",
   onHold: "Отложено", completed: "Просмотрено", dropped: "Брошено", aired: "Выход", studios: "Студии",

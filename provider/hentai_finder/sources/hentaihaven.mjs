@@ -1,11 +1,31 @@
 // HentaiHaven (hentaihaven.xxx): JSON search -> watch page with the episodes -> episode JSON-LD VideoObject
-// contentUrl (HLS master playlist).
-import { escapeRegex, titleScore } from "../match.mjs";
+// contentUrl (HLS master playlist). The version comes from the title when it says it, else from the two site
+// collections /series/uncensored/ and /series/censored/ (kept 10 minutes in memory).
+import { escapeRegex, pageTitles, titleScore, versionOf } from "../match.mjs";
 
 export const name = "hentaihaven";
 const BASE = "https://hentaihaven.xxx";
 const REFERER = `${BASE}/`;
 const API = `${BASE}/api/manga/`;
+
+let collections = { until: 0, uncensored: new Set(), censored: new Set() };
+
+async function collectionSlugs(http, deadline) {
+  if (collections.until > Date.now()) return collections;
+  const read = async (path) => {
+    try {
+      if (Date.now() > deadline) return new Set();
+      const page = await http.get(name, `${BASE}${path}`, { referer: REFERER, timeoutMs: 6000 });
+      if (page.status !== 200) return new Set();
+      return new Set([...page.text.matchAll(/href=["']\/watch\/([^"'/]+)\/?["']/g)].map((m) => m[1]));
+    } catch {
+      return new Set();
+    }
+  };
+  const [uncensored, censored] = await Promise.all([read("/series/uncensored/"), read("/series/censored/")]);
+  collections = { until: Date.now() + 10 * 60 * 1000, uncensored, censored };
+  return collections;
+}
 
 export function extractM3u8(html) {
   const text = String(html ?? "");
@@ -69,6 +89,7 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
     }
     for (const item of ranked.slice(0, 2)) {
       if (Date.now() > deadline) break;
+      const archives = collectionSlugs(http, deadline);
       let series;
       try {
         series = await http.get(name, `${BASE}/watch/${item.slug}/`, { referer: REFERER, timeoutMs: 7000 });
@@ -84,7 +105,7 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
         `href=["'](?:https?:\\/\\/${escapeRegex("hentaihaven.xxx")})?(\\/watch\\/${escapeRegex(item.slug)}\\/episode-(\\d+)\\/?)["']`, "g",
       );
       const episodes = [...series.text.matchAll(episodeRe)].map((match) => ({ href: match[1], number: Number(match[2]) }));
-      const chosen = episodes.find((item) => item.number === episode);
+      const chosen = episodes.find((entry) => entry.number === episode);
       let pageText = "";
       if (chosen) {
         if (Date.now() > deadline) break;
@@ -111,10 +132,13 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
         note = `no m3u8 for ${item.slug}`;
         continue;
       }
+      const known = await archives;
+      const version = versionOf(pageTitles(pageText), pageTitles(series.text), item.title)
+        || (known.uncensored.has(item.slug) ? "uncensored" : known.censored.has(item.slug) ? "censored" : "");
       return {
         streams: [{
           url, type: "hls", server: "HentaiHaven", quality: "auto", language: "en",
-          headers: { Referer: REFERER }, subtitles: [], origin: name,
+          headers: { Referer: REFERER }, subtitles: [], origin: name, version,
         }],
         note: item.slug,
       };

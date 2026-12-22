@@ -18,6 +18,7 @@ provider/
     embeds.mjs         no third-party iframe player (the answer has direct streams only)
     index.mjs          AniList titles → the adult sources at the same time → streams (cache)
     sources/           hentaiworld (HLS+MP4), hentaihaven (HLS), hentaisea (MP4), hentaigasm (MP4)
+                       each stream has version: "uncensored" | "censored" | "" (the server name shows it; uncensored first)
     http.mjs, match.mjs  wreq-js Chrome TLS client, title matching
   manga_finder/        manga pictures (cms_manga_api)
     index.mjs          /manga/image, /manga/harvest, /manga/status

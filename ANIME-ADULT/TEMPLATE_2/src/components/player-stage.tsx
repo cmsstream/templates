@@ -73,14 +73,61 @@ export function PlayerStage({ catalogId, episode, poster, reportHref, children }
     return () => document.removeEventListener("keydown", close);
   }, [off]);
 
-  const servers = useMemo(
-    () => choices.map((choice) => ({
+  // Uncensored / censored: the version comes from each stream (server name and version field).
+  const [versionFilter, setVersionFilter] = useState<"all" | "uncensored" | "censored">("all");
+  const [versionTouched, setVersionTouched] = useState(false);
+  const knownVersions = useMemo(() => {
+    const set = new Set<"uncensored" | "censored">();
+    for (const choice of choices) {
+      if (choice.version === "uncensored" || choice.version === "censored") set.add(choice.version);
+    }
+    return set;
+  }, [choices]);
+  const hasBothVersions = knownVersions.has("uncensored") && knownVersions.has("censored");
+  const versioned = useMemo(() => {
+    const entries = choices.map((choice, index) => ({ choice, index }));
+    if (versionFilter === "all") return entries;
+    const matching = entries.filter(({ choice }) => choice.version === versionFilter);
+    if (!matching.length) return entries;
+    const matchingKeys = new Set(matching.map(({ choice }) => choice.key));
+    const unknown = entries.filter(({ choice }) => !choice.version && !matchingKeys.has(choice.key));
+    return [...matching, ...unknown];
+  }, [choices, versionFilter]);
+  const chosenRef = useRef(chosen);
+  chosenRef.current = chosen;
+  useEffect(() => {
+    if (!path) return;
+    setVersionFilter("all");
+    setVersionTouched(false);
+  }, [path]);
+  useEffect(() => {
+    if (versionTouched) return;
+    const next = knownVersions.has("uncensored") ? "uncensored" : knownVersions.has("censored") ? "censored" : "all";
+    if (versionFilter !== next) setVersionFilter(next);
+  }, [knownVersions, versionTouched, versionFilter]);
+  useEffect(() => {
+    if (!versioned.length) return;
+    if (!versioned.some((entry) => entry.index === chosenRef.current)) choose(versioned[0].index);
+  }, [versionFilter, choices, versioned, choose]);
+
+  const menuChoices = useMemo(
+    () => versioned.map(({ choice }) => ({
       key: choice.key,
       server: choice.server,
       language: choice.language,
       country: choice.country || (choice.kind === "stream" ? "JP" : ""),
     })),
-    [choices],
+    [versioned],
+  );
+  const menuValue = Math.max(0, versioned.findIndex((entry) => entry.index === chosen));
+  const versionButton = (value: "all" | "uncensored" | "censored", label: string) => (
+    <button
+      type="button" aria-pressed={versionFilter === value}
+      onClick={() => { setVersionTouched(true); setVersionFilter(value); }}
+      className={`min-h-8 rounded-md px-2.5 transition-colors ${versionFilter === value ? "bg-white/20 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+    >
+      {label}
+    </button>
   );
 
   return (
@@ -135,10 +182,24 @@ export function PlayerStage({ catalogId, episode, poster, reportHref, children }
       </div>
       <div className="cb-bar">
         {children}
-        {servers.length > 0 && (
+        {menuChoices.length > 0 && (
           <SourceMenu
-            choices={servers} value={Math.min(chosen, servers.length - 1)} onChange={choose} label={t.server} placement="up"
+            choices={menuChoices} value={menuValue} label={t.server} placement="up"
+            onChange={(visibleIndex) => {
+              const target = versioned[visibleIndex];
+              if (target) choose(target.index);
+            }}
           />
+        )}
+        {knownVersions.size > 0 && (
+          <div
+            role="group" aria-label={t.language}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-white/15 bg-black/75 p-1 text-xs font-semibold text-white"
+          >
+            {hasBothVersions && versionButton("all", t.typeAll)}
+            {knownVersions.has("uncensored") && versionButton("uncensored", t.uncensored)}
+            {knownVersions.has("censored") && versionButton("censored", t.censored)}
+          </div>
         )}
         <span className="cb-bar-gap" />
         <button type="button" className="cb-btn cb-ghost" aria-pressed={off} onClick={() => setOff(!off)}>

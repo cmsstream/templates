@@ -31,7 +31,7 @@ export const tr: Words = {
   filterLanguage: "Dil", rated: "Yaş sınırı", sort: "Sırala", season: "Sezon", status: "Durum",
   episodePlaylist: "Bölüm listesi", searchEpisode: "Bölüm ara", searchForEpisode: "Bölüm ara...",
   selectRange: "Aralık seç", noEpisodes: "Bölüm yok", episodeAiring: "{n}. bölüm yakında yayında",
-  airsIn: "Sonraki bölüm {time} sonra yayınlanacak.", autoSkip: "Otomatik atla", auto: "Otomatik", server: "Sunucu",
+  airsIn: "Sonraki bölüm {time} sonra yayınlanacak.", autoSkip: "Otomatik atla", auto: "Otomatik", server: "Sunucu", uncensored: "Sans\u00fcrs\u00fcz", censored: "Sans\u00fcrl\u00fc",
   addToList: "Listeye ekle", errorAddingToList: "Listeye eklenirken hata oluştu", alreadyInList: "Bu listede zaten var",
   listChanged: "Liste değiştirildi", addedToList: "Listenize eklendi", planToWatch: "İzlenecek", watching: "İzleniyor",
   onHold: "Beklemede", completed: "Tamamlandı", dropped: "Bırakıldı", aired: "Yayın", studios: "Stüdyolar",

@@ -31,7 +31,7 @@ export const da: Words = {
   filterLanguage: "Sprog", rated: "Aldersgrænse", sort: "Sortér", season: "Sæson", status: "Status",
   episodePlaylist: "Afsnitsliste", searchEpisode: "Søg efter afsnit", searchForEpisode: "Søg efter afsnit...",
   selectRange: "Vælg interval", noEpisodes: "Ingen afsnit", episodeAiring: "Afsnit {n} udkommer snart",
-  airsIn: "Næste afsnit udkommer om {time}.", autoSkip: "Automatisk spring over", auto: "Auto", server: "Server",
+  airsIn: "Næste afsnit udkommer om {time}.", autoSkip: "Automatisk spring over", auto: "Auto", server: "Server", uncensored: "Ucensureret", censored: "Censureret",
   addToList: "Tilføj til liste", errorAddingToList: "Fejl ved tilføjelse til listen", alreadyInList: "Findes allerede på denne liste",
   listChanged: "Listen er ændret", addedToList: "Tilføjet til din liste", planToWatch: "Vil se", watching: "Ser nu",
   onHold: "På pause", completed: "Færdig", dropped: "Droppet", aired: "Udsendt", studios: "Studier",

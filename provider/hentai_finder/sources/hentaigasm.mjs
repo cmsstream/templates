@@ -1,5 +1,6 @@
 // Hentaigasm (hentaigasm.com): HTML search -> post page -> JW Player setup file (MP4 on hgasm2.com).
-import { decodeEntities, plain, titleScore } from "../match.mjs";
+// The version comes from the slug / title (most posts are "uncensored").
+import { decodeEntities, pageTitles, plain, titleScore, versionOf } from "../match.mjs";
 
 export const name = "hentaigasm";
 const BASE = "https://hentaigasm.com";
@@ -83,11 +84,22 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
     const ranked = parseSearch(search.text)
       .map((item) => {
         const info = episodeInfo(item.slug);
-        return { ...item, ...info, score: Math.max(titleScore(title, info.base), titleScore(title, item.label) * 0.8) };
+        return {
+          ...item, ...info, version: versionOf(item.slug, item.label),
+          score: Math.max(titleScore(title, info.base), titleScore(title, item.label) * 0.8),
+        };
       })
       .filter((item) => item.episode === episode && item.score >= 0.6)
       .sort((a, b) => b.score - a.score);
-    for (const item of ranked.slice(0, 2)) {
+    // One post for each version that the search shows (uncensored, censored or unknown).
+    const byVersion = new Map();
+    for (const item of ranked) {
+      if (!byVersion.has(item.version)) byVersion.set(item.version, item);
+    }
+    const streams = [];
+    const seenUrls = new Set();
+    let matched = "";
+    for (const [itemVersion, item] of [...byVersion.entries()].slice(0, 2)) {
       if (Date.now() > deadline) break;
       let page;
       try {
@@ -101,18 +113,19 @@ export async function find({ titles, episode, http, deadline = Infinity }) {
         continue;
       }
       const url = extractFile(page.text);
-      if (!url) {
-        note = `no video in ${item.slug}`;
+      if (!url || seenUrls.has(url)) {
+        if (!url) note = `no video in ${item.slug}`;
         continue;
       }
-      return {
-        streams: [{
-          url, type: "mp4", server: "Hentaigasm", quality: "HD", language: "en",
-          headers: { Referer: REFERER }, subtitles: [], origin: name,
-        }],
-        note: item.slug,
-      };
+      seenUrls.add(url);
+      if (!matched) matched = item.slug;
+      const version = versionOf(pageTitles(page.text), item.slug, item.label) || itemVersion;
+      streams.push({
+        url, type: "mp4", server: "Hentaigasm", quality: "HD", language: "en",
+        headers: { Referer: REFERER }, subtitles: [], origin: name, version,
+      });
     }
+    if (streams.length) return { streams, note: matched };
     if (!ranked.length) note = `no episode ${episode} for "${title}"`;
   }
   return { streams: [], note };

@@ -9,7 +9,7 @@ import { find as findHentaiGasm, parseSearch as gasmSearch, extractFile, episode
 import { find as findHentaiHaven, extractM3u8, parseSearch as havenSearch } from "../hentai_finder/sources/hentaihaven.mjs";
 import { find as findHentaiSea, extractMp4, parseSearch as seaSearch } from "../hentai_finder/sources/hentaisea.mjs";
 import { find as findHentaiWorld, parseVideoPage } from "../hentai_finder/sources/hentaiworld.mjs";
-import { titleScore, normalizeTitle, plain } from "../hentai_finder/match.mjs";
+import { titleScore, normalizeTitle, plain, versionOf, pageTitles } from "../hentai_finder/match.mjs";
 import { createProvider } from "../server.mjs";
 
 test("text helpers compare titles after HTML, accents and punctuation", () => {
@@ -19,6 +19,13 @@ test("text helpers compare titles after HTML, accents and punctuation", () => {
   assert.ok(titleScore("Harem Camp!", "Harem Camp") > 0.95);
   assert.ok(titleScore("Real Eroge Situation! 2 The Animation", "Real Eroge Situation 2") > 0.55);
   assert.ok(titleScore("Overflow", "Sare Tsuma wa Ubawaretai") < 0.2);
+  assert.equal(versionOf("Overflow Episode 1 Uncensored Hentai"), "uncensored");
+  assert.equal(versionOf("Some Censored Release"), "censored");
+  assert.equal(versionOf("overflow-uncensored-1-subbed"), "uncensored");
+  assert.equal(versionOf("Overflow Episode 1"), "");
+  // the page title only: the navigation of the site also says "Uncensored" on every page
+  assert.equal(pageTitles('<title>Overflow Episode 1 | Site</title><nav>Uncensored Censored</nav>'), "Overflow Episode 1 | Site");
+  assert.equal(versionOf(pageTitles('<title>Overflow Episode 1 | Site</title><nav>Uncensored Censored</nav>')), "");
 });
 
 test("hentaiworld: series page gives the episode, video page gives the master playlist and the MP4", async () => {
@@ -35,18 +42,18 @@ test("hentaiworld: series page gives the episode, video page gives the master pl
       if (url.endsWith("/videos/overflow-episode-2")) {
         return {
           status: 200,
-          text: '<source src="https://cdn.hentaiworld.tv/a/b/hls/master.m3u8"><a href="https://cdn.hentaiworld.tv/a/b/video.mp4">dl</a><a href="https://cdn.hentaiworld.tv/a/b/preview.mp4">p</a>',
+          text: '<title>Overflow Episode 2 Uncensored Hentai | HentaiWorld</title><source src="https://cdn.hentaiworld.tv/a/b/hls/master.m3u8"><a href="https://cdn.hentaiworld.tv/a/b/video.mp4">dl</a><a href="https://cdn.hentaiworld.tv/a/b/preview.mp4">p</a>',
         };
       }
       return { status: 404, text: "" };
     },
   };
   const result = await findHentaiWorld({ titles: ["Overflow"], episode: 2, http });
-  assert.equal(result.note, "series/overflow");
+  assert.equal(result.note, "overflow-episode-2");
   assert.equal(result.streams.length, 2);
   assert.deepEqual(result.streams[0], {
     url: "https://cdn.hentaiworld.tv/a/b/hls/master.m3u8", type: "hls", server: "HentaiWorld", quality: "auto",
-    language: "en", headers: { Referer: "https://hentaiworld.tv/" }, subtitles: [], origin: "hentaiworld",
+    language: "en", headers: { Referer: "https://hentaiworld.tv/" }, subtitles: [], origin: "hentaiworld", version: "uncensored",
   });
   assert.equal(result.streams[1].url, "https://cdn.hentaiworld.tv/a/b/video.mp4");
   assert.equal(result.streams[1].type, "mp4");
@@ -70,6 +77,10 @@ test("hentaihaven: JSON search -> episode link -> JSON-LD contentUrl", async () 
           text: '<script type="application/ld+json">{"@type":"VideoObject","contentUrl":"https://octopusmanifest.org/x/playlist.m3u8"}</script>',
         };
       }
+      if (url.endsWith("/series/censored/")) {
+        return { status: 200, text: '<a href="/watch/overflow-hentai/">Overflow Hentai</a>' };
+      }
+      if (url.endsWith("/series/uncensored/")) return { status: 200, text: "" };
       return { status: 404, text: "" };
     },
   };
@@ -78,7 +89,7 @@ test("hentaihaven: JSON search -> episode link -> JSON-LD contentUrl", async () 
   assert.equal(result.streams.length, 1);
   assert.deepEqual(result.streams[0], {
     url: "https://octopusmanifest.org/x/playlist.m3u8", type: "hls", server: "HentaiHaven", quality: "auto",
-    language: "en", headers: { Referer: "https://hentaihaven.xxx/" }, subtitles: [], origin: "hentaihaven",
+    language: "en", headers: { Referer: "https://hentaihaven.xxx/" }, subtitles: [], origin: "hentaihaven", version: "censored",
   });
   assert.equal(havenSearch('{"data":[{"slug":"a","title":{"rendered":"A"}}]}')[0].slug, "a");
   assert.equal(havenSearch("not json").length, 0);
@@ -89,7 +100,7 @@ test("hentaihaven: JSON search -> episode link -> JSON-LD contentUrl", async () 
 
 test("hentaisea: search cards -> video page JSON-LD MP4", async () => {
   const search = '<h3 class="card__title"><a href="/video/real-eroge-situation-2-episode-1">Real Eroge Situation! 2 - Episode 1</a></h3>'
-    + '<h3 class="card__title"><a href="/video/real-eroge-situation-2-episode-2">Real Eroge Situation! 2 - Episode 2</a></h3>';
+    + '<h3 class="card__title"><a href="/video/real-eroge-situation-2-episode-2">Real Eroge Situation! 2 - Episode 2 UNCENSORED</a></h3>';
   assert.equal(seaSearch(search).length, 2);
   const http = {
     async get(session, url) {
@@ -104,7 +115,7 @@ test("hentaisea: search cards -> video page JSON-LD MP4", async () => {
   assert.equal(result.note, "real-eroge-situation-2-episode-2");
   assert.deepEqual(result.streams[0], {
     url: "https://hentaisea.com/stream/8112.mp4", type: "mp4", server: "Hentaisea", quality: "HD", language: "en",
-    headers: { Referer: "https://hentaisea.com/" }, subtitles: [], origin: "hentaisea",
+    headers: { Referer: "https://hentaisea.com/" }, subtitles: [], origin: "hentaisea", version: "uncensored",
   });
   assert.equal(extractMp4('<p>"https://hentaisea.com/stream/99.mp4"</p>'), "https://hentaisea.com/stream/99.mp4");
 });
@@ -130,6 +141,7 @@ test("hentaigasm: search -> JW Player file, episode numbers in slugs and spaces 
   assert.equal(result.note, "overflow-uncensored-2-subbed");
   assert.equal(result.streams[0].url, "https://hgasm2.com/Overflow%20Uncensored%202%20Subbed.mp4");
   assert.equal(result.streams[0].type, "mp4");
+  assert.equal(result.streams[0].version, "uncensored");
   assert.equal(extractFile('<script>file: "https://a.example/x y.mp4"</script>'), "https://a.example/x%20y.mp4");
 });
 
@@ -149,9 +161,10 @@ test("finder: embeds first, direct streams aggregate, duplicate URLs removed, se
           calls.push(["first", titles, episode]);
           return {
             streams: [
-              { url: "https://cdn.example/one.m3u8", type: "hls", server: "Same", quality: "auto", headers: { Referer: "https://a.example/" } },
+              { url: "https://cdn.example/censored.m3u8", type: "hls", server: "Same", version: "censored", quality: "auto", headers: { Referer: "https://a.example/" } },
+              { url: "https://cdn.example/uncensored.m3u8", type: "hls", server: "Same", version: "uncensored", quality: "auto", headers: { Referer: "https://a.example/" } },
               { url: "http://insecure.example/x.mp4", type: "mp4", server: "Bad" },
-              { url: "https://cdn.example/one.m3u8", type: "hls", server: "Duplicate" },
+              { url: "https://cdn.example/uncensored.m3u8", type: "hls", server: "Duplicate", version: "uncensored" },
             ],
             note: "series/overflow",
           };
@@ -163,8 +176,8 @@ test("finder: embeds first, direct streams aggregate, duplicate URLs removed, se
           calls.push(["second"]);
           return {
             streams: [
-              { url: "https://cdn.example/one.m3u8", type: "hls", server: "Other" },
-              { url: "https://cdn.example/two.mp4", type: "mp4", server: "Same", subtitles: [{ url: "https://cdn.example/s.vtt", language: "en" }] },
+              { url: "https://cdn.example/uncensored.m3u8", type: "hls", server: "Other", version: "uncensored" },
+              { url: "https://cdn.example/two.mp4", type: "mp4", server: "Other", subtitles: [{ url: "https://cdn.example/s.vtt", language: "en" }] },
             ],
           };
         },
@@ -183,19 +196,25 @@ test("finder: embeds first, direct streams aggregate, duplicate URLs removed, se
   const direct = await finder.answer({ kind: "anime_adult", anilistId: 113417, episode: 1 }, { direct: true });
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0], ["first", ["Overflow"], 1]);
-  assert.equal(direct.streams.length, 2);
-  assert.equal(direct.streams[0].url, "https://cdn.example/one.m3u8");
-  assert.equal(direct.streams[0].server, "Same");
+  assert.equal(direct.streams.length, 3);
+  // uncensored first, then unspecified, then censored; the server name says the version
+  assert.equal(direct.streams[0].url, "https://cdn.example/uncensored.m3u8");
+  assert.equal(direct.streams[0].server, "Same (Uncensored)");
+  assert.equal(direct.streams[0].version, "uncensored");
   assert.equal(direct.streams[0].origin, "first");
   assert.equal(direct.streams[0].language, "en");
   assert.deepEqual(direct.streams[0].headers, { Referer: "https://a.example/" });
   assert.equal(direct.streams[1].url, "https://cdn.example/two.mp4");
-  assert.equal(direct.streams[1].server, "Same 2");
+  assert.equal(direct.streams[1].server, "Other");
+  assert.equal(direct.streams[1].version, "");
   assert.equal(direct.streams[1].subtitles[0].url, "https://cdn.example/s.vtt");
+  assert.equal(direct.streams[2].url, "https://cdn.example/censored.m3u8");
+  assert.equal(direct.streams[2].server, "Same (Censored)");
+  assert.equal(direct.streams[2].version, "censored");
   assert.equal(direct.trace[0].provider, "embeds");
   assert.equal(direct.trace[1].provider, "first");
   assert.equal(direct.trace[1].status, "ok");
-  assert.equal(direct.trace[1].note, "1 stream(s) - series/overflow");
+  assert.equal(direct.trace[1].note, "2 stream(s) - series/overflow");
   assert.equal(direct.trace[2].provider, "second");
   await finder.answer({ kind: "anime_adult", anilistId: 113417, episode: 1 }, { direct: true });
   assert.equal(calls.length, 2); // remembered
@@ -276,7 +295,7 @@ test("provider route: /anime-adult/{id}/{episode} (also /hentai and /api prefixe
   adultFinders.push({
     name: "fake",
     async find({ episode }) {
-      return { streams: [{ url: `https://cdn.example/ep-${episode}.mp4`, type: "mp4", server: "Fake", quality: "HD" }] };
+      return { streams: [{ url: `https://cdn.example/ep-${episode}.mp4`, type: "mp4", server: "Fake", quality: "HD", version: "uncensored" }] };
     },
   });
   const quick = await get("/anime-adult/113417/2");
@@ -291,8 +310,9 @@ test("provider route: /anime-adult/{id}/{episode} (also /hentai and /api prefixe
   assert.equal(direct.kind, "anime_adult");
   assert.equal(direct.cmsId, 113417);
   assert.equal(direct.streams[0].url, "https://cdn.example/ep-2.mp4");
-  assert.equal(direct.streams[0].server, "Fake");
+  assert.equal(direct.streams[0].server, "Fake (Uncensored)");
   assert.equal(direct.streams[0].origin, "fake");
+  assert.equal(direct.streams[0].version, "uncensored");
 
   const alias = await (await get("/api/hentai/113417/2?direct=1")).json();
   assert.equal(alias.streams[0].url, "https://cdn.example/ep-2.mp4");

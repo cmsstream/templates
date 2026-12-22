@@ -53,3 +53,45 @@ export function titleScore(query, candidate) {
 }
 
 export const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The title of a page from its own metadata only (title, og:title, twitter:title, JSON-LD name): not the navigation
+ *  of the site, which often has the word "Uncensored" on every page. */
+export function pageTitles(html) {
+  const text = String(html ?? "");
+  const found = [];
+  for (const pattern of [
+    /<title[^>]*>([\s\S]*?)<\/title>/gi,
+    /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/gi,
+    /<meta[^>]+content=["']([^"']*)["'][^>]+property=["']og:title["']/gi,
+    /<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']*)["']/gi,
+  ]) {
+    for (const match of text.matchAll(pattern)) found.push(decodeEntities(match[1]));
+  }
+  for (const match of text.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const data = JSON.parse(match[1]);
+      const stack = [data];
+      while (stack.length) {
+        const item = stack.pop();
+        if (!item || typeof item !== "object") continue;
+        for (const [key, value] of Object.entries(item)) {
+          if (key === "name" && typeof value === "string") found.push(decodeEntities(value));
+          else if (value && typeof value === "object") stack.push(value);
+        }
+      }
+    } catch {
+      // not JSON
+    }
+  }
+  return found.join(" ");
+}
+
+/** The censored/uncensored version named in a title, slug or page title. Empty: the page does not say. */
+export function versionOf(...texts) {
+  for (const text of texts) {
+    const value = String(text ?? "").toLowerCase();
+    if (/\buncensored\b/.test(value)) return "uncensored";
+    if (/\bcensored\b/.test(value)) return "censored";
+  }
+  return "";
+}

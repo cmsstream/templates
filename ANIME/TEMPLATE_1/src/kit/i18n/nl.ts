@@ -31,7 +31,7 @@ export const nl: Words = {
   filterLanguage: "Taal", rated: "Leeftijdsclassificatie", sort: "Sorteren", season: "Seizoen", status: "Status",
   episodePlaylist: "Afleveringenlijst", searchEpisode: "Aflevering zoeken", searchForEpisode: "Zoek naar aflevering...",
   selectRange: "Kies een bereik", noEpisodes: "Geen afleveringen", episodeAiring: "Aflevering {n} komt binnenkort uit",
-  airsIn: "De volgende aflevering komt uit over {time}.", autoSkip: "Automatisch overslaan", auto: "Auto", server: "Server",
+  airsIn: "De volgende aflevering komt uit over {time}.", autoSkip: "Automatisch overslaan", auto: "Auto", server: "Server", uncensored: "Ongecensureerd", censored: "Gecensureerd",
   addToList: "Toevoegen aan lijst", errorAddingToList: "Fout bij toevoegen aan lijst", alreadyInList: "Staat al in deze lijst",
   listChanged: "Lijst gewijzigd", addedToList: "Toegevoegd aan je lijst", planToWatch: "Te kijken", watching: "Aan het kijken",
   onHold: "On hold", completed: "Voltooid", dropped: "Gestopt", aired: "Uitgezonden", studios: "Studio's",

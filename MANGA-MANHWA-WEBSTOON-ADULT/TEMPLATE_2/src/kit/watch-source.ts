@@ -6,18 +6,21 @@
 // next server. The templates handle the playback itself (hls.js) and render the choices with their own styles.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+export type VideoVersion = "uncensored" | "censored" | "";
 export type StreamOption = {
   url: string;
   type: "hls" | "mp4";
   server: string;
   quality?: string;
   language?: string;
+  /** Uncensored / censored version of the stream; "" = the source does not say. */
+  version?: VideoVersion;
   subtitles?: { url: string; language: string }[];
 };
 export type EmbedOption = { url: string; server: string; language?: string; country?: string };
 export type WatchChoice =
-  | { kind: "embed"; key: string; server: string; language: string; country: string; embed: EmbedOption }
-  | { kind: "stream"; key: string; server: string; language: string; country: string; stream: StreamOption };
+  | { kind: "embed"; key: string; server: string; language: string; country: string; version: VideoVersion; embed: EmbedOption }
+  | { kind: "stream"; key: string; server: string; language: string; country: string; version: VideoVersion; stream: StreamOption };
 
 /** The attributes of a third-party embed iframe. No `sandbox`: the embed players refuse a sandboxed frame ("Sandbox
  *  detected"); like the public streaming sites, the frame gets allow (autoplay, fullscreen...) and referrerPolicy=origin. */
@@ -50,11 +53,13 @@ const cleanStreams = (data: RawAnswer): StreamOption[] => {
   for (const item of list) {
     const stream = item as Partial<StreamOption> | null;
     if (!stream || typeof stream.url !== "string" || (stream.type !== "hls" && stream.type !== "mp4")) continue;
+    const version = stream.version === "uncensored" || stream.version === "censored" ? stream.version : "";
     found.push({
       ...stream,
       url: stream.url,
       type: stream.type,
       server: typeof stream.server === "string" && stream.server ? stream.server : "Video",
+      version,
     });
   }
   return found;
@@ -162,11 +167,11 @@ export function useWatchSource({ workers, path, ready = true, language = "" }: {
   const choices = useMemo<WatchChoice[]>(() => [
     ...embeds.map((embed): WatchChoice => ({
       kind: "embed", key: `embed:${embed.url}`, server: embed.server || "Video", language: embed.language || "",
-      country: embed.country || "", embed,
+      country: embed.country || "", version: "", embed,
     })),
     ...streams.map((stream): WatchChoice => ({
       kind: "stream", key: `stream:${stream.url}`, server: stream.server || "Video", language: stream.language || "",
-      country: "", stream,
+      country: "", version: stream.version === "uncensored" || stream.version === "censored" ? stream.version : "", stream,
     })),
   ], [embeds, streams]);
 

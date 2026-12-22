@@ -31,7 +31,7 @@ export const pt: Words = {
   filterLanguage: "Idioma", rated: "Classificação", sort: "Ordenar", season: "Temporada", status: "Status",
   episodePlaylist: "Lista de episódios", searchEpisode: "Pesquisar episódio", searchForEpisode: "Pesquisar episódio...",
   selectRange: "Selecionar intervalo", noEpisodes: "Nenhum episódio", episodeAiring: "Episódio {n} em breve",
-  airsIn: "O próximo episódio sai em {time}.", autoSkip: "Pular automaticamente", auto: "Automático", server: "Servidor",
+  airsIn: "O próximo episódio sai em {time}.", autoSkip: "Pular automaticamente", auto: "Automático", server: "Servidor", uncensored: "Sem censura", censored: "Censurado",
   addToList: "Adicionar à lista", errorAddingToList: "Erro ao adicionar à lista", alreadyInList: "Já está nesta lista",
   listChanged: "Lista alterada", addedToList: "Adicionado à sua lista", planToWatch: "Quero assistir", watching: "Assistindo",
   onHold: "Em pausa", completed: "Concluído", dropped: "Abandonado", aired: "Exibição", studios: "Estúdios",
