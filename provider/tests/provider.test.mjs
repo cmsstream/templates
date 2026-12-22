@@ -26,11 +26,21 @@ test("embed registry: movie, series and anime URLs follow the live hosts; IMDb h
     assert.equal(typeof host.rank, "number");
   }
   const movie = buildEmbeds({ kind: "movie", tmdbId: 27205 });
-  assert.ok(movie.length >= 20 && movie.length <= 30, `movie embeds: ${movie.length}`);
-  assert.deepEqual(movie[0], { server: "Orion", url: "https://vidsrc.sh/embed/movie/27205?autoplay=1", language: "" });
+  assert.ok(movie.length >= 35 && movie.length <= 50, `movie embeds: ${movie.length}`);
+  assert.deepEqual(movie[0], { server: "Orion", url: "https://vidsrc.sh/embed/movie/27205?autoplay=1", language: "", country: "US" });
   assert.ok(movie.every((embed) => embed.url.startsWith("https://")));
+  assert.ok(movie.every((embed) => /^[A-Z]{2}$/.test(embed.country)), "every embed has a country flag");
   assert.equal(new Set(movie.map((embed) => embed.url)).size, movie.length);
   assert.equal(movie.some((embed) => embed.server === "Primesrc" || embed.server === "Xpass"), false);
+  // language variants: the site's language picks its own server first (French = frembed, the best ranked French server)
+  assert.equal(movie.find((embed) => embed.language === "fr").server, "French");
+  assert.deepEqual(movie.find((embed) => embed.server === "Nxsha · French"), {
+    server: "Nxsha · French", url: "https://nxsha.space/embed/movie/27205?lang=fr&autoplay=true&sub=fr", language: "fr", country: "FR",
+  });
+  assert.equal(movie.find((embed) => embed.language === "ar").country, "SA");
+  assert.equal(movie.find((embed) => embed.language === "de").country, "DE");
+  assert.equal(movie.find((embed) => embed.language === "es").country, "ES");
+  assert.equal(movie.find((embed) => embed.server === "VixSrc · Italy").url, "https://vixsrc.to/movie/27205?lang=it");
 
   const withImdb = buildEmbeds({ kind: "movie", tmdbId: 27205, imdbId: "tt1375666" });
   const byImdb = Object.fromEntries(withImdb.map((embed) => [embed.server, embed.url]));
@@ -45,6 +55,8 @@ test("embed registry: movie, series and anime URLs follow the live hosts; IMDb h
   assert.equal(tv["Jade"], "https://superflixapi.lifestyle/serie/1396/1/2");
   assert.equal(tv["French"], "https://frembed.uno/embed/serie/1396?sa=1&epi=2");
   assert.equal(tv["Vidking"], "https://www.vidking.net/embed/tv/1396/1/2?autoplay=true&episodeSelector=true");
+  assert.equal(series.find((embed) => embed.language === "fr").server, "French");
+  assert.equal(series.find((embed) => embed.server === "Nxsha · French").url, "https://nxsha.space/embed/tv/1396/1/2?lang=fr&autoplay=true&sub=fr");
 
   assert.deepEqual(buildEmbeds({ kind: "movie", tmdbId: 0 }), []);
   assert.deepEqual(buildEmbeds({ kind: "tv", tmdbId: 1396, season: 0, episode: 1 }), []);
@@ -194,7 +206,7 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.equal(quick.kind, "anime");
   assert.equal(quick.cmsId, 207191);
   assert.equal(quick.audio, "sub");
-  assert.deepEqual(quick.embeds, [{ server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0", language: "" }]);
+  assert.deepEqual(quick.embeds, [{ server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0", language: "", country: "JP" }]);
   assert.deepEqual(quick.streams, []);
   assert.equal(animeAsked.length, 0);
 
@@ -216,8 +228,8 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.deepEqual(direct.intro, { start: 5, end: 65 });
   assert.deepEqual(direct.outro, { start: 1300, end: 1380 });
   assert.deepEqual(direct.embeds, [
-    { server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0", language: "" },
-    { url: "https://cdn.example/embed-player/1", server: "Mkissa · Player", language: "sub" },
+    { server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0", language: "", country: "JP" },
+    { url: "https://cdn.example/embed-player/1", server: "Mkissa · Player", language: "sub", country: "" },
   ]);
   const byProvider = Object.fromEntries(direct.trace.slice(1).map((entry) => [entry.provider, entry]));
   assert.equal(byProvider.mkissa.status, "ok");

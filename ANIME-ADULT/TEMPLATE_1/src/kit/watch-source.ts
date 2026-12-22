@@ -14,10 +14,10 @@ export type StreamOption = {
   language?: string;
   subtitles?: { url: string; language: string }[];
 };
-export type EmbedOption = { url: string; server: string; language?: string };
+export type EmbedOption = { url: string; server: string; language?: string; country?: string };
 export type WatchChoice =
-  | { kind: "embed"; key: string; server: string; language: string; embed: EmbedOption }
-  | { kind: "stream"; key: string; server: string; language: string; stream: StreamOption };
+  | { kind: "embed"; key: string; server: string; language: string; country: string; embed: EmbedOption }
+  | { kind: "stream"; key: string; server: string; language: string; country: string; stream: StreamOption };
 
 /** The attributes of a third-party embed iframe. No `sandbox`: the embed players refuse a sandboxed frame ("Sandbox
  *  detected"); like the public streaming sites, the frame gets allow (autoplay, fullscreen...) and referrerPolicy=origin. */
@@ -37,7 +37,8 @@ const cleanEmbeds = (data: RawAnswer): EmbedOption[] => {
     found.push({
       url: embed.url,
       server: typeof embed.server === "string" && embed.server ? embed.server : "Video",
-      language: typeof embed.language === "string" ? embed.language : "",
+      language: typeof embed.language === "string" ? embed.language.toLowerCase() : "",
+      country: typeof embed.country === "string" ? embed.country.toUpperCase() : "",
     });
   }
   return found;
@@ -93,8 +94,12 @@ export function withDirect(path: string): string {
 }
 
 /** The choices of a title or an episode: embeds first, then the direct streams (loaded only when no embed works).
- *  ready: the Play gate / video ad is past and the iframe is really shown (the 10 s timer of a dead embed starts then). */
-export function useWatchSource({ workers, path, ready = true }: { workers: string[]; path: string; ready?: boolean }) {
+ *  ready: the Play gate / video ad is past and the iframe is really shown (the 10 s timer of a dead embed starts then).
+ *  language: the language of the website (fr, ar, de, ...): an embed of that language is chosen first. */
+export function useWatchSource({ workers, path, ready = true, language = "" }: {
+  workers: string[]; path: string; ready?: boolean; language?: string;
+}) {
+  const siteLanguage = language.toLowerCase();
   const workerKey = workers.join(",");
   const [embeds, setEmbeds] = useState<EmbedOption[]>([]);
   const [streams, setStreams] = useState<StreamOption[]>([]);
@@ -126,6 +131,9 @@ export function useWatchSource({ workers, path, ready = true }: { workers: strin
       setStreams(found.streams);
       setNote(found.note);
       setLoading(false);
+      // The server of the language of the website first (fr, ar, de, ...), else the first of the list.
+      const preferred = siteLanguage ? found.embeds.findIndex((embed) => (embed.language || "") === siteLanguage) : -1;
+      if (preferred > 0) setChosen(preferred);
       // No embed (or an old Worker that already gave the streams): the direct streams are asked at once.
       if (!found.embeds.length && !found.streams.length) {
         directRef.current = true;
@@ -153,10 +161,12 @@ export function useWatchSource({ workers, path, ready = true }: { workers: strin
 
   const choices = useMemo<WatchChoice[]>(() => [
     ...embeds.map((embed): WatchChoice => ({
-      kind: "embed", key: `embed:${embed.url}`, server: embed.server || "Video", language: embed.language || "", embed,
+      kind: "embed", key: `embed:${embed.url}`, server: embed.server || "Video", language: embed.language || "",
+      country: embed.country || "", embed,
     })),
     ...streams.map((stream): WatchChoice => ({
-      kind: "stream", key: `stream:${stream.url}`, server: stream.server || "Video", language: stream.language || "", stream,
+      kind: "stream", key: `stream:${stream.url}`, server: stream.server || "Video", language: stream.language || "",
+      country: "", stream,
     })),
   ], [embeds, streams]);
 

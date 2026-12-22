@@ -9,6 +9,7 @@ import { useSite } from "@/components/site-context";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
+import { SourceMenu } from "@/kit/source-menu";
 import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
 import type { Words } from "@/kit/text";
 import type { MyWords } from "@/lib/words";
@@ -16,10 +17,10 @@ import type { MyWords } from "@/lib/words";
 type Props = { workers: string[]; path: string; poster: string; t: Words; w: MyWords };
 
 export function WatchPlayer({ workers, path, poster, t, w }: Props) {
-  const { ads } = useSite();
+  const { ads, language } = useSite();
   const video = useRef<HTMLVideoElement>(null);
   const [startedFor, setStartedFor] = useState("");
-  const source = useWatchSource({ workers, path, ready: startedFor === path });
+  const source = useWatchSource({ workers, path, ready: startedFor === path, language });
   const { choices, current, chosen, choose, loading, note } = source;
   const stream = current?.kind === "stream" ? current.stream : undefined;
   const buffering = useBuffering(stream?.url);
@@ -96,24 +97,7 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
               <span className="sr-only"> {t.noVideo}</span>
             </p>
           )}
-          {choices.length > 1 && (
-            <div style={{ position: "absolute", left: 10, bottom: 10, zIndex: 2, display: "flex", gap: 6, flexWrap: "wrap", maxWidth: "calc(100% - 20px)" }}>
-              {choices.map((option, index) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => choose(index)}
-                  aria-pressed={index === chosen}
-                  style={{
-                    padding: "5px 9px", borderRadius: 6, border: 0, cursor: "pointer", fontSize: 12, fontWeight: 600,
-                    background: index === chosen ? "#fff" : "rgba(0,0,0,.65)", color: index === chosen ? "#111" : "#fff",
-                  }}
-                >
-                  {option.server}{option.language ? ` · ${option.language}` : ""}
-                </button>
-              ))}
-            </div>
-          )}
+          <SourceMenu choices={choices} value={chosen} onChange={choose} label={t.server} placement="up" className="absolute left-3 bottom-3 z-20" />
         </div>
       </PreRoll>
     </div>

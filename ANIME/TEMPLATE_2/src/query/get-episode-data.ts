@@ -9,7 +9,7 @@ type WatchAnswer = {
     url: string; type: string; server: string; language: string; test: boolean; referer?: string;
     subtitles: { language: string; url: string }[];
   }[];
-  embeds: { url: string; server: string; language: string }[];
+  embeds: { url: string; server: string; language: string; country?: string }[];
   links: { url: string; server: string; language: string }[];
   intro: { start: number; end: number };
   outro: { start: number; end: number };

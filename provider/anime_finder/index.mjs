@@ -165,7 +165,7 @@ export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, l
           if (type === "embed") {
             if (!/^https:\/\//i.test(target) || seenEmbeds.has(target)) continue;
             seenEmbeds.add(target);
-            embeds.push({ url: target, server, language });
+            embeds.push({ url: target, server, language, country: "" });
             continue;
           }
           if (!/^https:\/\//i.test(target) || seenStreams.has(target)) continue;

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, Captions, ExternalLink, Languages, Mic, Server } from "lucide-react";
+import { AlertCircle, Captions, ExternalLink, Languages, Mic } from "lucide-react";
 
 import { useAnimeStore } from "@/store/anime-store";
 import { useGetEpisodeData } from "@/query/get-episode-data";
@@ -17,6 +17,7 @@ import { AdPlace } from "@/kit/ads";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
+import { SourceMenu } from "@/kit/source-menu";
 import { EMBED_ALLOW, EMBED_TIMEOUT_MS } from "@/kit/watch-source";
 
 const frame =
@@ -28,7 +29,7 @@ const KitsuneReplicaPlayer = dynamic(() => import("@/components/kitsune-replica-
 /** The player of one episode: the embeds first (third-party players), the direct streams of the finder when none works.
  *  The video ad (video_start) plays before the player; without one the player shows at once. */
 const VideoPlayerSection = () => {
-  const { ads, t } = useSite();
+  const { ads, t, language: siteLanguage } = useSite();
   const searchParams = useSearchParams();
   const animeIdParam = searchParams.get("anime") || "";
   const epParam = searchParams.get("ep");
@@ -57,6 +58,7 @@ const VideoPlayerSection = () => {
   const [failed, setFailed] = useState<string[]>([]);
   const [embedReady, setEmbedReady] = useState("");
   const [startedFor, setStartedFor] = useState("");
+  const [preferredFor, setPreferredFor] = useState("");
 
   useEffect(() => {
     setLanguage(localStorage.getItem("preferredLanguage") || "");
@@ -88,17 +90,28 @@ const VideoPlayerSection = () => {
     const sources = episodeData?.sources ?? [];
     return [
       ...embeds.map((embed, i) => ({
-        kind: "embed" as const, key: `embed:${embed.url}`, name: embed.server || `${t.server} ${i + 1}`,
-        language: embed.language || "", url: embed.url,
+        kind: "embed" as const, key: `embed:${embed.url}`, server: embed.server || `${t.server} ${i + 1}`,
+        language: embed.language || "", country: embed.country || "", url: embed.url,
       })),
       ...sources.map((source, i) => ({
-        kind: "video" as const, key: `stream:${source.url}`, name: source.server || `${t.server} ${i + 1}`,
-        language: source.language || "", index: i,
+        kind: "video" as const, key: `stream:${source.url}`, server: source.server || `${t.server} ${i + 1}`,
+        language: source.language || "", country: "", index: i,
       })),
     ];
   }, [episodeData, t.server]);
   const chosen = choices[server] ?? choices[0];
   const active = chosen && !failed.includes(chosen.key) ? chosen : undefined;
+
+  // The server of the language of the website first (fr, ar, de, ...), else the first of the list.
+  useEffect(() => {
+    if (!episodeData || preferredFor === watchId) return;
+    const wanted = siteLanguage.toLowerCase();
+    const preferred = wanted
+      ? (episodeData.embeds ?? []).findIndex((embed) => (embed.language || "").toLowerCase() === wanted)
+      : -1;
+    if (preferred > 0) setServer(preferred);
+    setPreferredFor(watchId);
+  }, [episodeData, preferredFor, siteLanguage, watchId]);
 
   const fail = useCallback((key: string) => {
     if (!key) return;
@@ -132,7 +145,7 @@ const VideoPlayerSection = () => {
       [...new Set([...(episodeData?.sources ?? []), ...(episodeData?.embeds ?? [])].map((s) => s.language || ""))].filter(Boolean),
     [episodeData],
   );
-  const serverList = choices.map((s, i) => ({ serverId: i + 1, serverName: s.name }));
+  const serverList = choices.map((s, i) => ({ serverId: i + 1, serverName: s.server }));
 
   function chooseAudio(value: "sub" | "dub") {
     setAudio(value);
@@ -229,15 +242,16 @@ const VideoPlayerSection = () => {
               </Button>
             ))}
           </div>
-          {choices.length > 1 && (
+          {choices.length > 0 && (
             <div className="flex flex-wrap items-center gap-2.5">
-              <Server className="text-[var(--brand)] h-4 w-4 shrink-0" aria-hidden />
-              {choices.map((s, i) => (
-                <Button key={s.key} size="sm" aria-pressed={i === server} onClick={() => { setFailed((old) => old.filter((key) => key !== s.key)); setServer(i); }}
-                  className={`font-bold text-xs px-3 ${i === server ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
-                  {s.name}
-                </Button>
-              ))}
+              <SourceMenu
+                choices={choices} value={Math.min(server, choices.length - 1)} label={t.server} placement="down"
+                onChange={(index) => {
+                  const target = choices[index];
+                  if (target) setFailed((old) => old.filter((key) => key !== target.key));
+                  setServer(index);
+                }}
+              />
             </div>
           )}
           {languages.length > 1 && (

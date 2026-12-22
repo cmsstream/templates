@@ -7,6 +7,7 @@ import { useSite } from "@/components/site-context";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
+import { SourceMenu } from "@/kit/source-menu";
 import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
 
 type Props = {
@@ -20,14 +21,14 @@ type Props = {
  *  (signed /proxy links: hls.js / <video>), asked with direct=1 only when no embed works. A video ad (video_start) plays
  *  before the player; without one the player shows at once. */
 export function PlayerStage({ workers, streamPath, poster = "", title, subtitle, backHref, reportHref, next, panel }: Props) {
-  const { t, m, ads } = useSite();
+  const { t, m, ads, language } = useSite();
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [startedFor, setStartedFor] = useState("");
-  const source = useWatchSource({ workers, path: streamPath, ready: startedFor === streamPath });
+  const source = useWatchSource({ workers, path: streamPath, ready: startedFor === streamPath, language });
   const { choices, current, chosen, choose, loading, note } = source;
   const stream = current?.kind === "stream" ? current.stream : undefined;
   const buffering = useBuffering(stream?.url);
@@ -146,18 +147,7 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
             <span>{m.nextEpisode}<span className="sr-only">: {next.label}</span></span>
           </Link>
         )}
-        {choices.length > 1 && choices.map((option, index) => (
-          <button
-            key={option.key}
-            type="button"
-            onClick={() => choose(index)}
-            aria-pressed={index === chosen}
-            className={bar}
-            style={{ background: index === chosen ? "rgba(255,255,255,.22)" : undefined }}
-          >
-            {option.server}{option.language ? ` · ${option.language}` : ""}
-          </button>
-        ))}
+        <SourceMenu choices={choices} value={chosen} onChange={choose} label={t.server} placement="up" />
         <span className="ms-auto flex items-center gap-1">
           <Link href={reportHref} prefetch={false} className={bar} aria-label={t.report} title={t.report}><Flag className="size-5" aria-hidden="true" /></Link>
           <button type="button" aria-label={m.fullscreen} title={m.fullscreen} className={bar}
