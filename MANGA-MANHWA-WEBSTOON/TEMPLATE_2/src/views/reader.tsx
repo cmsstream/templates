@@ -24,7 +24,7 @@ export function ReaderView({ found: { title, unit, pages } }: { found: Exclude<R
   return (
     <>
       <TrackTitle id={title.id} title={title.name} poster={title.cover} unit={unit.id} />
-      <Reader key={unit.id} id={title.id} title={title.name} chapter={unit.id} chapterName={unit.name}
+      <Reader key={unit.id} id={title.id} title={title.name} chapter={unit.id} chapterNumber={unit.number} chapterName={unit.name}
         chapters={title.units.map((u) => ({ id: u.id, number: u.number }))} pages={pages} />
     </>
   );

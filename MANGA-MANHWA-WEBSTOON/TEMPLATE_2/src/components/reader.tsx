@@ -15,7 +15,7 @@ const STYLES: PageStyle[] = ["single", "double", "strip"];
 const FITS: Fit[] = ["width", "height"];
 
 export type ReaderProps = {
-  id: string; title: string; chapter: string; chapterName: string; chapters: { id: string; number: string }[]; pages: string[];
+  id: string; title: string; chapter: string; chapterNumber?: string; chapterName: string; chapters: { id: string; number: string }[]; pages: string[];
 };
 
 function load(): ReaderSettings {
@@ -30,7 +30,7 @@ function load(): ReaderSettings {
   }
 }
 
-export function Reader({ id, title, chapter, chapterName, chapters, pages }: ReaderProps) {
+export function Reader({ id, title, chapter, chapterNumber, chapterName, chapters, pages }: ReaderProps) {
   const { t, language } = useSite();
   const w = myWords(language);
   const router = useRouter();
@@ -47,6 +47,7 @@ export function Reader({ id, title, chapter, chapterName, chapters, pages }: Rea
     });
   }, []);
 
+  const shown = chapterNumber || chapter;
   const at = chapters.findIndex((c) => c.id === chapter);
   const prev = at > 0 ? chapters[at - 1] : null;
   const next = at >= 0 && at < chapters.length - 1 ? chapters[at + 1] : null;
@@ -87,7 +88,7 @@ export function Reader({ id, title, chapter, chapterName, chapters, pages }: Rea
           <Link href={`/title/${id}`} className="dex-icon-btn" aria-label={w.backToTitle} title={w.backToTitle}><ArrowLeft size={17} className="rtl:rotate-180" /></Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[13px] font-bold leading-tight" title={title} dir="auto">{title}</h1>
-            <p className="truncate text-[11px] text-muted-foreground">{w.chShort} {chapter}{chapterName ? ` · ${chapterName}` : ""}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{w.chShort} {shown}{chapterName ? ` · ${chapterName}` : ""}</p>
           </div>
           <button type="button" className="dex-icon-btn" onClick={() => open(prev)} disabled={!prev} aria-label={w.prevChapter} title={w.prevChapter}><ChevronLeft size={17} className="rtl:rotate-180" /></button>
           <button type="button" className="dex-icon-btn" onClick={() => open(next)} disabled={!next} aria-label={w.nextChapter} title={w.nextChapter}><ChevronRight size={17} className="rtl:rotate-180" /></button>
@@ -103,7 +104,7 @@ export function Reader({ id, title, chapter, chapterName, chapters, pages }: Rea
               <button type="button" className="dex-icon-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="reader-menu" aria-label={w.readerMenu}><PanelRight size={17} /></button>
             </div>
           )}
-          {!settings.hideHeader && <h2 className="sr-only">{w.rChapter} {chapter}</h2>}
+          {!settings.hideHeader && <h2 className="sr-only">{w.rChapter} {shown}</h2>}
           <ReaderStage pages={pages} index={index} settings={settings} emptyText={w.noPages} summary={summary} />
         </div>
         {menu && (
@@ -115,7 +116,7 @@ export function Reader({ id, title, chapter, chapterName, chapters, pages }: Rea
             </div>
             <label className="flex flex-col gap-1 text-xs font-semibold">{w.rChapter}
               <select className="dex-field" value={chapter} onChange={(e) => open({ id: e.target.value })}>
-                {!chapters.some((c) => c.id === chapter) && <option value={chapter}>{w.chShort} {chapter}</option>}
+                {!chapters.some((c) => c.id === chapter) && <option value={chapter}>{w.chShort} {shown}</option>}
                 {chapters.map((c) => <option key={c.id} value={c.id}>{w.chShort} {c.number}</option>)}
               </select>
             </label>
