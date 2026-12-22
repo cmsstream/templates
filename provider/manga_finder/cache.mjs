@@ -8,8 +8,8 @@ const PICTURE_FILE = /^[0-9a-f]{64}$/;
 
 export class DiskCache {
   constructor(folder, maxMb = 8000) {
+    // The folder is made on the first picture (put): building the provider never needs the disk.
     this.folder = folder;
-    mkdirSync(folder, { recursive: true });
     this.maxBytes = maxMb * 1024 * 1024;
     this._size = this._files().reduce((sum, file) => sum + this._sizeOf(file), 0);
   }
@@ -62,6 +62,7 @@ export class DiskCache {
     }
     const tmp = join(this.folder, `.tmp-${process.pid}-${randomBytes(6).toString("hex")}`);
     try {
+      mkdirSync(this.folder, { recursive: true });
       writeFileSync(tmp, data);
       renameSync(tmp, file);
     } catch {
