@@ -68,9 +68,23 @@ function orderEpisodeFields(data) {
   return { ...data, episodes };
 }
 
+// One slow provider must not hold the episode list of all the others: after PROVIDER_TIMEOUT_MS it is left out of
+// this answer (its own fetch keeps going and fills the cache for the next time).
+const PROVIDER_TIMEOUT_MS = Number(process.env.ANIME_PROVIDER_TIMEOUT_MS || 12_000);
+
 async function safe(label, fn) {
-  try   { return { ok: true,  data: orderEpisodeFields(await fn()) }; }
-  catch (e) { console.error(`[ep:${label}]`, e.message); return { ok: false, error: e.message, stack: e.stack }; }
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`timeout ${PROVIDER_TIMEOUT_MS}ms`)), PROVIDER_TIMEOUT_MS);
+    });
+    return { ok: true, data: orderEpisodeFields(await Promise.race([Promise.resolve().then(fn), timeout])) };
+  } catch (e) {
+    console.error(`[ep:${label}]`, e.message);
+    return { ok: false, error: e.message, stack: e.stack };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const PROVIDER_ALIASES = {
