@@ -173,5 +173,5 @@ export function RandomStatic() {
     })();
     return () => { current = false; };
   }, [site, router]);
-  return <div aria-busy="true" />;
+  return <Loading />;
 }

@@ -1,23 +1,6 @@
-import React from "react";
-import Image from "next/image";
+// The loading state of a page: the logo of the website.
+import { LogoLoader } from "@/kit/logo-loader";
 
-const Loading = () => {
-  return (
-    <div className="h-screen w-screen flex items-center justify-center">
-      <div className="h-[10.25rem] w-auto">
-        <Image
-          src="/loader.gif"
-          height={100}
-          width={100}
-          unoptimized
-          alt="loader"
-          className="h-full w-full object-cover"
-          suppressHydrationWarning
-        />
-      </div>
-    </div>
-  );
-};
+const Loading = () => <LogoLoader size="page" className="min-h-screen" />;
 
 export default Loading;
-

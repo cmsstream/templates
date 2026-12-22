@@ -1,3 +1,4 @@
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 import React, { useState, useRef, useEffect } from "react";
 import { Input } from "./ui/input";
@@ -91,17 +92,7 @@ const SearchBar = ({
           className="absolute w-full max-h-[40vh] hidden lg:flex overflow-y-auto flex-col gap-5 px-5 py-5 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-border"
         >
           <div className="grid grid-cols-1 gap-2">
-            {(isLoading || (!searchResults && !!debouncedValue)) &&
-              [1, 2, 3, 4].map((_, idx) => {
-                return (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-2 rounded-md p-2 bg-secondary animate-pulse"
-                  >
-                    <div className="min-h-[6.25rem] min-w-[5rem] overflow-hidden rounded-md"></div>
-                  </div>
-                );
-              })}
+            {(isLoading || (!searchResults && !!debouncedValue)) && <LogoLoader />}
 
             {!isLoading && searchResults && searchResults.length === 0 && (
               <p className="text-sm text-muted-foreground py-4 text-center">{t.noAnimeFound}</p>
@@ -154,17 +145,7 @@ const SearchBar = ({
           className="absolute w-full h-fit max-h-[50vh] overflow-y-auto lg:hidden flex flex-col gap-2 px-2 py-2 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-border"
         >
           <div className="flex flex-col gap-1">
-            {(isLoading || (!searchResults && !!debouncedValue)) &&
-              [1, 2, 3, 4, 5].map((_, idx) => {
-                return (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-2 rounded-md p-2 bg-secondary animate-pulse"
-                  >
-                    <div className="min-h-[2.25rem] min-w-[1.875rem] overflow-hidden rounded-md"></div>
-                  </div>
-                );
-              })}
+            {(isLoading || (!searchResults && !!debouncedValue)) && <LogoLoader />}
 
             {!isLoading && searchResults && searchResults.length === 0 && (
               <p className="text-sm text-muted-foreground py-3 text-center">{t.noAnimeFound}</p>

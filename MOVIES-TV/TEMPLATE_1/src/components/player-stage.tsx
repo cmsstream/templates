@@ -4,6 +4,8 @@ import { ArrowLeft, Flag, List, Maximize2, Minimize2, SkipForward, X } from "luc
 import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
+import { LogoLoader } from "@/kit/logo-loader";
+import { useBuffering } from "@/kit/player-loading";
 
 /** A stream from the video proxy Workers of the website (CMS -> PROXY -> Cloudflare: signed /proxy?…&sig=… links). */
 export type Source = {
@@ -79,13 +81,17 @@ export function PlayerStage({ workers, streamPath, title, subtitle, backHref, re
 
   // hls.js for the .m3u8 playlists, the <video> element for the MP4 files. A server that fails gives the next one.
   const stream = streams[chosen];
+  const buffering = useBuffering(stream?.url);
   useEffect(() => {
     const element = video.current;
     if (!element || !stream) return;
     let hls: Hls | null = null;
     const nextServer = () => {
       if (chosen + 1 < streams.length) setChosen(chosen + 1);
-      else setNote("playback error");
+      else {
+        setNote("playback error");
+        buffering.stop();
+      }
     };
     if (stream.type === "hls" && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true });
@@ -138,18 +144,23 @@ export function PlayerStage({ workers, streamPath, title, subtitle, backHref, re
       </div>
 
       <div className="grid flex-1 place-items-center p-6">
+        {(loading || (stream && buffering.waiting)) && <LogoLoader size="cover" />}
         {stream ? (
           <video
             ref={video}
             key={stream.url}
             className="size-full bg-black"
-            controls
+            controls={buffering.ready}
+            {...buffering.events}
             playsInline
             autoPlay
             onError={() => {
               if (stream.type !== "hls" || !Hls.isSupported()) {
                 if (chosen + 1 < streams.length) setChosen(chosen + 1);
-                else setNote("playback error");
+                else {
+                  setNote("playback error");
+                  buffering.stop();
+                }
               }
             }}
           >
@@ -157,10 +168,10 @@ export function PlayerStage({ workers, streamPath, title, subtitle, backHref, re
               <track key={subtitle.url} kind="subtitles" src={subtitle.url} label={subtitle.language || "Subtitles"} srcLang="en" />
             ))}
           </video>
-        ) : (
+        ) : !loading && (
           <p role="status" className="max-w-md text-center text-base opacity-80 md:text-lg" title={note || undefined}>
-            {loading ? "…" : m.noSource}
-            {!loading && note ? <span className="sr-only"> {note}</span> : null}
+            {m.noSource}
+            {note ? <span className="sr-only"> {note}</span> : null}
           </p>
         )}
       </div>

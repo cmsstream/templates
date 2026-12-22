@@ -2,6 +2,7 @@
 // Anistream hero: large screens show the text on the page color (left 40%) and the picture on the right (60%);
 // small screens show the text on the picture, white on a dark fade (kit rule). Dots, arrows and a slow autoplay
 // that stops on hover, on focus and for "reduced motion".
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "./ui/carousel";
@@ -152,15 +153,6 @@ const Slide = ({ anime }: { anime: MediaList }) => {
   );
 };
 
-const LoadingSkeleton = () => (
-  <div className="kit-hero relative flex h-[62vh] min-h-[380px] w-full lg:h-[540px]">
-    <div className="hidden w-[40%] flex-col justify-center gap-4 pl-8 pt-[72px] lg:flex">
-      <div className="h-14 w-3/4 animate-pulse rounded-md bg-secondary" />
-      <div className="h-6 w-1/2 animate-pulse rounded-md bg-secondary" />
-      <div className="h-11 w-40 animate-pulse rounded-md bg-secondary" />
-    </div>
-    <div className="h-full w-full animate-pulse bg-secondary lg:w-[60%] lg:rounded-s-[var(--kit-radius)]" />
-  </div>
-);
+const LoadingSkeleton = () => <LogoLoader className="kit-hero h-[62vh] min-h-[380px] w-full lg:h-[540px]" />;
 
 export default HeroSection;

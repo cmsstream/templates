@@ -1,9 +1,9 @@
 "use client";
 
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import React, { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
 import { Input } from "./ui/input";
 import { Search } from "lucide-react";
 import EpisodeCard from "./common/episode-card";
@@ -137,16 +137,7 @@ const AnimeEpisodes = ({ animeId }: Props) => {
             {t.noEpisodes}
           </div>
         )}
-        {isLoading &&
-          Array.from({ length: 14 }).map((_, idx) => (
-            <div
-              key={idx}
-              className={cn([
-                "h-[6.25rem] rounded-lg cursor-pointer w-full flex items-center justify-center animate-pulse bg-secondary",
-                "self-center justify-self-center",
-              ])}
-            ></div>
-          ))}
+        {isLoading && <LogoLoader className="col-span-full min-h-[13rem]" />}
       </div>
     </>
   );

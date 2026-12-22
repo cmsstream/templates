@@ -7,6 +7,8 @@ import Hls from "hls.js";
 import { useEffect, useRef, useState } from "react";
 import type { Words } from "@/kit/text";
 import type { MyWords } from "@/lib/words";
+import { LogoLoader } from "@/kit/logo-loader";
+import { useBuffering } from "@/kit/player-loading";
 
 export type StreamOption = {
   url: string;
@@ -69,13 +71,17 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
   }, [workerKey, path]);
 
   const stream = streams[chosen];
+  const buffering = useBuffering(stream?.url);
   useEffect(() => {
     const element = video.current;
     if (!element || !stream) return;
     let hls: Hls | null = null;
     const nextServer = () => {
       if (chosen + 1 < streams.length) setChosen(chosen + 1);
-      else setNote("playback error");
+      else {
+        setNote("playback error");
+        buffering.stop();
+      }
     };
     if (stream.type === "hls" && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true });
@@ -101,11 +107,13 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
   return (
     <div style={{ position: "relative" }}>
       <div className="mag-stage kit-on-media" data-ad-click="video">
+        {(loading || (stream && buffering.waiting)) && <LogoLoader size="cover" />}
         {stream ? (
           <video
             ref={video}
             key={stream.url}
-            controls
+            controls={buffering.ready}
+            {...buffering.events}
             playsInline
             poster={poster || undefined}
             style={{ width: "100%", height: "100%" }}
@@ -113,7 +121,10 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
               // the MP4 files (and browsers without MediaSource): the next server
               if (stream.type !== "hls" || !Hls.isSupported()) {
                 if (chosen + 1 < streams.length) setChosen(chosen + 1);
-                else setNote("playback error");
+                else {
+                  setNote("playback error");
+                  buffering.stop();
+                }
               }
             }}
           >
@@ -121,10 +132,10 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
               <track key={subtitle.url} kind="subtitles" src={subtitle.url} label={subtitle.language || "Subtitles"} srcLang="en" />
             ))}
           </video>
-        ) : (
+        ) : !loading && (
           <p role="status" className="mag-display mag-d3" style={{ color: "#fff" }}>
-            {loading ? "…" : w.noSource}
-            {!loading && note ? <span className="sr-only"> {note}</span> : null}
+            {w.noSource}
+            {note ? <span className="sr-only"> {note}</span> : null}
             <span className="sr-only"> {t.noVideo}</span>
           </p>
         )}

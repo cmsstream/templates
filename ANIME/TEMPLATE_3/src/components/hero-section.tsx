@@ -2,6 +2,7 @@
 // AniMovie hero, a "stage": one featured title with its big poster card over its own banner (blurred, under a strong
 // layer of the page color, so the page text colors stay readable in light and dark styles). A row of small posters
 // under it chooses the title. It moves on slowly, and stops on hover, on focus and for "reduced motion".
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -127,14 +128,6 @@ const Actions = ({ id }: { id: number }) => {
   );
 };
 
-const LoadingSkeleton = () => (
-  <div className="kit-hero mx-auto flex max-w-6xl items-center gap-10 px-4 pb-6 pt-28 sm:px-6">
-    <div className="kit-card aspect-[2/3] w-28 shrink-0 animate-pulse bg-secondary sm:w-40 md:w-56" />
-    <div className="flex-1 space-y-4">
-      <div className="h-12 w-3/4 animate-pulse rounded-md bg-secondary" />
-      <div className="h-6 w-1/2 animate-pulse rounded-md bg-secondary" />
-    </div>
-  </div>
-);
+const LoadingSkeleton = () => <LogoLoader className="kit-hero min-h-[26rem] w-full pt-28" />;
 
 export default HeroSection;

@@ -15,11 +15,14 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useSite } from "@/components/site-context";
 import { AdPlace, useVideoAd } from "@/kit/ads";
 import { VideoAd } from "@/kit/video-ad";
-
-const KitsuneReplicaPlayer = dynamic(() => import("@/components/kitsune-replica-player"), { ssr: false });
+import { LogoLoader } from "@/kit/logo-loader";
+import { EmbedFrame } from "@/kit/player-loading";
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
+const loadingFrame = <div className={frame}><LogoLoader size="cover" /></div>;
+
+const KitsuneReplicaPlayer = dynamic(() => import("@/components/kitsune-replica-player"), { ssr: false, loading: () => loadingFrame });
 
 /** The player of one episode. The videos come from the CMS (licensed sources only). */
 const VideoPlayerSection = () => {
@@ -95,7 +98,7 @@ const VideoPlayerSection = () => {
   }
 
   if (!activeEpisodeId || isLoadingEpisodes || isLoadingData) {
-    return <div className={`${frame} animate-pulse bg-secondary`} />;
+    return loadingFrame; // the episode list or the servers of the episode load
   }
 
   const nextAiring = allEpisodesData?.nextAiringEpisode;
@@ -124,9 +127,9 @@ const VideoPlayerSection = () => {
     const embed = episodeData.embeds[chosen.index];
     screen = (
       <div className={frame} data-ad-click="video">
-        <iframe key={embed.url} src={embed.url} title={anime?.anime?.info?.name || t.watch} allowFullScreen
+        <EmbedFrame key={embed.url} src={embed.url} title={anime?.anime?.info?.name || t.watch} allowFullScreen
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerPolicy="origin"
-          className="w-full h-full border-0" />
+          className="relative w-full h-full border-0" />
       </div>
     );
   } else {

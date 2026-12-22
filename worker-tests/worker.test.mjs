@@ -84,6 +84,15 @@ beforeEach(() => {
 const get = (path, headers = {}) => worker.handle(new Request(`https://anime.example${path}`, { headers }), env, ctx, cache);
 
 // --- Tests -----------------------------------------------------------------------------------------------------------
+test("the loading state: the logo of the website on <html>, or its name if it has no logo", async () => {
+  sites["logo.example"] = { ...SITE, host: "logo.example", logo_url: 'https://cdn.example/a.svg?x=1&y="2"', icon_url: "" };
+  sites["name.example"] = { ...SITE, host: "name.example", name: 'My "Site"', logo_url: "", icon_url: "" };
+  const read = async (host) => (await worker.handle(new Request(`https://${host}/`), env, ctx, cache)).text();
+  const logo = await read("logo.example"), name = await read("name.example");
+  assert.ok(logo.includes("--site-logo:url(&quot;https://cdn.example/a.svg?x=1&amp;y=\\&quot;2\\&quot;&quot;);--site-name:&quot;&quot;;"));
+  assert.ok(name.includes("--site-logo:none;--site-name:&quot;My \\&quot;Site\\&quot;&quot;;"));
+});
+
 test("addresses: one page for all titles, and the data files of the app", () => {
   assert.equal(worker.assetPath("/anime/21"), "/anime/_");
   assert.equal(worker.assetPath("/anime/one-piece-21/"), "/anime/_/");

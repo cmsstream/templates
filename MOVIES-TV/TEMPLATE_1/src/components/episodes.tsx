@@ -4,6 +4,7 @@ import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import type { Unit } from "@/catalog/types";
 import { useSite } from "@/components/site-context";
+import { LogoLoader } from "@/kit/logo-loader";
 import { dateText, duration } from "@/lib/format";
 import { loadSeason } from "@/lib/load-season";
 import { fill } from "@/lib/words";
@@ -47,7 +48,7 @@ export function EpisodeList({ id, seasons, initial, units: first, mode = "info",
         ) : seasons[0] && <p className="text-sm text-muted-foreground">{t.season} {seasons[0].number}</p>}
       </div>
       {state === "down" && <p role="alert" className="py-4 text-sm text-muted-foreground">{t.noCatalog}</p>}
-      {state === "busy" && <p role="status" className="py-4 text-sm text-muted-foreground">{t.loading}</p>}
+      {state === "busy" && <LogoLoader />}
       {!units.length && !state && <p className="py-4 text-sm text-muted-foreground">{t.noEpisodes}</p>}
       <ol className={`flex flex-col ${info ? "divide-y divide-border border-y border-border" : "gap-1"}`} aria-busy={state === "busy"}>
         {shown.map((u) => {

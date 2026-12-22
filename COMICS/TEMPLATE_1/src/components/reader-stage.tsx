@@ -6,15 +6,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
 import { fill, myWords } from "@/lib/words";
+import { LogoLoader } from "@/kit/logo-loader";
 
 export type ReaderProps = {
   pages: string[]; // addresses of the page pictures, in reading order
   title: string; // series and issue number
   closeHref: string; // the issue page
+  loading?: boolean; // the issue still loads: the logo, not "no pages"
   prevHref?: string; nextHref?: string; // the issues before and after
 };
 
-export function ReaderStage({ pages, title, closeHref, prevHref, nextHref }: ReaderProps) {
+export function ReaderStage({ pages, title, closeHref, loading, prevHref, nextHref }: ReaderProps) {
   const { t, language } = useSite();
   const w = myWords(language);
   const router = useRouter();
@@ -64,7 +66,7 @@ export function ReaderStage({ pages, title, closeHref, prevHref, nextHref }: Rea
       <div className="cx-reader-stage" dir="ltr" data-double={double}>
         {frames.map((src, i) => (
           <div key={`${index}-${i}`} className="cx-page" role={src ? undefined : "status"}>
-            {src ? <img src={src} alt={fill(w.pageOf, { n: index + i + 1, total: pages.length })} /> : <p className="m-0 max-w-[16rem]">{w.noPages}</p>}
+            {src ? <img src={src} alt={fill(w.pageOf, { n: index + i + 1, total: pages.length })} /> : loading ? <LogoLoader /> : <p className="m-0 max-w-[16rem]">{w.noPages}</p>}
           </div>
         ))}
       </div>

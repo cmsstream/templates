@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import React from "react";
@@ -218,18 +219,7 @@ const SearchResults = () => {
           </>
         )}
       </div>
-      {isLoading && (
-        <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
-          {[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1].map((_, idx) => {
-            return (
-              <div
-                key={idx}
-                className="rounded-xl h-[15.625rem] min-w-[10.625rem] max-w-[12.625rem] md:h-[18.75rem] md:max-w-[12.5rem] animate-pulse bg-secondary"
-              ></div>
-            );
-          })}
-        </div>
-      )}
+      {isLoading && <LogoLoader size="page" />}
       <div className="grid lg:grid-cols-5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 w-full gap-5 content-center">
         {searchResults?.animes.map((anime, idx) => (
           <BlurFade key={idx} delay={idx * 0.05} inView>

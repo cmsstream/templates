@@ -1,3 +1,4 @@
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 import Container from "./container";
 import React, { useMemo } from "react";
@@ -104,7 +105,7 @@ function AnimeSchedule() {
         {/* Schedule Cards Content */}
         <div className="flex-1 w-full min-h-[300px]">
           {isLoading ? (
-            <LoadingSkeleton />
+            <LogoLoader className="min-h-[300px]" />
           ) : (
             daysOfWeek.map((day) => (
               <TabsContent key={day} value={day} className="mt-0">
@@ -180,34 +181,5 @@ function AnimeSchedule() {
     </Container>
   );
 }
-
-const LoadingSkeleton = () => {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
-      {[1, 2, 3, 4, 5, 6].map((idx) => (
-        <div
-          key={idx}
-          className="flex flex-row gap-3 p-3 bg-secondary/30 border border-border rounded-xl animate-pulse"
-        >
-          {/* Poster Skeleton */}
-          <div className="h-24 w-16 shrink-0 bg-secondary rounded-lg"></div>
-
-          {/* Lines Skeleton */}
-          <div className="flex flex-col justify-between flex-1 min-w-0 py-0.5">
-            <div className="flex flex-col gap-2">
-              <div className="h-3 w-16 bg-secondary rounded"></div>
-              <div className="h-4 w-4/5 bg-secondary rounded"></div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 mt-2">
-              <div className="h-5 w-12 bg-secondary rounded-full"></div>
-              <div className="h-7 w-16 bg-secondary rounded-lg"></div>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
 
 export default AnimeSchedule;

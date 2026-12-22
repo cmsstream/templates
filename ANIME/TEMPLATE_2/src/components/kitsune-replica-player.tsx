@@ -15,12 +15,11 @@ import Hls from "hls.js";
 
 // Helper functions and types (keep or import from your types file)
 import { IEpisodeServers, IEpisodeSource, IEpisodes } from "@/types/episodes"; // Adjust path as needed
-import loadingImage from "@/assets/genkai.gif"; // Adjust path as needed
+import { LOGO_LOADER_HTML, LogoLoader } from "@/kit/logo-loader";
 import artplayerPluginHlsControl from "artplayer-plugin-hls-control";
 import artplayerPluginAmbilight from "artplayer-plugin-ambilight";
 import { cn } from "@/lib/utils";
 import useBookMarks, { getBookmark } from "@/hooks/use-get-bookmark";
-import Image from "next/image";
 
 // The CMS sends playable https addresses of licensed sources: no proxy.
 const buildStreamProxyUrl = ({ url }: { url: string; [key: string]: unknown }) => url;
@@ -582,7 +581,7 @@ function KitsuneReplicaPlayer({
       moreVideoAttr: { crossOrigin: "anonymous" },
       subtitle: subtitleConfig,
       icons: {
-        loading: `<img width="60" height="60" src="${loadingImage.src}">`,
+        loading: LOGO_LOADER_HTML, // the logo of the website
       },
     };
 
@@ -842,15 +841,10 @@ function KitsuneReplicaPlayer({
       <div ref={artContainerRef} className="w-full h-full">
         {!uri && (
           <div
-            className="w-full h-full flex items-center justify-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${animeInfo.image})` }}
+            className="kit-on-media w-full h-full flex items-center justify-center bg-cover bg-center"
+            style={{ backgroundImage: `linear-gradient(rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.7)), url(${animeInfo.image})` }}
           >
-            <Image
-              width="60"
-              height="60"
-              src={loadingImage.src}
-              alt={ui.loading}
-            />
+            <LogoLoader />
           </div>
         )}
       </div>

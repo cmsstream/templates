@@ -1,6 +1,7 @@
 import { VideoOff } from "lucide-react";
 import { PreRoll } from "@/components/pre-roll";
 import type { Ad } from "@/kit/cms";
+import { EmbedFrame } from "@/kit/player-loading";
 import Link from "@/components/link";
 import type { T } from "@/lib/words";
 
@@ -14,7 +15,7 @@ export function PlayerStage({ player, ads, poster, reportHref, t }: { player: st
     >
       {player ? (
         <PreRoll ads={ads} poster={poster} label={t.playerLabel} t={t}>
-          <iframe src={player} title={t.playerLabel} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 size-full border-0" />
+          <EmbedFrame key={player} src={player} title={t.playerLabel} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 size-full border-0" />
         </PreRoll>
       ) : (
         <>

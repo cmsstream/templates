@@ -144,7 +144,7 @@ export function IssueStatic() {
   const found = data?.id === id && data.unit === unit ? data.found : undefined;
   usePageTitle(found && found !== "down" ? `${found.series.name} #${found.found.number}` : undefined);
   // The reader keeps its frame (and the keys Escape and the close button) while its issue loads.
-  if (found === undefined) return read ? <ReaderStage pages={[]} title={t.loading} closeHref={`/title/${id}/${unit}`} /> : <PageSkeleton />;
+  if (found === undefined) return read ? <ReaderStage loading pages={[]} title={t.loading} closeHref={`/title/${id}/${unit}`} /> : <PageSkeleton />;
   if (!found) notFound();
   return <IssueView site={site as Site} id={id} unit={unit} data={found} read={read} />;
 }

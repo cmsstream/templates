@@ -1,10 +1,6 @@
-import React from "react";
+// The loading state of a page: the logo of the website.
+import { LogoLoader } from "@/kit/logo-loader";
 
-// Anistream: a plain circular progress in the brand color.
-const Loading = () => (
-  <div className="flex h-screen w-full items-center justify-center" role="status">
-    <span className="h-12 w-12 animate-spin rounded-full border-4 border-secondary border-t-[var(--brand)] motion-reduce:animate-none" />
-  </div>
-);
+const Loading = () => <LogoLoader size="page" className="min-h-screen" />;
 
 export default Loading;

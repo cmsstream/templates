@@ -1,6 +1,7 @@
 "use client";
 // anirohi "type first" hero: the spotlight titles as a large text list. Pointing at a title, or moving the keyboard
 // focus to it, shows its poster, details and actions beside the list. No autoplay: the motion only answers the user.
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import React, { useState } from "react";
@@ -21,11 +22,7 @@ const HeroSection = ({ spotlightAnime, isDataLoading }: IHeroSectionProps) => {
   const [active, setActive] = useState(0);
 
   if (isDataLoading || !slides.length) {
-    return (
-      <div className="kit-hero mx-auto grid max-w-7xl gap-3 px-4 pb-10 pt-28 sm:px-6 md:pt-24">
-        {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-12 w-2/3 animate-pulse rounded bg-secondary" />)}
-      </div>
-    );
+    return <LogoLoader className="kit-hero min-h-[26rem] w-full pt-28" />;
   }
   const anime = slides[Math.min(active, slides.length - 1)];
   const poster = anime.coverImage?.extraLarge || anime.coverImage?.large || "";

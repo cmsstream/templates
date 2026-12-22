@@ -3,7 +3,7 @@
 // build. The Worker of Cloudflare adds the catalog keys (/_anilist, /_catalog/...) and writes the SEO tags.
 import { notFound, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import PageSkeleton from "@/app/loading"; // the same boxes as the loading state of the server build
+import PageSkeleton from "@/app/loading";
 import { useSite } from "@/components/site-context";
 import type { Site } from "@/kit/cms";
 import { paramsFromSearch } from "@/lib/params";

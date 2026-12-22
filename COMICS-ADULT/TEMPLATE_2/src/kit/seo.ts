@@ -3,6 +3,7 @@ import type { Metadata, MetadataRoute } from "next";
 import { inkOn } from "./color";
 import type { Site } from "./cms";
 import { styleVariables } from "./styles";
+import { wordsFor } from "./text";
 
 /** The metadata of all pages: name, description, icon, verification of the ad networks. */
 export function siteMetadata(site: Site): Metadata {
@@ -60,9 +61,21 @@ export const mainIsDark = (site: Site) =>
 export const styleAttributes = (site: Site): Record<string, string> =>
   site.style ? styleVariables(site.style, site.color).attributes : {};
 
+const cssText = (text: string) => `"${text.replace(/\s+/g, " ").replace(/[\\"]/g, "\\$&")}"`;
+
+/** The logo, the name (only without a logo) and the word "Loading" for the loading state (logo-loader.tsx). */
+function loaderVariables(site: Site) {
+  const logo = site.logo_url || site.icon_url;
+  return {
+    "--site-logo": logo ? `url(${cssText(logo)})` : "none",
+    "--site-name": cssText(logo ? "" : site.name),
+    "--site-loading": cssText(wordsFor(site.language).loading),
+  };
+}
+
 /** The theme of the website from the CMS, as CSS variables (see theme.css). Put it on <html style>. */
 export function themeStyle(site: Site) {
-  if (site.style) return styleVariables(site.style, site.color).vars as React.CSSProperties;
+  if (site.style) return { ...styleVariables(site.style, site.color).vars, ...loaderVariables(site) } as React.CSSProperties;
   const main = site.theme ?? DARK;
   const other = mainIsDark(site) ? LIGHT : DARK;
   return {
@@ -71,5 +84,6 @@ export function themeStyle(site: Site) {
     "--main-bg": main.background, "--main-surface": main.surface, "--main-text": main.text,
     "--other-bg": other.background, "--other-surface": other.surface, "--other-text": other.text,
     "--spacing": SPACING[site.theme?.spacing ?? "normal"] ?? SPACING.normal, // Tailwind 4: all p-*, m-*, gap-* use it
+    ...loaderVariables(site),
   } as React.CSSProperties;
 }

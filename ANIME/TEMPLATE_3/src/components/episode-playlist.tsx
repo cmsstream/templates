@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import EpisodeCard from "./common/episode-card";
@@ -196,25 +197,10 @@ const EpisodePlaylist = ({
               </div>
             ))}
           {!filteredEpisodes?.length && !isLoading && t.noEpisodes}
-          {isLoading && <PlaylistSkeleton />}
+          {isLoading && <LogoLoader className="min-h-[16rem]" />}
         </div>
       </div>
     )
-  );
-};
-
-const PlaylistSkeleton = () => {
-  return (
-    <>
-      {[1, 1, 1, 1, 1, 1, 1, 1, 1].map((_, idx) => {
-        return (
-          <div
-            className="flex gap-5 items-center w-full relative !min-h-16 rounded-md  animate-pulse bg-secondary"
-            key={idx}
-          ></div>
-        );
-      })}
-    </>
   );
 };
 

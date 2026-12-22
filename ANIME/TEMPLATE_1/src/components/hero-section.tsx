@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import {
@@ -132,26 +133,6 @@ const HeroCarouselItem = ({ anime }: { anime: MediaList }) => {
   );
 };
 
-const LoadingSkeleton = () => {
-  return (
-    <div className="kit-hero h-[80vh] w-full relative">
-      <div className="w-full h-[calc(100%-5.25rem)] mt-[5.25rem] relative z-20">
-        <Container className="w-full h-full flex flex-col justify-end md:justify-center pb-10">
-          <div className="space-y-2 lg:w-[40vw]">
-            <div className="h-16 animate-pulse bg-secondary w-[75%]"></div>
-            <div className="h-40 animate-pulse w-full bg-secondary"></div>
-            <div className="flex items-center gap-5">
-              <span className="h-10 w-[7.5rem] animate-pulse bg-secondary"></span>
-              <span className="h-10 w-[7.5rem] animate-pulse bg-secondary"></span>
-            </div>
-          </div>
-        </Container>
-      </div>
-      <div className="absolute hidden md:flex items-center gap-5 right-10 bottom-32 z-50 isolate">
-        <span className="h-10 w-10 rounded-full animate-pulse bg-secondary"></span>
-        <span className="h-10 w-10 rounded-full animate-pulse bg-secondary"></span>
-      </div>
-    </div>
-  );
-};
+const LoadingSkeleton = () => <LogoLoader className="kit-hero h-[80vh] w-full" />;
+
 export default HeroSection;

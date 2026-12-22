@@ -2,6 +2,7 @@
 // ani-fire "spotlight" hero: the banner with a dark fade, the rank label and the text at the bottom left (white on the
 // fade, kit rule), and a segmented progress bar at the top (one segment for each title, like stories). The active
 // segment fills; at its end the next title shows. It stops on hover and on focus; no autoplay for "reduced motion".
+import { LogoLoader } from "@/kit/logo-loader";
 import { useSite } from "@/components/site-context";
 
 import React, { useState } from "react";
@@ -21,7 +22,7 @@ const HeroSection = ({ spotlightAnime, isDataLoading }: IHeroSectionProps) => {
   const [paused, setPaused] = useState(false);
 
   if (isDataLoading || !slides.length) {
-    return <div className="kit-hero h-[72vh] max-h-[680px] min-h-[440px] w-full animate-pulse bg-secondary" />;
+    return <LogoLoader className="kit-hero h-[72vh] max-h-[680px] min-h-[440px] w-full" />;
   }
   const anime = slides[Math.min(index, slides.length - 1)];
   const title = anime.title?.english || anime.title?.romaji || anime.title?.native || t.untitled;

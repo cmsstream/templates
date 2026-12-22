@@ -7,7 +7,8 @@ import { CatalogDown } from "@/catalog";
 import { CatalogDownNote } from "@/components/catalog-down";
 import { ModalFrame } from "@/components/modal-frame";
 import { useSite } from "@/components/site-context";
-import { GridSkeleton, HeroSkeleton, PageSkeleton, RowSkeleton } from "@/components/skeletons";
+import { GridSkeleton, HeroSkeleton, PageSkeleton } from "@/components/skeletons";
+import { LogoLoader } from "@/kit/logo-loader";
 import { TitleView } from "@/components/title-view";
 import type { Site } from "@/kit/cms";
 import { loadTitle } from "@/lib/title-data";
@@ -50,7 +51,7 @@ export function HomeStatic() {
   const data = useLoad("home", () => loadHome(site));
   usePageTitle("");
   if (data) return <HomeView site={site} data={data} />;
-  return <><HeroSkeleton /><div className="-mt-[clamp(5rem,12vw,10rem)] flex flex-col gap-8"><RowSkeleton tall /><RowSkeleton /><RowSkeleton /></div></>;
+  return <PageSkeleton />;
 }
 
 export function BrowseStatic({ kind }: { kind: BrowseKind }) {
@@ -120,7 +121,7 @@ export function WatchStatic() {
   const data = useTitle(id, search.get("s"));
   const found = data?.id === id ? data.found : undefined;
   usePageTitle(found && found !== "down" ? `${t.watch}: ${found.title.name}` : undefined);
-  if (found === undefined) return <div className="fixed inset-0 z-50 bg-black" aria-hidden="true" />;
+  if (found === undefined) return <div className="kit-on-media fixed inset-0 z-50 bg-black"><LogoLoader size="cover" /></div>;
   if (found === "down") return <Down />;
   if (!found) notFound();
   return <WatchView site={site as Site} id={id} found={found} e={search.get("e") ?? undefined} />;
@@ -132,7 +133,7 @@ function Dialog({ id }: { id: string }) {
   const found = data?.id === id ? data.found : undefined;
   return (
     <ModalFrame labelledBy="title-heading">
-      {found === undefined ? <div className="aspect-video min-h-64"><h2 id="title-heading" className="sr-only">{t.loading}</h2><div className="nf-skeleton size-full" aria-hidden="true" /></div>
+      {found === undefined ? <div className="aspect-video min-h-64"><h2 id="title-heading" className="sr-only">{t.loading}</h2><LogoLoader className="size-full" /></div>
         : found === "down" ? <><h2 id="title-heading" className="sr-only" dir="auto">{site?.name}</h2><CatalogDownNote language={language} /></>
         : !found ? <h2 id="title-heading" className="px-6 py-24 text-center text-2xl font-bold">{t.lost}</h2>
         : <TitleView {...found} language={language} modal />}
