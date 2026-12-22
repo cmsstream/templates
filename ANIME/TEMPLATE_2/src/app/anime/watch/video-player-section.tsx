@@ -56,6 +56,7 @@ const VideoPlayerSection = () => {
   const [needDirectFor, setNeedDirectFor] = useState("");
   const [failed, setFailed] = useState<string[]>([]);
   const [embedReady, setEmbedReady] = useState("");
+  const [startedFor, setStartedFor] = useState("");
 
   useEffect(() => {
     setLanguage(localStorage.getItem("preferredLanguage") || "");
@@ -117,12 +118,14 @@ const VideoPlayerSection = () => {
     else if (watchId && !needDirect) setNeedDirectFor(watchId);
   }, [episodeData, choices, active, failed, needDirect, watchId]);
 
-  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server.
+  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server. Only once the player is shown
+  // (no timer while the Play gate or the video ad is on screen: the iframe is not mounted yet).
+  const embedShown = startedFor === watchId;
   useEffect(() => {
-    if (!active || active.kind !== "embed" || embedReady === active.key) return;
+    if (!embedShown || !active || active.kind !== "embed" || embedReady === active.key) return;
     const timer = setTimeout(() => fail(active.key), EMBED_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [active, embedReady, fail]);
+  }, [embedShown, active, embedReady, fail]);
 
   const languages = useMemo(
     () =>
@@ -204,7 +207,7 @@ const VideoPlayerSection = () => {
     } else {
       content = <div className={frame}><LogoLoader size="cover" /></div>;
     }
-    screen = <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className={`${frame} relative`}>{content}</PreRoll>;
+    screen = <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className={`${frame} relative`} onReady={() => setStartedFor(watchId)}>{content}</PreRoll>;
   }
 
   return (

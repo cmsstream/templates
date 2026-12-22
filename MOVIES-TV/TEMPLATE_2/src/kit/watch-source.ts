@@ -92,8 +92,9 @@ export function withDirect(path: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}direct=1`;
 }
 
-/** The choices of a title or an episode: embeds first, then the direct streams (loaded only when no embed works). */
-export function useWatchSource({ workers, path }: { workers: string[]; path: string }) {
+/** The choices of a title or an episode: embeds first, then the direct streams (loaded only when no embed works).
+ *  ready: the Play gate / video ad is past and the iframe is really shown (the 10 s timer of a dead embed starts then). */
+export function useWatchSource({ workers, path, ready = true }: { workers: string[]; path: string; ready?: boolean }) {
   const workerKey = workers.join(",");
   const [embeds, setEmbeds] = useState<EmbedOption[]>([]);
   const [streams, setStreams] = useState<StreamOption[]>([]);
@@ -195,12 +196,13 @@ export function useWatchSource({ workers, path }: { workers: string[]; path: str
     else if (!directLoading) setNote("playback error");
   }, [choices, chosen, failed, loading, directAsked, directLoading, askDirect]);
 
-  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server.
+  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server. Only once the player is shown
+  // (no timer while the Play gate or the video ad is on screen: the iframe is not mounted yet).
   useEffect(() => {
-    if (!current || current.kind !== "embed" || embedReady === current.key) return;
+    if (!ready || !current || current.kind !== "embed" || embedReady === current.key) return;
     const timer = setTimeout(() => fail(current.key), EMBED_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [current, embedReady, fail]);
+  }, [ready, current, embedReady, fail]);
 
   return {
     choices, current, chosen, choose, loading: loading || directLoading, note,

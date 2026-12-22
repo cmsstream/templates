@@ -26,7 +26,8 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
   const toggle = useRef<HTMLButtonElement>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [full, setFull] = useState(false);
-  const source = useWatchSource({ workers, path: streamPath });
+  const [startedFor, setStartedFor] = useState("");
+  const source = useWatchSource({ workers, path: streamPath, ready: startedFor === streamPath });
   const { choices, current, chosen, choose, loading, note } = source;
   const stream = current?.kind === "stream" ? current.stream : undefined;
   const buffering = useBuffering(stream?.url);
@@ -88,7 +89,7 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
       </div>
 
       <div className="relative flex flex-1 items-center justify-center p-6">
-        <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="absolute inset-0 flex items-center justify-center overflow-hidden p-6">
+        <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="absolute inset-0 flex items-center justify-center overflow-hidden p-6" onReady={() => setStartedFor(streamPath)}>
           {loading && !current && <LogoLoader size="cover" />}
           {current?.kind === "embed" && (
             <EmbedFrame

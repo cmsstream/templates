@@ -4,7 +4,7 @@
 // hls.js for the .m3u8 playlists, the <video> element for the MP4 files) — asked with direct=1 only when no embed works.
 // A video ad (video_start) plays before, if the CMS has one; the servers buttons switch at any time.
 import Hls from "hls.js";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site-context";
 import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
@@ -18,7 +18,8 @@ type Props = { workers: string[]; path: string; poster: string; t: Words; w: MyW
 export function WatchPlayer({ workers, path, poster, t, w }: Props) {
   const { ads } = useSite();
   const video = useRef<HTMLVideoElement>(null);
-  const source = useWatchSource({ workers, path });
+  const [startedFor, setStartedFor] = useState("");
+  const source = useWatchSource({ workers, path, ready: startedFor === path });
   const { choices, current, chosen, choose, loading, note } = source;
   const stream = current?.kind === "stream" ? current.stream : undefined;
   const buffering = useBuffering(stream?.url);
@@ -51,7 +52,7 @@ export function WatchPlayer({ workers, path, poster, t, w }: Props) {
 
   return (
     <div style={{ position: "relative" }}>
-      <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="mag-stage kit-on-media">
+      <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className="mag-stage kit-on-media" onReady={() => setStartedFor(path)}>
         <div className="mag-stage kit-on-media" data-ad-click="video" style={{ position: "relative" }}>
           {loading && !current && <LogoLoader size="cover" />}
           {current?.kind === "embed" && (

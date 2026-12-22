@@ -34,12 +34,12 @@ export function useBuffering(url: string | undefined) {
 
 /** The player of a source in a frame. The logo is behind the frame (nothing covers the player) and leaves when it is loaded.
  *  The frame needs a position (absolute or relative) in its className. */
-export function EmbedFrame({ title, ...props }: React.ComponentProps<"iframe">) {
+export function EmbedFrame({ title, onLoad, ...props }: React.ComponentProps<"iframe">) {
   const [loaded, setLoaded] = useState(false);
   return (
     <>
       {!loaded && <LogoLoader size="cover" />}
-      <iframe {...props} title={title} onLoad={() => setLoaded(true)} />
+      <iframe {...props} title={title} onLoad={(event) => { setLoaded(true); onLoad?.(event); }} />
     </>
   );
 }
