@@ -232,5 +232,32 @@ export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, l
     }
   }
 
-  return { answer };
+  /** The episode numbers of one title from the anime sources (for a title without a count on AniList).
+   *  Returns { status, kind, cmsId, episodes: [1, 2, ...], trace }. An error is not remembered. */
+  async function episodes(anilistId) {
+    const base = { status: "ok", kind: "anime", cmsId: anilistId };
+    const start = Date.now();
+    const cacheKey = `episodes:${anilistId}`;
+    try {
+      return await remembered(cacheKey, async () => {
+        const body = asObject(await ask(`/episodes/${anilistId}`));
+        const wrapped = asObject(body.providers);
+        const trace = [];
+        const numbers = new Set();
+        for (const [provider, value] of Object.entries(Object.keys(wrapped).length ? wrapped : body)) {
+          const lists = asObject(asObject(value).episodes);
+          const found = [...asList(lists.sub), ...asList(lists.dub)].map((e) => Number(e.number))
+            .filter((n) => Number.isInteger(n) && n > 0 && n <= 2000);
+          if (!found.length) continue;
+          found.forEach((n) => numbers.add(n));
+          trace.push({ provider, step: "episodes", status: "ok", ms: Date.now() - start, note: `${new Set(found).size} episode(s)` });
+        }
+        return { ...base, episodes: [...numbers].sort((a, b) => a - b), trace };
+      });
+    } catch (error) {
+      return { ...base, episodes: [], trace: [{ provider: "direct", step: "episodes", status: "error", ms: Date.now() - start, note: message(error) }] };
+    }
+  }
+
+  return { answer, episodes };
 }

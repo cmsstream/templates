@@ -41,6 +41,7 @@ Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 | `GET /movie/{tmdbId}?imdb=tt…[&direct=1]` | `{ status, kind: "movie", embeds: [{ server, url, language }], streams, trace }` |
 | `GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]` | `{ status, kind: "tv", embeds, streams, trace }` (`/tv/…` and `/api/…` prefix work too) |
 | `GET /anime/{anilistId}/{episode}?audio=sub\|dub[&direct=1]` | `{ status, kind: "anime", cmsId, audio, embeds, streams, intro, outro, trace }` |
+| `GET /anime/{anilistId}/episodes` | `{ status, kind: "anime", cmsId, episodes: [1, 2, …], trace }`: the episode numbers of the sources when AniList and MyAnimeList have no count |
 | `GET /anime-adult/{anilistId}/{episode}[&direct=1]` | `{ status, kind: "anime_adult", cmsId, embeds: [], streams, trace }` (`/hentai/…` and `/api/…` too) |
 | `GET /anime-adult/{anilistId}/episodes` | `{ status, kind: "anime_adult", cmsId, episodes: [1, 2, …], trace }`: the episode numbers of the sources when AniList has `episodes: null` |
 

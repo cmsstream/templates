@@ -13,6 +13,7 @@
 //     → { status, kind, embeds: [{ server, url, language }], streams: [...], trace: [...] } (+ cmsId, audio, intro, outro)
 //   GET /anime-adult/{anilistId}/{episode}[&direct=1]   (also /hentai/... and the /api/... prefix)
 //     → { status, kind: "anime_adult", embeds: [], streams: [...], trace: [...] }
+//   GET /anime/{anilistId}/episodes                     the episode numbers of the sources (AniList has none)
 //   GET /anime-adult/{anilistId}/episodes               the episode numbers of the sources (AniList has none)
 //     Embeds are local URL builders (instant). The direct streams run only with direct=1: the browser tries the embeds
 //     first and asks direct=1 when all of them failed.
@@ -94,6 +95,14 @@ export function createProvider({
     const imdb = (url.searchParams.get("imdb") || "").trim();
     let match;
     try {
+      // --- Anime episode list: /anime/{anilistId}/episodes (also /api/anime/...) ---
+      if ((match = clean.match(/^\/anime\/([^/]+)\/episodes$/))) {
+        const anilistId = positive(match[1]);
+        if (!anilistId) return send(400, empty({ error: "bad anilistId" }));
+        const answer = await animeFinder.episodes(anilistId);
+        log(`anime_finder episodes ${anilistId} → ${answer.episodes.length} episode(s)`);
+        return send(200, answer);
+      }
       // --- Anime: /anime/{anilistId}/{episode}?audio=sub|dub[&direct=1] (also /api/anime/...) ---
       if ((match = clean.match(/^\/anime\/([^/]+)\/([^/]+)$/))) {
         const anilistId = positive(match[1]);

@@ -70,7 +70,7 @@ const ROUTES: [RegExp, (m: RegExpMatchArray, q: URLSearchParams) => Promise<unkn
   [/^\/schedule$/, (_m, q) => fetchSchedule(q.get("date") || undefined, num(q.get("page"), 1), num(q.get("per_page") || q.get("perPage"), 25))],
   [/^\/suggestions$/, (_m, q) => fetchSuggestions(q.get("query") || q.get("q") || "")],
   [/^\/info\/(\d+)$/, async (m) => (await fetchAnimeInfo(Number(m[1]))) ?? Promise.reject(NOT_FOUND)],
-  [/^\/episodes\/(\d+)$/, async (m) => ({ id: Number(m[1]), title: true, ...(await fetchEpisodes(Number(m[1]))) })],
+  [/^\/episodes\/(\d+)$/, async (m) => ({ id: Number(m[1]), title: true, ...(await fetchEpisodes(Number(m[1]), await loadSite())) })],
   [/^\/reviews\/(\d+)$/, (m) => fetchReviews(Number(m[1]))],
   // Videos: the browser asks the proxy Workers of the website (CMS → PROXY). The Workers ask the finder and sign
   // the links of the video pieces: the browser never receives a secret.

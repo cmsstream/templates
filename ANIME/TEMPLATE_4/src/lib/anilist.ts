@@ -1,5 +1,7 @@
 import { malEpisodes } from "@/lib/mal";
 import { redisGet, redisSet } from "@/lib/redis";
+import { sourceEpisodes } from "@/lib/source-episodes";
+import type { Site } from "@/kit/cms";
 import {
   EpisodeResponse,
   MediaFull,
@@ -602,7 +604,13 @@ export async function fetchAnimeInfo(id: number): Promise<MediaFull | null> {
   };
 }
 
-export async function fetchEpisodes(id: number): Promise<EpisodeResponse> {
+/** Has the title started? For a title that AniList still calls "not yet released". Without a full date: no. */
+function hasStarted(date?: { year?: number | null; month?: number | null; day?: number | null } | null) {
+  return !!(date?.year && date.month && date.day) && Date.UTC(date.year, date.month - 1, date.day) <= Date.now();
+}
+
+/** site: the website whose video sources give the episode numbers when AniList and MyAnimeList have no count. */
+export async function fetchEpisodes(id: number, site?: Site): Promise<EpisodeResponse> {
   const query = `
     query ($id: Int) {
       Media(id: $id, type: ANIME) {
@@ -610,6 +618,11 @@ export async function fetchEpisodes(id: number): Promise<EpisodeResponse> {
         idMal
         status
         episodes
+        startDate {
+          year
+          month
+          day
+        }
         nextAiringEpisode {
           episode
           airingAt
@@ -629,7 +642,11 @@ export async function fetchEpisodes(id: number): Promise<EpisodeResponse> {
   const media = data?.Media;
 
   // No count on AniList: the count of MyAnimeList (the browser asks for it only in this case).
-  const malCount = media && !media.nextAiringEpisode?.episode && !media.episodes ? await malEpisodes(media.idMal) : null;
+  const noCount = media && !media.nextAiringEpisode?.episode && !media.episodes;
+  const malCount = noCount ? await malEpisodes(media.idMal) : null;
+  // No count there too: the episodes that the video sources have (slow the first time, thus last).
+  const fromSources = site && noCount && !malCount && (media.status !== "NOT_YET_RELEASED" || hasStarted(media.startDate))
+    ? await sourceEpisodes(site, id) : [];
 
   const airedCount = media?.nextAiringEpisode?.episode
     ? Math.max(1, media.nextAiringEpisode.episode - 1)
@@ -658,8 +675,7 @@ export async function fetchEpisodes(id: number): Promise<EpisodeResponse> {
     provider: string,
     category: "sub" | "dub",
   ): ProviderEpisodeItem[] =>
-    Array.from({ length: airedCount }, (_, i) => {
-      const epNum = i + 1;
+    (fromSources.length ? fromSources : Array.from({ length: airedCount }, (_, i) => i + 1)).map((epNum) => {
       const meta = titleByEpNum.get(epNum);
       return {
         id: `watch/${provider}/${id}/${category}/${epNum}`,

@@ -97,6 +97,16 @@ const makeFakeAnimeEngine = () => ({
         },
       });
     }
+    if (url.pathname === "/episodes/140842") {
+      return json({
+        page: 1, mappings: { episodes: null },
+        providers: {
+          mkissa: { episodes: { sub: [{ number: 0 }, { number: 2 }, { number: 1 }, { number: 1.5 }], dub: [] } },
+          reanime: { episodes: { sub: [{ number: 2 }, { number: 4 }], dub: [{ number: 3 }] } },
+          anipm: { episodes: {} },
+        },
+      });
+    }
     if (url.pathname === "/episodes/999") return json({ error: "down" }, 500);
     if (url.pathname === "/watch/mkissa/207191/sub/mkissa-1") {
       return json({
@@ -254,6 +264,23 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.deepEqual(downBody.streams, []);
   assert.equal(downBody.trace[1].status, "error");
   assert.equal(downBody.trace[1].note, "500 /episodes/999");
+});
+
+test("anime episode list: the whole numbers of all the sources; an error gives an empty list and is asked again", async () => {
+  const list = await (await get("/anime/140842/episodes")).json();
+  assert.equal(list.kind, "anime");
+  assert.deepEqual(list.episodes, [1, 2, 3, 4]);
+  assert.deepEqual(list.trace.map((t) => t.provider), ["mkissa", "reanime"]);
+  await get("/api/anime/140842/episodes");
+  assert.equal(animeAsked.filter((path) => path === "/episodes/140842").length, 1); // remembered
+  for (let i = 0; i < 2; i++) {
+    const down = await get("/anime/999/episodes");
+    assert.equal(down.status, 200);
+    assert.deepEqual((await down.json()).episodes, []);
+  }
+  assert.equal(animeAsked.filter((path) => path === "/episodes/999").length, 2);
+  assert.equal((await get("/anime/abc/episodes")).status, 400);
+  assert.equal((await get("/anime/140842/episodes", "wrong")).status, 403);
 });
 
 test("bad questions and unknown paths are refused; the old gateway and finder paths are gone", async () => {
