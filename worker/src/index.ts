@@ -180,7 +180,8 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   }
 
   // Files of the app (JavaScript, CSS, fonts, images, data files): the same for all websites.
-  const asset = env.CATALOGS ? keyedAssetPath(path) : assetPath(path);
+  // The Anime templates can have a catalog too (MyAnimeList), but their pages are /anime/..., not /title/...
+  const asset = env.CATALOGS && !path.startsWith("/anime/") ? keyedAssetPath(path) : assetPath(path);
   if (asset.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(asset) && !asset.endsWith(".html") && path !== "/robots.txt" && path !== "/sitemap.xml") {
     const file = new URL(asset, url);
     file.search = "";

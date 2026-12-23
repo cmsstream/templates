@@ -138,6 +138,16 @@ test("a title page: text, episodes as links, JSON-LD; hidden title 410; no episo
   assert.equal((await get("/anime/777")).status, 404); // AniList has no such title
 });
 
+test("an anime website with a catalog key (MyAnimeList): the title and episode pages still open", async () => {
+  const keyed = { ...env, CATALOGS: JSON.stringify([{ name: "mal", format: "mal", url: "https://api.myanimelist.net/v2", key: "k" }]) };
+  for (const [path, file] of [["/anime/21", "/anime/_"], ["/anime/watch?anime=21&ep=1", "/anime/watch"], ["/", "/"]]) {
+    ASSETS.asked = [];
+    const answer = await worker.handle(new Request(`https://anime.example${path}`), keyed, ctx, cache);
+    assert.equal(answer.status, 200, path);
+    assert.deepEqual(ASSETS.asked, [file], path);
+  }
+});
+
 test("an episode page and the other pages", async () => {
   const html = await (await get("/anime/watch?anime=21&ep=3")).text();
   assert.match(html, /<title>One Piece – Episode 3 \| Anime Ex<\/title>/);
