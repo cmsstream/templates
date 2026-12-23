@@ -18,7 +18,7 @@ import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
-import { EMBED_ALLOW, EMBED_TIMEOUT_MS } from "@/kit/watch-source";
+import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure } from "@/kit/watch-source";
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
@@ -139,6 +139,8 @@ const VideoPlayerSection = () => {
     const timer = setTimeout(() => fail(active.key), EMBED_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [embedShown, active, embedReady, fail]);
+  // An embed that loads but has no video ("No stream found"): the next server, then the direct streams.
+  useEmbedFailure(embedShown && active?.kind === "embed" ? active.url : "", () => fail(active?.key ?? ""));
 
   const languages = useMemo(
     () =>
@@ -167,6 +169,8 @@ const VideoPlayerSection = () => {
   const poster = anime?.anime?.info?.poster || "";
   const title = anime?.anime?.info?.name || t.watch;
   const waiting = needDirect && direct.isLoading;
+  // Every server failed and the direct streams are answered: nothing is left to load.
+  const nothingLeft = needDirect && !direct.isLoading && choices.every((choice) => failed.includes(choice.key));
 
   let screen: React.ReactNode;
   if (!episodeData || isError || (!chosen && !waiting)) {
@@ -215,6 +219,16 @@ const VideoPlayerSection = () => {
             autoSkip={autoSkip}
             onError={() => fail(active.key)}
           />
+        </div>
+      );
+    } else if (nothingLeft) {
+      content = (
+        <div className={`${frame} grid place-items-center p-6 text-center`}>
+          <div className="flex flex-col items-center gap-3 max-w-md">
+            <AlertCircle className="h-8 w-8 text-[var(--brand)]" aria-hidden />
+            <p className="font-semibold">{t.noVideo}</p>
+            <Link href={episodeData.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-white/75">{t.report}</Link>
+          </div>
         </div>
       );
     } else {

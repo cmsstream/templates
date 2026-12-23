@@ -26,6 +26,45 @@ export type WatchChoice =
  *  detected"); like the public streaming sites, the frame gets allow (autoplay, fullscreen...) and referrerPolicy=origin. */
 export const EMBED_ALLOW = "autoplay; fullscreen; encrypted-media; picture-in-picture";
 export const EMBED_TIMEOUT_MS = 10_000;
+/** A player that started (after its own Play button) and does not play in this time has no stream. */
+export const EMBED_SILENT_MS = 15_000;
+
+/** The messages of an embed that loads but has no video (its page answers 200, so onLoad is not enough). AniSrc sends:
+ *  MEDIA_NOT_FOUND = no such title. Its last player starts with PLAYER_UI then PLAYER_LOADER, and sends PLAYER_EVENT when
+ *  it plays; its "No stream found" screen sends nothing. Before PLAYER_UI the embed waits for the visitor (no timer).
+ *  An embed that sends none of these messages is never failed here. */
+export function embedWatcher(onFail: () => void, silentMs = EMBED_SILENT_MS) {
+  let started = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => { clearTimeout(timer); timer = undefined; };
+  const wait = () => { stop(); timer = setTimeout(onFail, silentMs); };
+  return {
+    stop,
+    message(data: unknown) {
+      const { type, on } = (data && typeof data === "object" ? data : {}) as { type?: unknown; on?: unknown };
+      if (type === "MEDIA_NOT_FOUND") { stop(); onFail(); }
+      else if (type === "PLAYER_UI") started = true;
+      else if (type === "PLAYER_LOADER") { if (started) wait(); }
+      else if (type === "PLAYER_EVENT") stop();
+      else if (type === "VS_EXPIRED") { stop(); started = false; } // the embed loads again, with its Play button
+      else if (type === "CST_KEYS" && on && timer) wait(); // a captcha is on the screen: the visitor needs time
+    },
+  };
+}
+
+/** Calls onFail when the embed on the screen says or shows that it has no video. url: "" = no embed on the screen. */
+export function useEmbedFailure(url: string, onFail: () => void) {
+  const failRef = useRef(onFail);
+  useEffect(() => { failRef.current = onFail; });
+  useEffect(() => {
+    if (!url) return;
+    const { origin } = new URL(url);
+    const watcher = embedWatcher(() => failRef.current());
+    const listen = (event: MessageEvent) => { if (event.origin === origin) watcher.message(event.data); };
+    window.addEventListener("message", listen);
+    return () => { window.removeEventListener("message", listen); watcher.stop(); };
+  }, [url]);
+}
 
 type RawAnswer = { embeds?: unknown; streams?: unknown; trace?: { note?: unknown }[] };
 
@@ -218,6 +257,9 @@ export function useWatchSource({ workers, path, ready = true, language = "" }: {
     const timer = setTimeout(() => fail(current.key), EMBED_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [ready, current, embedReady, fail]);
+
+  // An embed that loads but has no video: the next server.
+  useEmbedFailure(ready && current?.kind === "embed" ? current.embed.url : "", () => fail(current?.key ?? ""));
 
   return {
     choices, current, chosen, choose, loading: loading || directLoading, note,
