@@ -35,6 +35,9 @@
     "Prisma, next-auth and the accounts (the lists stay in the browser)",
     "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
   ],
+  "apis": {
+    "MAL_URL": "mal"
+  },
   "replicas": [
     "anime_replica"
   ],

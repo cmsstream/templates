@@ -1,3 +1,4 @@
+import { malEpisodes } from "@/lib/mal";
 import { redisGet, redisSet } from "@/lib/redis";
 import {
   EpisodeResponse,
@@ -576,6 +577,9 @@ export async function fetchAnimeInfo(id: number): Promise<MediaFull | null> {
   const base = normalizeMediaList(raw);
   return {
     ...base,
+    // No count on AniList: the episodes that aired, then the count of MyAnimeList.
+    episodes: base.episodes
+      || (base.nextAiringEpisode ? base.nextAiringEpisode.episode - 1 : await malEpisodes(raw.idMal)),
     idMal: raw.idMal ?? null,
     description: raw.description ?? "",
     trending: raw.trending || 0,
@@ -624,13 +628,18 @@ export async function fetchEpisodes(id: number): Promise<EpisodeResponse> {
   const data = await anilistQuery(query, { id }, DETAIL_TTL_MS);
   const media = data?.Media;
 
+  // No count on AniList: the count of MyAnimeList (the browser asks for it only in this case).
+  const malCount = media && !media.nextAiringEpisode?.episode && !media.episodes ? await malEpisodes(media.idMal) : null;
+
   const airedCount = media?.nextAiringEpisode?.episode
     ? Math.max(1, media.nextAiringEpisode.episode - 1)
     : media?.episodes && media.episodes > 0
       ? media.episodes
-      : media?.status === "NOT_YET_RELEASED"
-        ? 0
-        : 12;
+      : malCount
+        ? malCount
+        : media?.status === "NOT_YET_RELEASED"
+          ? 0
+          : 12;
 
   const streamingEps: Array<{ title?: string; thumbnail?: string }> =
     media?.streamingEpisodes || [];

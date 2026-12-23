@@ -10,7 +10,10 @@ const ext = (mode) => [`${mode}.tsx`, `${mode}.ts`, "tsx", "ts"];
 const file = (path) => new URL(path, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 // Each build replaces the code of the other build by an empty file.
 const ALIASES = STATIC
-  ? { "@/lib/redis": "./src/lib/redis-none.ts" } // the browser has no Redis: the cache is the browser and Cloudflare
+  ? {
+      "@/lib/redis": "./src/lib/redis-none.ts", // the browser has no Redis: the cache is the browser and Cloudflare
+      "@/kit/replicas": "./src/lib/static-replicas.ts", // no keys in the browser: the Worker adds them
+    }
   : { "@/lib/static-api": "./src/lib/static-api-none.ts" }; // no AniList code in the browser of the server build
 
 /** @type {import('next').NextConfig} */

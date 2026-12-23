@@ -36,6 +36,9 @@
     "NextUI and react-slick: the look is rebuilt with Tailwind 4 and the kit",
     "The data, player and builds come from ANIME/TEMPLATE_1 (Kitsune, MIT)"
   ],
+  "apis": {
+    "MAL_URL": "mal"
+  },
   "replicas": [
     "anime_replica"
   ],
