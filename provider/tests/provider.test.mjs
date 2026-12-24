@@ -216,7 +216,7 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.equal(quick.kind, "anime");
   assert.equal(quick.cmsId, 207191);
   assert.equal(quick.audio, "sub");
-  assert.deepEqual(quick.embeds, [{ server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0", language: "", country: "JP" }]);
+  assert.deepEqual(quick.embeds, [{ server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0&ds_lang=en", language: "", country: "JP" }]);
   assert.deepEqual(quick.streams, []);
   assert.equal(animeAsked.length, 0);
 
@@ -238,7 +238,7 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.deepEqual(direct.intro, { start: 5, end: 65 });
   assert.deepEqual(direct.outro, { start: 1300, end: 1380 });
   assert.deepEqual(direct.embeds, [
-    { server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0", language: "", country: "JP" },
+    { server: "AniSrc", url: "https://anisrc.ru/embed/anime/207191/1-sub?autoplay=1&autonext=0&ds_lang=en", language: "", country: "JP" },
     { url: "https://cdn.example/embed-player/1", server: "Mkissa · Player", language: "sub", country: "" },
   ]);
   const byProvider = Object.fromEntries(direct.trace.slice(1).map((entry) => [entry.provider, entry]));
@@ -255,12 +255,12 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.equal(dub.audio, "dub");
   assert.equal(dub.streams[0].url, "https://cdn.example/anime/dub.m3u8");
   assert.equal(dub.streams[0].language, "English");
-  assert.equal(dub.embeds[0].url, "https://anisrc.ru/embed/anime/207191/1-dub?autoplay=1&autonext=0");
+  assert.equal(dub.embeds[0].url, "https://anisrc.ru/embed/anime/207191/1-dub?autoplay=1&autonext=0&ds_lang=en");
 
   const down = await get("/anime/999/1?direct=1");
   assert.equal(down.status, 200);
   const downBody = await down.json();
-  assert.equal(downBody.embeds[0].url, "https://anisrc.ru/embed/anime/999/1-sub?autoplay=1&autonext=0");
+  assert.equal(downBody.embeds[0].url, "https://anisrc.ru/embed/anime/999/1-sub?autoplay=1&autonext=0&ds_lang=en");
   assert.deepEqual(downBody.streams, []);
   assert.equal(downBody.trace[1].status, "error");
   assert.equal(downBody.trace[1].note, "500 /episodes/999");
