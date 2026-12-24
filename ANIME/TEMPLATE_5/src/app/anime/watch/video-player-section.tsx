@@ -55,6 +55,8 @@ const VideoPlayerSection = () => {
   const [language, setLanguage] = useState("");
   const [audio, setAudio] = useState<"sub" | "dub">("sub");
   const [server, setServer] = useState(0);
+  // The server that stays after a switch of sub / dub (null: the visitor chose in the menu, or another episode).
+  const [kept, setKept] = useState<{ embed: boolean; name: string } | null>(null);
   const [autoSkip, setAutoSkip] = useState(true);
   const [needDirectFor, setNeedDirectFor] = useState("");
   const [failed, setFailed] = useState<string[]>([]);
@@ -70,6 +72,7 @@ const VideoPlayerSection = () => {
     setServer(0);
     setFailed([]);
   }, [activeEpisodeId, audio]);
+  useEffect(() => { setKept(null); }, [activeEpisodeId]);
 
   // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
   const watchId = activeEpisodeId.replace(/\/(sub|dub)\//, `/${audio}/`);
@@ -98,7 +101,18 @@ const VideoPlayerSection = () => {
         }))
       : [{ kind: "finder" as const, key: "finder", server: `${t.server} ${(embeds?.length ?? 0) + 1}`, language: "", country: "" }]),
   ], [embeds, sources, t.server]);
-  const chosen = choices[server] ?? choices[0];
+  // The kept server by its name, else (a video of our finder) the next video, else the line of the finder. An embed that
+  // the other audio does not have: the first server, and it comes back with the first audio.
+  const keptIndex = useMemo(() => {
+    if (!kept) return -1;
+    if (kept.embed) return choices.findIndex((choice) => choice.kind === "embed" && choice.server === kept.name);
+    const plays = (choice: (typeof choices)[number]) => choice.kind === "video" && !failed.includes(choice.key);
+    const same = choices.findIndex((choice) => plays(choice) && choice.server === kept.name);
+    const next = same >= 0 ? same : choices.findIndex(plays);
+    return next >= 0 ? next : choices.findIndex((choice) => choice.kind !== "embed");
+  }, [choices, failed, kept]);
+  const current = keptIndex >= 0 ? keptIndex : Math.min(server, choices.length - 1);
+  const chosen = choices[current];
 
   // The server of the language of the website first (fr, ar, de, ...), else the first of the list.
   useEffect(() => {
@@ -140,12 +154,17 @@ const VideoPlayerSection = () => {
     if (!target) return;
     setFailed((old) => old.filter((key) => key !== target.key));
     setServer(index);
+    setKept(null);
     if (target.kind !== "finder") return;
     if (needDirect) void direct.refetch();
     else setNeedDirectFor(watchId);
   }
 
   function chooseAudio(value: "sub" | "dub") {
+    if (value === audio) return;
+    const keep = kept ?? (chosen ? { embed: chosen.kind === "embed", name: chosen.server } : null);
+    setKept(keep);
+    if (keep && !keep.embed) setNeedDirectFor(activeEpisodeId.replace(/\/(sub|dub)\//, `/${value}/`));
     setAudio(value);
     localStorage.setItem("preferredAudio", value);
   }
@@ -253,7 +272,7 @@ const VideoPlayerSection = () => {
           {choices.length > 0 && (
             <div className="flex flex-wrap items-center gap-2.5">
               <SourceMenu
-                choices={choices} value={Math.min(server, choices.length - 1)} label={t.server} placement="down"
+                choices={choices} value={current} label={t.server} placement="down"
                 onChange={chooseServer}
               />
             </div>
