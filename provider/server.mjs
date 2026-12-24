@@ -11,8 +11,8 @@
 //   GET /series/{tmdbId}/{season}/{episode}?imdb=tt…[&direct=1]      (/tv/… and the /api/… prefix work too)
 //   GET /anime/{anilistId}/{episode}?audio=sub|dub[&direct=1]
 //     → { status, kind, embeds: [{ server, url, language }], streams: [...], trace: [...] } (+ cmsId, audio, intro, outro)
-//   GET /anime-adult/{anilistId}/{episode}[&direct=1]   (also /hentai/... and the /api/... prefix)
-//     → { status, kind: "anime_adult", embeds: [], streams: [...], trace: [...] }
+//   GET /anime-adult/{anilistId}/{episode}[&direct=1|0]   (also /hentai/... and the /api/... prefix)
+//     → { status, kind: "anime_adult", embeds: [], streams: [...], trace: [...] }   (direct=0: the embeds of movie_finder)
 //   GET /anime/{anilistId}/episodes                     the episode numbers of the sources (AniList has none)
 //   GET /anime-adult/{anilistId}/episodes               the episode numbers of the sources (AniList has none)
 //     Embeds are local URL builders (instant). The direct streams run only with direct=1: the browser tries the embeds
@@ -126,7 +126,7 @@ export function createProvider({
         const anilistId = positive(match[1]);
         const episode = positive(match[2], 5);
         if (!anilistId || !episode) return send(400, empty({ error: "bad anilistId or episode" }));
-        const answer = await adultFinder.answer({ kind: "anime_adult", anilistId, episode }, { direct });
+        const answer = await adultFinder.answer({ kind: "anime_adult", anilistId, episode }, { direct, servers: url.searchParams.get("direct") === "0" });
         log(`hentai_finder ${anilistId}:${episode}${direct ? " direct" : ""} → ${answer.streams.length} stream(s), ${answer.embeds.length} embed(s)`);
         return send(200, answer);
       }
@@ -177,7 +177,7 @@ if (isMain) {
     key,
     mangaKey: process.env.MANGA_MEDIA_KEY || process.env.MEDIA_KEY || key,
     cacheSeconds: Number(process.env.CACHE_SECONDS || 600),
-    adult: { sourceTimeoutMs: Number(process.env.HENTAI_PROVIDER_TIMEOUT_MS || 14_000) },
+    adult: { sourceTimeoutMs: Number(process.env.HENTAI_PROVIDER_TIMEOUT_MS || 14_000), tmdbKey: process.env.TMDB_KEY || "" },
     manga: {
       apiBase: process.env.MANGA_API_BASE || "https://mangadot.net",
       cacheDir: process.env.CACHE_DIR || "/data/cache",

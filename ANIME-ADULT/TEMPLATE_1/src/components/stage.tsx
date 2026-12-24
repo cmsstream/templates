@@ -10,7 +10,8 @@ import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
-import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
+import { EMBED_ALLOW } from "@/kit/watch-source";
+import { useAdultSource } from "@/lib/adult-source";
 
 type Props = {
   catalogId: string; // AniList id of the title
@@ -28,7 +29,7 @@ export function Stage({ catalogId, episode, poster, caption, reportHref }: Props
   const path = valid ? `/watch/anime-adult/${catalogId}/${Number(episode)}` : "";
   const [startedFor, setStartedFor] = useState("");
   const ready = !!path && startedFor === path;
-  const source = useWatchSource({ workers, path, ready, language });
+  const source = useAdultSource({ workers, path, ready, language });
   const { choices, current, chosen, choose, loading, note } = source;
   const stream = current?.kind === "stream" ? current.stream : undefined;
   const buffering = useBuffering(stream?.url);

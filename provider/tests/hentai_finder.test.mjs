@@ -307,9 +307,9 @@ test("finder: a lookup error and a failing or slow source are trace lines, never
 });
 
 test("AniList lookup: titles from the GraphQL answer; errors are clear", async () => {
-  const ok = { async get(session, url, options) { return { status: 200, text: JSON.stringify({ data: { Media: { id: 113417, isAdult: true, episodes: 8, title: { romaji: "Overflow", english: "Overflow", native: "おーばーふろぉ" }, synonyms: ["Overflow", "OVA"] } } }) }; } };
+  const ok = { async get(session, url, options) { return { status: 200, text: JSON.stringify({ data: { Media: { id: 113417, isAdult: true, episodes: 8, format: "ONA", startDate: { year: 2020 }, title: { romaji: "Overflow", english: "Overflow", native: "おーばーふろぉ" }, synonyms: ["Overflow", "OVA"] } } }) }; } };
   const info = await lookupAniList(113417, ok);
-  assert.deepEqual(info, { titles: ["Overflow", "おーばーふろぉ", "OVA"], episodes: 8, adult: true });
+  assert.deepEqual(info, { titles: ["Overflow", "おーばーふろぉ", "OVA"], episodes: 8, adult: true, names: ["Overflow", "おーばーふろぉ"], year: 2020, format: "ONA" });
   const bad = await lookupAniList(1, { async get() { return { status: 500, text: "" }; } }).catch((error) => error);
   assert.match(bad.message, /anilist HTTP 500/);
   const missing = await lookupAniList(1, { async get() { return { status: 200, text: "{}" }; } }).catch((error) => error);
@@ -392,4 +392,55 @@ test("provider route: /anime-adult/{id}/episodes (also /api and /hentai), bad id
   assert.equal((await get("/anime-adult/abc/episodes")).status, 400);
   assert.equal((await get("/anime-adult/0/episodes")).status, 400);
   assert.equal((await get("/anime-adult/212575/episodes", null)).status, 403);
+});
+
+test("direct=0: the servers of movie_finder for the TMDB title of the same name and year", async () => {
+  const shows = [
+    { id: 5, name: "Other Name", original_name: "x", first_air_date: "2020-01-11" },
+    { id: 96444, name: "Interspecies Reviewers", original_name: "異種族レビュアーズ", first_air_date: "2020-01-11" },
+    { id: 7, name: "Interspecies Reviewers", original_name: "y", first_air_date: "2011-01-01" },
+  ];
+  let results = shows;
+  let status = 200;
+  const asked = [];
+  const http = {
+    async get(session, url, options) {
+      asked.push(url);
+      assert.equal(options.headers.Authorization, "Bearer token");
+      const body = url.includes("/search/tv") ? { results } : url.includes("/search/movie") ? { results: [{ id: 9, title: "One Film", release_date: "2009-02-03" }] }
+        : { seasons: [{ season_number: 0, episode_count: 1 }, { season_number: 1, episode_count: 12 }] };
+      return { status, text: JSON.stringify(body) };
+    },
+  };
+  const info = { titles: ["Interspecies Reviewers"], names: ["Interspecies Reviewers", "異種族レビュアーズ"], year: 2020, format: "TV", episodes: 12 };
+  let sources = 0;
+  const make = (title = info, extra = {}) => createHentaiFinder({
+    lookup: async () => title, http, tmdbKey: "token", finders: [{ name: "fake", find: async () => { sources++; return { streams: [] }; } }], ...extra });
+  const question = { kind: "anime_adult", anilistId: 110270, episode: 3 };
+
+  const finder = make();
+  const answer = await finder.answer(question, { servers: true });
+  assert.equal(answer.embeds.find((embed) => embed.server === "4K").url, "https://embed.vidrift.net/embed/tv/96444/1/3?autoplay=true");
+  assert.ok(answer.embeds.some((embed) => embed.server === "Orion"));
+  assert.equal(sources, 0);
+  const count = asked.length;
+  assert.deepEqual((await finder.answer({ ...question, episode: 13 }, { servers: true })).embeds, []); // TMDB has 12
+  assert.equal(asked.length, count); // the TMDB title is remembered
+  assert.deepEqual((await finder.answer(question)).embeds, []); // the other questions stay as they were
+  assert.deepEqual((await finder.answer(question, { direct: true })).embeds, []);
+
+  assert.deepEqual((await make({ ...info, year: 2015 }).answer(question, { servers: true })).embeds, []);
+  results = [...shows, { ...shows[1], id: 8 }]; // two titles with this name and year: not sure
+  assert.deepEqual((await make().answer(question, { servers: true })).embeds, []);
+  results = shows;
+  assert.deepEqual((await make(info, { tmdbKey: "" }).answer(question, { servers: true })).embeds, []);
+  const film = { titles: ["One Film"], names: ["One Film"], year: 2009, format: "MOVIE", episodes: 1 };
+  assert.equal((await make(film).answer({ ...question, episode: 1 }, { servers: true })).embeds[0].url, "https://vidsrc.sh/embed/movie/9?autoplay=1");
+  status = 500;
+  await assert.rejects(make().answer(question, { servers: true }), /tmdb HTTP 500/); // not remembered as "no servers"
+  status = 200;
+  let lookups = 0;
+  const both = make(info, { lookup: async () => { lookups++; await new Promise((done) => setTimeout(done, 5)); return info; } });
+  await Promise.all([both.answer(question, { servers: true }), both.answer(question, { direct: true })]);
+  assert.equal(lookups, 1);
 });

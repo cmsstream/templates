@@ -9,9 +9,11 @@
 // shape (url, type, server, quality, language, headers, subtitles, origin, version) so the video proxy Worker signs
 // them like the anime and movie streams. version is "uncensored", "censored" or "" (not stated by the source); the
 // server name carries it and uncensored streams come first. Answers are kept CACHE_SECONDS (default 600) in memory;
-// the same question at the same time is asked once. Only direct=1 runs the sources.
+// the same question at the same time is asked once. Only direct=1 runs the sources; direct=0 gives the servers of
+// movie_finder for the same title on TMDB (tmdb.mjs).
 import { buildAdultEmbeds } from "./embeds.mjs";
 import { createHttp } from "./http.mjs";
+import { findOnTmdb } from "./tmdb.mjs";
 import { find as findHentaiGasm, listEpisodes as listHentaiGasmEpisodes } from "./sources/hentaigasm.mjs";
 import { find as findHentaiHaven, listEpisodes as listHentaiHavenEpisodes } from "./sources/hentaihaven.mjs";
 import { find as findHentaiSea, listEpisodes as listHentaiSeaEpisodes } from "./sources/hentaisea.mjs";
@@ -29,7 +31,7 @@ export const defaultFinders = [
 ];
 
 const ANILIST_QUERY =
-  "query ($id: Int) { Media(id: $id) { id isAdult episodes title { romaji english native } synonyms } }";
+  "query ($id: Int) { Media(id: $id) { id isAdult episodes format startDate { year } title { romaji english native } synonyms } }";
 
 /** The AniList titles of one adult anime (the search words of the sources). */
 export async function lookupAniList(anilistId, http) {
@@ -51,7 +53,10 @@ export async function lookupAniList(anilistId, http) {
   const names = [media.title?.english, media.title?.romaji, media.title?.native, ...(Array.isArray(media.synonyms) ? media.synonyms : [])];
   const titles = [...new Set(names.filter((name) => typeof name === "string").map((name) => name.trim()).filter(Boolean))];
   if (!titles.length) throw new Error(`anilist: title ${anilistId} has no name`);
-  return { titles, episodes: Number(media.episodes) || null, adult: media.isAdult === true };
+  return {
+    titles, episodes: Number(media.episodes) || null, adult: media.isAdult === true,
+    names: [...new Set(names.slice(0, 3).filter(Boolean))], year: Number(media.startDate?.year) || null, format: media.format || "",
+  };
 }
 
 const VERSION_LABEL = { uncensored: "Uncensored", censored: "Censored" };
@@ -107,12 +112,14 @@ function withTimeout(promise, ms, label) {
  * lookup: async (anilistId, http) -> { titles, episodes, adult } (lookupAniList by default; a fake in the tests).
  * finders: [{ name, find({ titles, episode, http, deadline }) -> { streams, note },
  *             episodes?({ titles, http, deadline }) -> number[] }] (defaultFinders).
+ * tmdbKey: the TMDB token (TMDB_KEY); without it direct=0 gives no servers.
  * http: createHttp() or a fake with get(session, url, options) in the tests.
  */
 export function createHentaiFinder({
   lookup = lookupAniList,
   finders = defaultFinders,
   http = createHttp(),
+  tmdbKey = "",
   cacheSeconds = 600,
   sourceTimeoutMs = Number(process.env.HENTAI_PROVIDER_TIMEOUT_MS || 14_000),
   log = () => {},
@@ -139,11 +146,18 @@ export function createHentaiFinder({
   async function titleInfo(anilistId) {
     const saved = titleCache.get(anilistId);
     if (saved && saved.until > Date.now()) return saved.value;
-    const value = await lookup(anilistId, http);
-    if (!value || !Array.isArray(value.titles) || !value.titles.length) throw new Error("anilist: no title");
-    if (titleCache.size > 500) titleCache.clear();
-    titleCache.set(anilistId, { value, until: Date.now() + titleSeconds * 1000 });
-    return value;
+    // The player asks the streams and the servers at the same time: AniList is asked once.
+    const asking = `title:${anilistId}`;
+    if (inflight.has(asking)) return inflight.get(asking);
+    const run = (async () => {
+      const value = await lookup(anilistId, http);
+      if (!value || !Array.isArray(value.titles) || !value.titles.length) throw new Error("anilist: no title");
+      if (titleCache.size > 500) titleCache.clear();
+      titleCache.set(anilistId, { value, until: Date.now() + titleSeconds * 1000 });
+      return value;
+    })().finally(() => inflight.delete(asking));
+    inflight.set(asking, run);
+    return run;
   }
 
   async function runSources({ anilistId, episode, titles }) {
@@ -191,9 +205,31 @@ export function createHentaiFinder({
     return { streams, trace: [embedTrace(0), ...answers.map((answer) => answer.trace)] };
   }
 
+  /** direct=0: the servers of movie_finder for this title (none without a sure TMDB title). */
+  async function serversOf(question) {
+    const start = Date.now();
+    // An error of AniList or TMDB goes to the route (500): the video proxy Worker does not keep it.
+    const info = await titleInfo(question.anilistId);
+    const found = await remember(`tmdb:${question.anilistId}`, () => findOnTmdb(info, http, tmdbKey));
+    return {
+      embeds: buildAdultEmbeds(question, found),
+      trace: [{
+        provider: "tmdb", step: "lookup", status: found ? "ok" : "empty", ms: Date.now() - start,
+        note: found ? `${found.kind} ${found.tmdbId}` : "no title with this name and year",
+      }],
+    };
+  }
+
   /** question: { kind: "anime_adult", anilistId, episode }. */
-  async function answer(question, { direct = false } = {}) {
-    const embeds = buildAdultEmbeds(question);
+  async function answer(question, { direct = false, servers = false } = {}) {
+    if (servers && !direct) {
+      const { embeds, trace } = await serversOf(question);
+      return {
+        status: "ok", kind: "anime_adult", cmsId: question.anilistId, embeds, streams: [], intro: none(), outro: none(),
+        trace: [embedTrace(embeds.length), ...trace],
+      };
+    }
+    const embeds = [];
     const summary = embedTrace(embeds.length);
     const base = { status: "ok", kind: "anime_adult", cmsId: question.anilistId };
     if (!direct) {

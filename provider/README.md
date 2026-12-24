@@ -43,6 +43,7 @@ Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 | `GET /anime/{anilistId}/{episode}?audio=sub\|dub[&direct=1]` | `{ status, kind: "anime", cmsId, audio, embeds, streams, intro, outro, trace }` |
 | `GET /anime/{anilistId}/episodes` | `{ status, kind: "anime", cmsId, episodes: [1, 2, …], trace }`: the episode numbers of the sources when AniList and MyAnimeList have no count |
 | `GET /anime-adult/{anilistId}/{episode}[&direct=1]` | `{ status, kind: "anime_adult", cmsId, embeds: [], streams, trace }` (`/hentai/…` and `/api/…` too) |
+| `GET /anime-adult/{anilistId}/{episode}?direct=0` | the same shape with the `embeds` of `movie_finder` for the TMDB title of the same name and year (season 1), or none |
 | `GET /anime-adult/{anilistId}/episodes` | `{ status, kind: "anime_adult", cmsId, episodes: [1, 2, …], trace }`: the episode numbers of the sources when AniList has `episodes: null` |
 
 - **Embeds** are local URL builders: instant, no network. The browser tries them first (iframe) and asks the same route
@@ -72,6 +73,7 @@ Errors: `400` bad id/imdb; `403` wrong/missing key; `404` unknown path; `405` wr
 | `CACHE_DIR` / `CACHE_MAX_MB` | `/data/cache` / `8000` | disk cache of the manga pictures (and `state.json`) |
 | `COOKIE_MAX_AGE` / `HARVEST_COOLDOWN` | `1500` s / `8` s | clearance lifetime / pause after a failed harvest |
 | `MANGA_PROXY` | – | optional residential proxy for the browser and the fetcher |
+| `TMDB_KEY` | – | TMDB token (the one of the TMDB API link in the CMS): the servers of the adult anime titles; without it there are none |
 | `HENTAI_PROVIDER_TIMEOUT_MS` | `14000` | time limit of each adult anime source (then it is a trace line) |
 | `REDIS_URL` | — | optional: keeps the anime cache and the manga clearance state across restarts |
 | `PORT` | `8792` | listen port |
