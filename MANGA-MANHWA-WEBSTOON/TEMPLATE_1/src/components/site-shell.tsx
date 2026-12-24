@@ -8,6 +8,7 @@ import { SearchBox } from "@/components/search-box";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
@@ -76,6 +77,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             <Link href="/legal" className="inline-flex min-h-8 items-center hover:underline">{t.legal}</Link>
             <Link href="/report" className="inline-flex min-h-8 items-center hover:underline">{t.report}</Link>
           </nav>
+          <SocialLinks site={site} />
           <a href="#top" className="ms-auto inline-flex min-h-8 items-center font-bold hover:underline">↑ {t.home}</a>
         </div>
       </footer>

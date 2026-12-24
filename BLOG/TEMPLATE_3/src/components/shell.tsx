@@ -7,6 +7,7 @@ import { Masthead } from "@/components/masthead";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { wordsFor } from "@/kit/text";
 import { ShareMenu } from "@/kit/share-menu";
 import { applyToPage, loadSite, translatePage } from "@/lib/site";
@@ -49,6 +50,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <a href="/legal">{t.legal}</a>
               <a href={`mailto:${site.contact}`}>{t.contact}</a>
             </nav>
+            <SocialLinks site={site} />
           </>
         )}
       </footer>

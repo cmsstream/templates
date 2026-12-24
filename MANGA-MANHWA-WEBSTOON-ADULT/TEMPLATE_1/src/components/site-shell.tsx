@@ -7,6 +7,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
@@ -51,6 +52,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             <Link href="/info" className={link}>{w.help}</Link>
             <Link href="/legal" className={link}>{t.legal}</Link>
             <Link href="/report" className={link}>{t.report}</Link>
+            <SocialLinks site={site} />
           </div>
         </footer>
       )}

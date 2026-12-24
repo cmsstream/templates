@@ -9,6 +9,7 @@ import { SiteProvider, useSite } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
@@ -107,6 +108,7 @@ function Frame({ site, children }: { site: Site; children: React.ReactNode }) {
           <span className="font-semibold text-foreground" dir="auto">{site.name}</span>
           <Link href="/legal" className="inline-flex min-h-11 items-center hover:text-foreground">{t.legal}</Link>
           <Link href="/report" className="inline-flex min-h-11 items-center hover:text-foreground">{t.report}</Link>
+          <SocialLinks site={site} />
         </footer>
       </div>
 

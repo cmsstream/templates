@@ -7,6 +7,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
 import { myWords } from "@/lib/words";
@@ -32,6 +33,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
               <a className="inline-flex min-h-8 items-center hover:text-foreground hover:underline" href={`mailto:${site.contact}`}>{t.contact}</a>
               <Link className="inline-flex min-h-8 items-center hover:text-foreground hover:underline" href="/me">{m.myList}</Link>
             </nav>
+            <SocialLinks site={site} className="mt-3" />
             <p className="mt-4" dir="auto">{site.name}</p>
             <p className="mt-1 text-xs">{t.dataFrom} TMDB, OMDb</p>
           </footer>

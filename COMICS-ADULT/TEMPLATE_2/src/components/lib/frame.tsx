@@ -3,6 +3,7 @@
 import Link from "@/components/link";
 import type { Publisher } from "@/catalog";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import type { Words } from "@/kit/text";
 import type { MyWords } from "@/lib/words";
 import { Drawer } from "./drawer";
@@ -23,6 +24,7 @@ export function Frame({ site, t, w, libraries, script, children }: {
           <span dir="auto">{site.name}</span>
           <Link href="/legal">{t.legal}</Link>
           <Link href="/report">{t.report}</Link>
+          <SocialLinks site={site} />
           <span className="lb-grow" />
           <span>{t.dataFrom} Comic Vine</span>
         </footer>

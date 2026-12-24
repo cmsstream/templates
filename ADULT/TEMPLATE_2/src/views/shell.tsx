@@ -8,6 +8,7 @@ import { SiteProvider } from "@/components/site-context";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
 import { myWords } from "@/lib/words";
@@ -70,6 +71,7 @@ export function ShellView({ site, data, children }: { site: Site; data: ShellDat
           <a href="/legal">{t.legal}</a><a href="/report">{t.report}</a>
           {site.contact && <a href={`mailto:${site.contact}`}>{t.contact}</a>}
         </nav>
+        <SocialLinks site={site} />
       </footer>
       <ClickAds ads={site.ads} />
       <PageScripts ads={site.ads} />

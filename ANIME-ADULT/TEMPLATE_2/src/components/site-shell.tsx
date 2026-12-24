@@ -8,6 +8,7 @@ import { SearchBox } from "@/components/ui";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { mainIsDark } from "@/kit/seo";
@@ -61,6 +62,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
               <li><a href="/search">{t.search}</a></li>
             </ul>
           </nav>
+          <SocialLinks site={site} className="justify-center" />
           <p>© {new Date().getFullYear()} {site.name} · <span className="cb-badge">{w.adultBadge}</span></p>
         </footer>
       </div>

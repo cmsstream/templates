@@ -24,6 +24,7 @@ export type Site = {
   hidden?: { catalog: string; id: string }[]; // the titles that the admin hid, in all the catalogs
   analytics?: { token: string } | null; // Cloudflare Web Analytics (kit/analytics.tsx)
   never_block?: string; // NeverBlock is on: the path of its ads on this domain (neverblock.tsx)
+  social?: Partial<Record<"facebook" | "tiktok" | "discord" | "youtube" | "instagram" | "x", string>>; // the profiles (social-links.tsx)
   proxy_workers?: string[]; // video proxy Workers (CMS → PROXY): the static build asks them for the streams
 };
 const NEW = 60_000;

@@ -130,6 +130,17 @@
   color: inherit; text-decoration: underline; text-underline-offset: 0.2em; border-radius: 0.625rem;
 }
 
+/* The social profiles in the footer (social-links.tsx), with the icons of the share list. The place to touch is 44 px;
+   the margin puts the first icon on the line of the text above it. */
+.kit-share.kit-social { display: flex; flex-wrap: wrap; flex-shrink: 1; margin-inline: -0.4375rem; }
+.kit-share .kit-social-link {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border-radius: 0.625rem; text-decoration: none;
+}
+.kit-share .kit-social-link .kit-share-tile { transition: transform 0.15s ease; }
+.kit-share .kit-social-link:hover .kit-share-tile { transform: translateY(-2px); }
+.kit-share .kit-social-link:focus-visible { outline: 2px solid var(--kit-text); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .kit-share .kit-social-link .kit-share-tile { transition: none; } }
+
 /* ADR-002 styles (styles.ts): only when the website has a style (<html data-style>). A website without a style keeps
    its look. Templates use these variables for cards, buttons and titles: --kit-radius, --kit-border-width,
    --kit-border-color, --kit-shadow, --kit-blur, --font-heading, --font-body, --heading-*, --kit-motion. */

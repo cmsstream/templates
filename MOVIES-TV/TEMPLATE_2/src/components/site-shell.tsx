@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { SocialLinks } from "@/kit/social-links";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
 
@@ -25,6 +26,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
           <Link href="/report" className="mag-link">{t.report}</Link>
           <a href={`mailto:${site.contact}`} className="mag-link">{t.contact}</a>
         </nav>
+        <SocialLinks site={site} />
         <span className="mag-small-caps">{t.dataFrom} TMDB, OMDb</span>
       </footer>
       <ClickAds ads={site.ads} />
