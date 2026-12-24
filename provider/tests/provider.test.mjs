@@ -73,6 +73,8 @@ test("the in-process anime sources load offline and list their routes", async ()
 
 let server, base, asked, find;
 let animeAsked = [];
+let pagesAsked = [];
+let embedPage = () => new Response("<title>Error - MegaPlay</title>");
 
 const makeFakeAnimeEngine = () => ({
   async fetch(request) {
@@ -131,6 +133,8 @@ const makeFakeAnimeEngine = () => ({
 beforeEach(async () => {
   asked = [];
   animeAsked = [];
+  pagesAsked = [];
+  embedPage = () => new Response("<title>Error - MegaPlay</title>");
   find = async (question) => {
     asked.push(question);
     return fakeMovieStreams(question);
@@ -139,7 +143,7 @@ beforeEach(async () => {
     find: (...args) => find(...args),
     key: KEY,
     cacheSeconds: 60,
-    anime: { engine: makeFakeAnimeEngine() },
+    anime: { engine: makeFakeAnimeEngine(), fetchPage: async (url) => { pagesAsked.push(url); return embedPage(url); } },
     log: () => {},
   });
   server = createServer((request, response) => { handler(request, response); });
@@ -264,6 +268,30 @@ test("anime: embeds at once; ?direct=1 joins the in-process sources, streams, em
   assert.deepEqual(downBody.streams, []);
   assert.equal(downBody.trace[1].status, "error");
   assert.equal(downBody.trace[1].note, "500 /episodes/999");
+});
+
+test("anime: MegaPlay is the second embed, only when it has the episode", async () => {
+  const servers = async (path) => (await (await get(path)).json()).embeds.map((embed) => embed.server);
+  const page = "https://megaplay.buzz/stream/ani/50/1/dub";
+
+  assert.deepEqual(await servers("/anime/50/1?audio=dub"), ["AniSrc"]); // its error page
+  assert.deepEqual(await servers("/anime/50/1?audio=dub"), ["AniSrc"]);
+  assert.deepEqual(pagesAsked, [page]); // remembered
+
+  embedPage = () => new Response("<title>File 36088 - MegaPlay</title>");
+  const body = await (await get("/anime/50/1?audio=sub")).json();
+  assert.deepEqual(body.embeds[1], { server: "MegaPlay", url: "https://megaplay.buzz/stream/ani/50/1/sub", language: "", country: "JP" });
+  assert.equal(body.embeds.length, 2);
+
+  // Not known (refused, unknown page or no answer): the server stays, and the next question checks again.
+  for (const [i, bad] of [() => new Response("no", { status: 403 }), () => new Response("<title>Just a moment</title>"), () => { throw new Error("down"); }].entries()) {
+    embedPage = bad;
+    assert.deepEqual(await servers(`/anime/6${i}/1`), ["AniSrc", "MegaPlay"]);
+    await servers(`/anime/6${i}/1`);
+    assert.equal(pagesAsked.filter((url) => url.includes(`/6${i}/`)).length, 2);
+  }
+  embedPage = () => new Response("", { status: 404 });
+  assert.deepEqual(await servers("/anime/70/1"), ["AniSrc"]);
 });
 
 test("anime episode list: the whole numbers of all the sources; an error gives an empty list and is asked again", async () => {

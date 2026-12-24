@@ -11,8 +11,8 @@ provider/
     index.mjs          answer(question, { direct }) → embeds + direct streams (cache)
     providers.ts       direct sources: VixSrc, VidRock, VidPrime (bundled to providers.mjs at build)
   anime_finder/        anime
-    embeds.mjs         AniSrc iframe player (AniList id)
-    index.mjs          answer(question, { direct }) → AniSrc + the in-process anime sources
+    embeds.mjs         AniSrc and MegaPlay iframe players (AniList id)
+    index.mjs          answer(question, { direct }) → the embeds + the in-process anime sources
     sources/           the anime site providers + extractors (in-process, no other container, no HTTP hop)
   hentai_finder/       adult anime (Anime Adult templates)
     embeds.mjs         no third-party iframe player (the answer has direct streams only)

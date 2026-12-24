@@ -1,5 +1,5 @@
 // The anime finder module of the provider: one episode of an AniList title → embeds + direct streams.
-//   embeds: embeds.mjs (AniSrc iframe player; instant)
+//   embeds: embeds.mjs (AniSrc, then MegaPlay when it has the episode: one short check, remembered)
 //   direct streams: sources/ (the in-process anime site providers and extractors):
 //     /episodes/{anilistId} → the providers that have the episode → the first ones that answer (3 at the same time).
 //     The streams are normalized like the movie streams (url, type, server, quality, language, headers, subtitles,
@@ -7,7 +7,7 @@
 // Answers of the direct sources are kept CACHE_SECONDS (default 600) in memory; the same question at the same time
 // is asked once.
 import animeSources from "./sources/index.js";
-import { buildAnimeEmbeds } from "./embeds.mjs";
+import { buildAnimeEmbeds, embedHasEpisode } from "./embeds.mjs";
 
 const MAX_PROVIDERS = 3;
 const message = (error) => (error instanceof Error ? error.message : String(error));
@@ -92,8 +92,9 @@ function mergeEmbeds(...lists) {
 /**
  * engine: the anime sources ({ fetch(request, env) → Response }), sources/index.js by default (a fake in the tests).
  * cacheSeconds: how long a direct answer stays in memory.
+ * fetchPage: reads the page of an embed for its check (a fake in the tests).
  */
-export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, log = () => {} } = {}) {
+export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, log = () => {}, fetchPage = fetch } = {}) {
   const cache = new Map();
   const inflight = new Map();
 
@@ -199,9 +200,22 @@ export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, l
     return { streams, embeds, intro, outro, trace };
   }
 
+  /** The embeds that have the episode. An answer that is not known is not remembered, and its embed stays. */
+  async function embedsFor(question) {
+    const checked = await Promise.all(buildAnimeEmbeds(question).map(async (embed) => {
+      const has = await remembered(`embed:${embed.url}`, async () => {
+        const known = await embedHasEpisode(embed.url, fetchPage);
+        if (known === null) throw new Error("not known");
+        return known;
+      }).catch(() => true);
+      return has ? embed : null;
+    }));
+    return checked.filter(Boolean);
+  }
+
   /** question: { kind: "anime", anilistId, episode, audio: "sub" | "dub" }. */
   async function answer(question, { direct = false } = {}) {
-    const embeds = buildAnimeEmbeds(question);
+    const embeds = await embedsFor(question);
     const summary = embedTrace(embeds.length);
     const base = { status: "ok", kind: "anime", cmsId: question.anilistId, audio: question.audio };
     if (!direct) {
