@@ -63,8 +63,9 @@ export function PlayerStage({ catalogId, episode, poster, reportHref, children }
       element.removeAttribute("src");
       element.load();
     };
+    // ready: a stream that came during the video ad loads when the ad is done (the <video> element is there then).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream?.url]);
+  }, [stream?.url, ready]);
 
   useEffect(() => { setStartedFor(""); }, [path]);
   useEffect(() => {
