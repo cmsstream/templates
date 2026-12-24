@@ -60,6 +60,8 @@ const WatchTrailer = ({ videoHref }: { videoHref: string }) => {
                 <iframe
                   src={embedUrl}
                   className="size-full rounded-2xl"
+                  // YouTube refuses to play (error 153) when it does not get the address of the website.
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 ></iframe>
