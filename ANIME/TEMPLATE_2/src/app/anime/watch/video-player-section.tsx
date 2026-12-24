@@ -18,7 +18,7 @@ import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
-import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure, useEmbedTurn } from "@/kit/watch-source";
+import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure } from "@/kit/watch-source";
 import { ShareMenu } from "@/kit/share-menu";
 
 const frame =
@@ -59,7 +59,6 @@ const VideoPlayerSection = () => {
   const [failed, setFailed] = useState<string[]>([]);
   const [embedReady, setEmbedReady] = useState("");
   const [busyFor, setBusyFor] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [startedFor, setStartedFor] = useState("");
   const [preferredFor, setPreferredFor] = useState("");
 
@@ -73,7 +72,6 @@ const VideoPlayerSection = () => {
     setServer(0);
     setFailed([]);
     setEmbedReady("");
-    setAttempt(0);
   }, [activeEpisodeId, audio]);
 
   // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
@@ -138,16 +136,14 @@ const VideoPlayerSection = () => {
 
   // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server. Only once the player is shown
   // (no timer while the Play gate or the video ad is on screen: the iframe is not mounted yet).
-  // A browser opens one embed in 20 seconds (useEmbedTurn): before its turn, the loading logo.
-  const embedUrl = startedFor === watchId && active?.kind === "embed" ? active.url : "";
-  const embedShown = useEmbedTurn(embedUrl, attempt);
+  const embedShown = startedFor === watchId;
   useEffect(() => {
     if (!embedShown || !active || active.kind !== "embed" || embedReady === active.key) return;
     const timer = setTimeout(() => fail(active.key), EMBED_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [embedShown, active, embedReady, fail]);
   // An embed that loads but has no video ("No stream found"): the next server, then the direct streams.
-  const embedCovered = useEmbedFailure(embedShown ? embedUrl : "", (refused) => {
+  const embedCovered = useEmbedFailure(embedShown && active?.kind === "embed" ? active.url : "", (refused) => {
     if (refused) setBusyFor(watchId);
     fail(active?.key ?? "");
   });
@@ -161,15 +157,12 @@ const VideoPlayerSection = () => {
 
   // Every server failed and the direct streams are answered: nothing is left to load.
   const nothingLeft = needDirect && !direct.isLoading && choices.every((choice) => failed.includes(choice.key));
-  /** The embeds again (they were refused), in 20 seconds. The direct streams that failed stay out. */
-  const retry = useCallback(() => {
-    setAttempt((old) => old + 1);
+  /** The Retry button: the embeds again (they were refused). The direct streams that failed stay out. */
+  function retry() {
     setFailed((old) => old.filter((key) => !key.startsWith("embed:")));
     setEmbedReady("");
     setServer(0);
-  }, []);
-  const retriesAlone = nothingLeft && busy && attempt === 0; // the first time without a click: the visitor sees the logo
-  useEffect(() => { if (retriesAlone) retry(); }, [retriesAlone, retry]);
+  }
 
   function chooseAudio(value: "sub" | "dub") {
     setAudio(value);
@@ -211,7 +204,7 @@ const VideoPlayerSection = () => {
   } else {
     // The stage stays mounted in PreRoll (the ad plays once, not again while the direct streams load).
     let content: React.ReactNode;
-    if (active?.kind === "embed" && embedShown) {
+    if (active?.kind === "embed") {
       content = (
         <div className={`${frame} relative w-full h-full`} data-ad-click="video">
           <EmbedFrame key={active.key} src={active.url} title={title} allow={EMBED_ALLOW} allowFullScreen
@@ -242,7 +235,7 @@ const VideoPlayerSection = () => {
           />
         </div>
       );
-    } else if (nothingLeft && !retriesAlone) {
+    } else if (nothingLeft) {
       content = (
         <div className={`${frame} grid place-items-center p-3 text-center sm:p-6`}>
           <div className="flex flex-col items-center gap-2 max-w-md sm:gap-3">
