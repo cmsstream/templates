@@ -266,6 +266,8 @@ async function handleWatch3(anilistId, audio, epNum, origin) {
     index,
     url: item.url,
     type: "hls",
+    // The video hosts of Flixcloud refuse the pieces without its address as the referer.
+    referer: `${FLIX}/`,
     embed: source.dataLink,
     key: item.key ?? null,
     playlist_key: item.playlist_key ?? item.key ?? null,
