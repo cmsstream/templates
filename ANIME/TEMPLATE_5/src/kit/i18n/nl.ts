@@ -10,7 +10,6 @@ export const nl: Words = {
   about: "Over", year: "Jaar", genres: "Genres", rating: "Beoordeling", votes: "stemmen", yourRating: "Jouw beoordeling",
   noVotes: "Nog geen stemmen", save: "Opslaan in mijn lijst", saved: "Opgeslagen. Verwijderen", savedTitles: "Opgeslagen titels", recent: "Verder kijken",
   emptySaved: "Je hebt geen opgeslagen titels. Open een titel en sla hem op.", emptyRecent: "De titels die je bekijkt, verschijnen hier.",
-  busy: "De videoserver is bezet. Probeer het zo opnieuw.",
   noVideo: "Deze aflevering heeft nog geen video.", testVideo: "Dit is een voorbeeldvideo.", openService: "Kijk op de officiële dienst",
   displayLanguage: "Taal", language: "Versie", legal: "Juridische informatie", contact: "Contact", report: "Een probleem melden",
   reportHelp: "Vertel ons over een video die niet werkt, of stuur een auteursrechtklacht.", kind: "Type", broken: "Een video werkt niet",

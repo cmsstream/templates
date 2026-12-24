@@ -18,7 +18,7 @@ import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
-import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure } from "@/kit/watch-source";
+import { EMBED_ALLOW } from "@/kit/watch-source";
 import { ShareMenu } from "@/kit/share-menu";
 
 const frame =
@@ -27,8 +27,9 @@ const loadingFrame = <div className={frame}><LogoLoader size="cover" /></div>;
 
 const KitsuneReplicaPlayer = dynamic(() => import("@/components/kitsune-replica-player"), { ssr: false, loading: () => loadingFrame });
 
-/** The player of one episode: the embeds first (third-party players), the direct streams of the finder when none works.
- *  The video ad (video_start) plays before the player; without one the player shows at once. */
+/** The player of one episode: the embed (a third-party player), then nothing touches it: no timer, no check, no reload.
+ *  The direct streams of the finder are the next server of the menu: asked only when the visitor chooses it (or when the
+ *  episode has no embed at all). The video ad (video_start) plays before the player; without one the player shows at once. */
 const VideoPlayerSection = () => {
   const { ads, t, language: siteLanguage } = useSite();
   const searchParams = useSearchParams();
@@ -57,9 +58,6 @@ const VideoPlayerSection = () => {
   const [autoSkip, setAutoSkip] = useState(true);
   const [needDirectFor, setNeedDirectFor] = useState("");
   const [failed, setFailed] = useState<string[]>([]);
-  const [embedReady, setEmbedReady] = useState("");
-  const [busyFor, setBusyFor] = useState("");
-  const [startedFor, setStartedFor] = useState("");
   const [preferredFor, setPreferredFor] = useState("");
 
   useEffect(() => {
@@ -71,39 +69,36 @@ const VideoPlayerSection = () => {
   useEffect(() => {
     setServer(0);
     setFailed([]);
-    setEmbedReady("");
   }, [activeEpisodeId, audio]);
 
   // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
   const watchId = activeEpisodeId.replace(/\/(sub|dub)\//, `/${audio}/`);
   const needDirect = !!watchId && needDirectFor === watchId;
-  // Embed-first: the first answer has the embeds (no extraction); direct=1 asks the finder and the signed streams.
+  // The first answer has the embeds (no extraction); direct=1 asks the finder and the signed streams.
   const initial = useGetEpisodeData(watchId, language);
   const direct = useGetEpisodeData(watchId, language, needDirect, true);
   const episodeData = direct.data ?? initial.data;
   const isLoadingData = initial.isLoading;
-  const busy = !!watchId && busyFor === watchId; // the embed was refused: it can play later
-  const isError = initial.isError || (direct.isError && !busy);
   const currentEpNumber =
     allEpisodesData?.episodes?.find((e) => e.episodeId === activeEpisodeId)?.number || Number(epParam) || 1;
 
-  // The servers: the embeds first, then the videos of our finder (asked only when no embed works).
-  const choices = useMemo(() => {
-    const embeds = episodeData?.embeds ?? [];
-    const sources = episodeData?.sources ?? [];
-    return [
-      ...embeds.map((embed, i) => ({
-        kind: "embed" as const, key: `embed:${embed.url}`, server: embed.server || `${t.server} ${i + 1}`,
-        language: embed.language || "", country: embed.country || "", url: embed.url,
-      })),
-      ...sources.map((source, i) => ({
-        kind: "video" as const, key: `stream:${source.url}`, server: source.server || `${t.server} ${i + 1}`,
-        language: source.language || "", country: "", index: i,
-      })),
-    ];
-  }, [episodeData, t.server]);
+  // The servers: the embeds of the first answer, then the videos of our finder. Before the finder is asked, or when it
+  // found nothing, one line stands for them: a click on it asks the finder.
+  const embeds = initial.data?.embeds;
+  const sources = episodeData?.sources;
+  const choices = useMemo(() => [
+    ...(embeds ?? []).map((embed, i) => ({
+      kind: "embed" as const, key: `embed:${embed.url}`, server: embed.server || `${t.server} ${i + 1}`,
+      language: embed.language || "", country: embed.country || "", url: embed.url,
+    })),
+    ...(sources?.length
+      ? sources.map((source, i) => ({
+          kind: "video" as const, key: `stream:${source.url}`, server: source.server || `${t.server} ${i + 1}`,
+          language: source.language || "", country: "", index: i,
+        }))
+      : [{ kind: "finder" as const, key: "finder", server: `${t.server} ${(embeds?.length ?? 0) + 1}`, language: "", country: "" }]),
+  ], [embeds, sources, t.server]);
   const chosen = choices[server] ?? choices[0];
-  const active = chosen && !failed.includes(chosen.key) ? chosen : undefined;
 
   // The server of the language of the website first (fr, ar, de, ...), else the first of the list.
   useEffect(() => {
@@ -121,32 +116,16 @@ const VideoPlayerSection = () => {
     setFailed((old) => (old.includes(key) ? old : [...old, key]));
   }, []);
 
-  // A failed server (or a list that changed): the next one; when none is left, ask the direct streams.
-  useEffect(() => {
-    if (!episodeData) return;
-    if (!choices.length) {
-      if (watchId && !needDirect) setNeedDirectFor(watchId);
-      return;
-    }
-    if (active) return;
-    const next = choices.findIndex((choice) => !failed.includes(choice.key));
-    if (next >= 0) setServer(next);
-    else if (watchId && !needDirect) setNeedDirectFor(watchId);
-  }, [episodeData, choices, active, failed, needDirect, watchId]);
+  // An episode without any embed: the finder at once, there is nothing else to play.
+  const nothingToPlay = !!initial.data && !embeds?.length && !sources?.length;
+  useEffect(() => { if (nothingToPlay && watchId) setNeedDirectFor(watchId); }, [nothingToPlay, watchId]);
 
-  // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server. Only once the player is shown
-  // (no timer while the Play gate or the video ad is on screen: the iframe is not mounted yet).
-  const embedShown = startedFor === watchId;
+  // A direct stream that fails: the next direct stream, never the embed (the visitor chooses it in the menu).
   useEffect(() => {
-    if (!embedShown || !active || active.kind !== "embed" || embedReady === active.key) return;
-    const timer = setTimeout(() => fail(active.key), EMBED_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [embedShown, active, embedReady, fail]);
-  // An embed that loads but has no video ("No stream found"): the next server, then the direct streams.
-  const embedCovered = useEmbedFailure(embedShown && active?.kind === "embed" ? active.url : "", (refused) => {
-    if (refused) setBusyFor(watchId);
-    fail(active?.key ?? "");
-  });
+    if (chosen?.kind !== "video" || !failed.includes(chosen.key)) return;
+    const next = choices.findIndex((choice) => choice.kind === "video" && !failed.includes(choice.key));
+    if (next >= 0) setServer(next);
+  }, [choices, chosen, failed]);
 
   const languages = useMemo(
     () =>
@@ -155,13 +134,15 @@ const VideoPlayerSection = () => {
   );
   const serverList = choices.map((s, i) => ({ serverId: i + 1, serverName: s.server }));
 
-  // Every server failed and the direct streams are answered: nothing is left to load.
-  const nothingLeft = needDirect && !direct.isLoading && choices.every((choice) => failed.includes(choice.key));
-  /** The Retry button: the embeds again (they were refused). The direct streams that failed stay out. */
-  function retry() {
-    setFailed((old) => old.filter((key) => !key.startsWith("embed:")));
-    setEmbedReady("");
-    setServer(0);
+  /** A click in the menu: a server that failed is tried again, the line of the finder asks it (again). */
+  function chooseServer(index: number) {
+    const target = choices[index];
+    if (!target) return;
+    setFailed((old) => old.filter((key) => key !== target.key));
+    setServer(index);
+    if (target.kind !== "finder") return;
+    if (needDirect) void direct.refetch();
+    else setNeedDirectFor(watchId);
   }
 
   function chooseAudio(value: "sub" | "dub") {
@@ -183,37 +164,30 @@ const VideoPlayerSection = () => {
   const hours = nextAiring ? Math.floor((nextAiring.timeUntilAiring % 86400) / 3600) : 0;
   const poster = anime?.anime?.info?.poster || "";
   const title = anime?.anime?.info?.name || t.watch;
-  const waiting = needDirect && direct.isLoading;
 
   let screen: React.ReactNode;
-  if (!episodeData || isError || (!chosen && !waiting)) {
+  if (!episodeData && !needDirect) {
     screen = (
       <div className={`${frame} grid place-items-center p-6 text-center`}>
         <div className="flex flex-col items-center gap-3 max-w-md">
           <AlertCircle className="h-8 w-8 text-[var(--brand)]" aria-hidden />
           <p className="font-semibold">{t.noVideo}</p>
-          {episodeData?.links.map((link) => (
-            <a key={link.url} href={link.url} target="_blank" rel="noopener" className="kit-button gap-2">
-              {t.openService} <ExternalLink className="h-4 w-4" aria-hidden />
-            </a>
-          ))}
-          <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-white/75">{t.report}</Link>
+          <Link href="/report" className="text-sm underline text-white/75">{t.report}</Link>
         </div>
       </div>
     );
   } else {
     // The stage stays mounted in PreRoll (the ad plays once, not again while the direct streams load).
     let content: React.ReactNode;
-    if (active?.kind === "embed") {
+    if (chosen?.kind === "embed") {
       content = (
         <div className={`${frame} relative w-full h-full`} data-ad-click="video">
-          <EmbedFrame key={active.key} src={active.url} title={title} allow={EMBED_ALLOW} allowFullScreen
-            referrerPolicy="origin" onLoad={() => setEmbedReady(active.key)} className="absolute inset-0 size-full border-0" />
-          {embedCovered && <div className="absolute inset-0 bg-black"><LogoLoader size="cover" /></div>}
+          <EmbedFrame key={chosen.key} src={chosen.url} title={title} allow={EMBED_ALLOW} allowFullScreen
+            referrerPolicy="origin" className="absolute inset-0 size-full border-0" />
         </div>
       );
-    } else if (active?.kind === "video" && episodeData.sources[active.index]) {
-      const first = episodeData.sources[active.index];
+    } else if (chosen?.kind === "video" && !failed.includes(chosen.key) && episodeData?.sources[chosen.index]) {
+      const first = episodeData.sources[chosen.index];
       const info = { ...episodeData, sources: [first, ...episodeData.sources.filter((s) => s !== first)] };
       content = (
         <div className="relative w-full" data-ad-click="video">
@@ -231,25 +205,30 @@ const VideoPlayerSection = () => {
             }}
             subOrDub={audio}
             autoSkip={autoSkip}
-            onError={() => fail(active.key)}
+            onError={() => fail(chosen.key)}
           />
         </div>
       );
-    } else if (nothingLeft) {
+    } else if (chosen?.kind === "video" || (needDirect && !direct.isFetching)) {
+      // The finder found nothing, or all its videos failed.
       content = (
-        <div className={`${frame} grid place-items-center p-3 text-center sm:p-6`}>
-          <div className="flex flex-col items-center gap-2 max-w-md sm:gap-3">
-            <AlertCircle className={`h-8 w-8 text-[var(--brand)] ${busy ? "hidden sm:block" : ""}`} aria-hidden />
-            <p role="status" className="text-sm font-semibold sm:text-base">{busy ? t.busy : t.noVideo}</p>
-            {busy && <button type="button" onClick={retry} className="kit-button">{t.retry}</button>}
-            <Link href={episodeData.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-white/75">{t.report}</Link>
+        <div className={`${frame} grid place-items-center p-6 text-center`}>
+          <div className="flex flex-col items-center gap-3 max-w-md">
+            <AlertCircle className="h-8 w-8 text-[var(--brand)]" aria-hidden />
+            <p role="status" className="font-semibold">{t.noVideo}</p>
+            {episodeData?.links.map((link) => (
+              <a key={link.url} href={link.url} target="_blank" rel="noopener" className="kit-button gap-2">
+                {t.openService} <ExternalLink className="h-4 w-4" aria-hidden />
+              </a>
+            ))}
+            <Link href={episodeData?.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-white/75">{t.report}</Link>
           </div>
         </div>
       );
     } else {
       content = <div className={frame}><LogoLoader size="cover" /></div>;
     }
-    screen = <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className={`${frame} relative`} onReady={() => setStartedFor(watchId)}>{content}</PreRoll>;
+    screen = <PreRoll ads={ads} poster={poster} label={t.watch} t={t} className={`${frame} relative`}>{content}</PreRoll>;
   }
 
   return (
@@ -275,11 +254,7 @@ const VideoPlayerSection = () => {
             <div className="flex flex-wrap items-center gap-2.5">
               <SourceMenu
                 choices={choices} value={Math.min(server, choices.length - 1)} label={t.server} placement="down"
-                onChange={(index) => {
-                  const target = choices[index];
-                  if (target) setFailed((old) => old.filter((key) => key !== target.key));
-                  setServer(index);
-                }}
+                onChange={chooseServer}
               />
             </div>
           )}

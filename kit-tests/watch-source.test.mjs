@@ -14,13 +14,12 @@ const kit = {};
 new Function("exports", "require", js.outputText)(kit, require);
 const { embedWatcher, EMBED_SILENT_MS, EMBED_MAX_STARTS } = kit;
 
-let failed, busy, covered, watcher;
+let failed, watcher;
 const send = (...types) => types.forEach((type) => watcher.message(typeof type === "string" ? { type } : type));
 mock.timers.enable({ apis: ["setTimeout"] });
 beforeEach(() => {
   failed = 0;
-  covered = false;
-  watcher = embedWatcher((value) => { failed++; busy = value; }, EMBED_SILENT_MS, (value) => { covered = value; });
+  watcher = embedWatcher(() => failed++);
 });
 const loaded = ["PLAYER_LOADER", "PLAYER_TITLE"]; // the embed shows its Play button
 const pressed = ["PLAYER_UI", "PLAYER_LOADER", "PLAYER_TITLE"]; // the visitor pressed it
@@ -28,7 +27,6 @@ const pressed = ["PLAYER_UI", "PLAYER_LOADER", "PLAYER_TITLE"]; // the visitor p
 test("media not found: failed at once", () => {
   send("PLAYER_LOADER", "MEDIA_NOT_FOUND");
   assert.equal(failed, 1);
-  assert.equal(busy, false);
 });
 
 test("no stream found (the player starts, then nothing): failed after the time", () => {
@@ -69,7 +67,7 @@ test("a captcha gives more time", () => {
 
 const playing = (player_progress) => ({ type: "PLAYER_EVENT", data: { player_status: "playing", player_progress } });
 
-test("a video that stops at the start and loads again without end: failed, busy", () => {
+test("a video that stops at the start and loads again without end: failed", () => {
   send(...loaded);
   for (let start = 1; start < EMBED_MAX_STARTS; start++) {
     send(...pressed, playing(0), playing(0.1));
@@ -78,7 +76,6 @@ test("a video that stops at the start and loads again without end: failed, busy"
   assert.equal(failed, 0);
   send(...pressed);
   assert.equal(failed, 1);
-  assert.equal(busy, true);
   mock.timers.tick(EMBED_SILENT_MS * 10);
   assert.equal(failed, 1);
 });
@@ -88,19 +85,6 @@ test("a video that really plays between two starts is never failed", () => {
   for (let start = 0; start < EMBED_MAX_STARTS * 3; start++) send(...pressed, playing(0), playing(10.1));
   mock.timers.tick(EMBED_SILENT_MS * 10);
   assert.equal(failed, 0);
-});
-
-test("the loading logo covers a player that starts again, until it plays or a captcha needs the visitor", () => {
-  send(...loaded, ...pressed, playing(0.1));
-  assert.equal(covered, false);
-  send(...pressed, playing(0.1));
-  assert.equal(covered, true);
-  send({ type: "CST_KEYS", on: true });
-  assert.equal(covered, false);
-  send(...pressed);
-  assert.equal(covered, true);
-  send(playing(5.1));
-  assert.equal(covered, false);
 });
 
 test("another player, a stopped watcher: never failed", () => {

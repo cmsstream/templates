@@ -10,7 +10,6 @@ export const tr: Words = {
   about: "Hakkında", year: "Yıl", genres: "Türler", rating: "Puan", votes: "oy", yourRating: "Sizin puanınız",
   noVotes: "Henüz oy yok", save: "Listeme kaydet", saved: "Kaydedildi. Kaldır", savedTitles: "Kaydedilen başlıklar", recent: "İzlemeye devam et",
   emptySaved: "Kaydedilmiş başlığınız yok. Bir başlık açıp kaydedin.", emptyRecent: "İzlediğiniz başlıklar burada görünür.",
-  busy: "Video sunucusu meşgul. Biraz sonra tekrar dene.",
   noVideo: "Bu bölümün henüz videosu yok.", testVideo: "Bu bir örnek videodur.", openService: "Resmi serviste izle",
   displayLanguage: "Dil", language: "Sürüm", legal: "Yasal bilgiler", contact: "İletişim", report: "Sorun bildir",
   reportHelp: "Çalışmayan bir video hakkında bize yazın veya telif hakkı şikayeti gönderin.", kind: "Tür", broken: "Bir video çalışmıyor",

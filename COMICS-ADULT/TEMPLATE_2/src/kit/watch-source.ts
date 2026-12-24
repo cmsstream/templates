@@ -37,54 +37,47 @@ export const EMBED_PLAYED_S = 5;
  *  it plays; its "No stream found" screen sends nothing. Before PLAYER_UI the embed waits for the visitor (no timer).
  *  When its video servers refuse (seen: several videos started from one connection, or a change between sub and dub), its
  *  last player loads itself again, without end after a first picture. Each start sends PLAYER_LOADER: EMBED_MAX_STARTS
- *  starts without progress = failed, with busy = true (the same video can play later). onCover(true) from the second start:
- *  the owner shows the loading logo over it; onCover(false) when it really plays, or when a captcha needs the visitor.
+ *  starts without progress = failed.
  *  An embed that sends none of these messages is never failed here. */
-export function embedWatcher(onFail: (busy: boolean) => void, silentMs = EMBED_SILENT_MS,
-  onCover: (covered: boolean) => void = () => {}) {
+export function embedWatcher(onFail: () => void, silentMs = EMBED_SILENT_MS) {
   let started = false;
   let starts = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = () => { clearTimeout(timer); timer = undefined; };
-  const wait = () => { stop(); timer = setTimeout(() => onFail(false), silentMs); };
+  const wait = () => { stop(); timer = setTimeout(onFail, silentMs); };
   return {
     stop,
     message(data: unknown) {
       const { type, on, data: info } = (data && typeof data === "object" ? data : {}) as
         { type?: unknown; on?: unknown; data?: { player_progress?: unknown } | null };
-      if (type === "MEDIA_NOT_FOUND") { stop(); onFail(false); }
+      if (type === "MEDIA_NOT_FOUND") { stop(); onFail(); }
       else if (type === "PLAYER_UI") started = true;
       else if (type === "PLAYER_LOADER") {
         if (!started) return;
-        starts += 1;
-        if (starts > 1) onCover(true);
-        if (starts >= EMBED_MAX_STARTS) { stop(); onFail(true); } else wait();
+        if (++starts >= EMBED_MAX_STARTS) { stop(); onFail(); } else wait();
       }
       else if (type === "PLAYER_EVENT") {
         stop();
-        if (Number(info?.player_progress) >= EMBED_PLAYED_S) { starts = 0; onCover(false); }
+        if (Number(info?.player_progress) >= EMBED_PLAYED_S) starts = 0;
       }
-      else if (type === "VS_EXPIRED") { stop(); started = false; starts = 0; onCover(false); } // the embed loads again, with its Play button
-      else if (type === "CST_KEYS" && on) { onCover(false); if (timer) wait(); } // a captcha is on the screen: the visitor needs time
+      else if (type === "VS_EXPIRED") { stop(); started = false; starts = 0; } // the embed loads again, with its Play button
+      else if (type === "CST_KEYS" && on && timer) wait(); // a captcha is on the screen: the visitor needs time
     },
   };
 }
 
-/** Calls onFail when the embed on the screen says or shows that it has no video. url: "" = no embed on the screen.
- *  Returns true while the embed starts again and again: show the loading logo over it. */
-export function useEmbedFailure(url: string, onFail: (busy: boolean) => void): boolean {
-  const [coveredUrl, setCoveredUrl] = useState("");
+/** Calls onFail when the embed on the screen says or shows that it has no video. url: "" = no embed on the screen. */
+export function useEmbedFailure(url: string, onFail: () => void) {
   const failRef = useRef(onFail);
   useEffect(() => { failRef.current = onFail; });
   useEffect(() => {
     if (!url) return;
     const { origin } = new URL(url);
-    const watcher = embedWatcher((busy) => failRef.current(busy), EMBED_SILENT_MS, (covered) => setCoveredUrl(covered ? url : ""));
+    const watcher = embedWatcher(() => failRef.current());
     const listen = (event: MessageEvent) => { if (event.origin === origin) watcher.message(event.data); };
     window.addEventListener("message", listen);
-    return () => { window.removeEventListener("message", listen); watcher.stop(); setCoveredUrl(""); };
+    return () => { window.removeEventListener("message", listen); watcher.stop(); };
   }, [url]);
-  return !!url && coveredUrl === url;
 }
 
 type RawAnswer = { embeds?: unknown; streams?: unknown; trace?: { note?: unknown }[] };

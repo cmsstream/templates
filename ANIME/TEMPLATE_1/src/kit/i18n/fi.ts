@@ -10,7 +10,6 @@ export const fi: Words = {
   about: "Tietoja", year: "Vuosi", genres: "Lajityypit", rating: "Arvio", votes: "ääntä", yourRating: "Oma arviosi",
   noVotes: "Ei vielä ääniä", save: "Tallenna listalle", saved: "Tallennettu. Poista", savedTitles: "Tallennetut nimet", recent: "Jatka katselua",
   emptySaved: "Sinulla ei ole tallennettuja nimiä. Avaa nimike ja tallenna se.", emptyRecent: "Katsomasi nimet näkyvät täällä.",
-  busy: "Videopalvelin on varattu. Yritä hetken kuluttua uudelleen.",
   noVideo: "Tässä jaksossa ei ole vielä videota.", testVideo: "Tämä on esimerkkivideo.", openService: "Katso virallisessa palvelussa",
   displayLanguage: "Kieli", language: "Versio", legal: "Oikeudelliset tiedot", contact: "Yhteystiedot", report: "Ilmoita ongelmasta",
   reportHelp: "Kerro meille toimimattomasta videosta tai lähetä tekijänoikeusvalitus.", kind: "Tyyppi", broken: "Video ei toimi",

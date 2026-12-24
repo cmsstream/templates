@@ -10,7 +10,6 @@ export const pt: Words = {
   about: "Sobre", year: "Ano", genres: "Gêneros", rating: "Avaliação", votes: "votos", yourRating: "Sua avaliação",
   noVotes: "Ainda não há votos", save: "Salvar na minha lista", saved: "Salvo. Remover", savedTitles: "Títulos salvos", recent: "Continuar assistindo",
   emptySaved: "Você não tem títulos salvos. Abra um título e salve-o.", emptyRecent: "Os títulos que você assistir aparecem aqui.",
-  busy: "O servidor de vídeo está ocupado. Tente novamente em instantes.",
   noVideo: "Este episódio ainda não tem vídeo.", testVideo: "Este é um vídeo de exemplo.", openService: "Assistir no serviço oficial",
   displayLanguage: "Idioma", language: "Versão", legal: "Informações legais", contact: "Contato", report: "Relatar um problema",
   reportHelp: "Conte-nos sobre um vídeo que não funciona ou envie uma reclamação de direitos autorais.", kind: "Tipo", broken: "Um vídeo não funciona",

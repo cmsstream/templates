@@ -10,7 +10,6 @@ export const it: Words = {
   about: "Info", year: "Anno", genres: "Generi", rating: "Valutazione", votes: "voti", yourRating: "Il tuo voto",
   noVotes: "Nessun voto per ora", save: "Salva nella mia lista", saved: "Salvato. Rimuovi", savedTitles: "Titoli salvati", recent: "Continua a guardare",
   emptySaved: "Non hai titoli salvati. Apri un titolo e salvalo.", emptyRecent: "Qui compaiono i titoli che guardi.",
-  busy: "Il server video è occupato. Riprova tra un momento.",
   noVideo: "Questo episodio non ha ancora un video.", testVideo: "Questo è un video di esempio.", openService: "Guarda sul servizio ufficiale",
   displayLanguage: "Lingua", language: "Versione", legal: "Note legali", contact: "Contatti", report: "Segnala un problema",
   reportHelp: "Segnalaci un video che non funziona oppure invia un reclamo per violazione del copyright.", kind: "Tipo", broken: "Un video non funziona",
