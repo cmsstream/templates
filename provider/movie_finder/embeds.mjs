@@ -130,7 +130,7 @@ export const EMBEDS = [
       : tv(q) ? `https://vixsrc.to/tv/${q.tmdbId}/${q.season}/${q.episode}?lang=it` : "" },
   // --- Anime: AniList id (the id of the anime templates) ---
   { id: "anisrc", name: "AniSrc", rank: 100, country: "JP", build: (q) => anime(q)
-      ? `https://anisrc.ru/embed/anime/${q.anilistId}/${q.episode}-${q.audio === "dub" ? "dub" : "sub"}?autoplay=1&autonext=0` : "" },
+      ? `https://anisrc.ru/embed/anime/${q.anilistId}/${q.episode}-${q.audio === "dub" ? "dub" : "sub"}?autoplay=1&autonext=0&ds_lang=en` : "" },
 ];
 
 const whole = (value, max = 9) => Number.isInteger(value) && value > 0 && String(value).length <= max;
