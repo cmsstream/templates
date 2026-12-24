@@ -10,6 +10,7 @@ export const pl: Words = {
   about: "O tytule", year: "Rok", genres: "Gatunki", rating: "Ocena", votes: "głosów", yourRating: "Twoja ocena",
   noVotes: "Brak głosów", save: "Zapisz na mojej liście", saved: "Zapisano. Usuń", savedTitles: "Zapisane tytuły", recent: "Kontynuuj oglądanie",
   emptySaved: "Nie masz zapisanych tytułów. Otwórz tytuł i zapisz go.", emptyRecent: "Tutaj pojawią się tytuły, które oglądasz.",
+  busy: "Serwer wideo jest zajęty. Spróbuj ponownie za chwilę.",
   noVideo: "Ten odcinek nie ma jeszcze wideo.", testVideo: "To jest przykładowe wideo.", openService: "Oglądaj w oficjalnym serwisie",
   displayLanguage: "Język", language: "Wersja", legal: "Informacje prawne", contact: "Kontakt", report: "Zgłoś problem",
   reportHelp: "Napisz o wideo, które nie działa, lub wyślij zgłoszenie naruszenia praw autorskich.", kind: "Typ", broken: "Wideo nie działa",

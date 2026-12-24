@@ -10,6 +10,7 @@ export const es: Words = {
   about: "Acerca de", year: "Año", genres: "Géneros", rating: "Valoración", votes: "votos", yourRating: "Tu valoración",
   noVotes: "Aún no hay votos", save: "Guardar en mi lista", saved: "Guardado. Quitar", savedTitles: "Títulos guardados", recent: "Seguir viendo",
   emptySaved: "No tienes títulos guardados. Abre un título y guárdalo.", emptyRecent: "Aquí aparecen los títulos que ves.",
+  busy: "El servidor de video está ocupado. Inténtalo de nuevo en un momento.",
   noVideo: "Este episodio aún no tiene video.", testVideo: "Este es un video de muestra.", openService: "Ver en el servicio oficial",
   displayLanguage: "Idioma", language: "Versión", legal: "Información legal", contact: "Contacto", report: "Informar de un problema",
   reportHelp: "Háblanos de un video que no funciona o envía una queja por derechos de autor.", kind: "Tipo", broken: "Un video no funciona",

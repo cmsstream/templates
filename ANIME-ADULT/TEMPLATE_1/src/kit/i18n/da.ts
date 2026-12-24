@@ -10,6 +10,7 @@ export const da: Words = {
   about: "Om", year: "År", genres: "Genrer", rating: "Bedømmelse", votes: "stemmer", yourRating: "Din bedømmelse",
   noVotes: "Ingen stemmer endnu", save: "Gem på min liste", saved: "Gemt. Fjern", savedTitles: "Gemte titler", recent: "Fortsæt med at se",
   emptySaved: "Du har ingen gemte titler. Åbn en titel og gem den.", emptyRecent: "De titler du ser, vises her.",
+  busy: "Videoserveren er optaget. Prøv igen om lidt.",
   noVideo: "Dette afsnit har endnu ingen video.", testVideo: "Dette er en prøvevideo.", openService: "Se på den officielle tjeneste",
   displayLanguage: "Sprog", language: "Version", legal: "Juridiske oplysninger", contact: "Kontakt", report: "Anmeld et problem",
   reportHelp: "Fortæl os om en video, der ikke virker, eller send en ophavsretsklage.", kind: "Type", broken: "En video virker ikke",

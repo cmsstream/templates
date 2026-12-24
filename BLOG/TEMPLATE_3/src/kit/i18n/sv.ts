@@ -10,6 +10,7 @@ export const sv: Words = {
   about: "Om", year: "År", genres: "Genrer", rating: "Betyg", votes: "röster", yourRating: "Ditt betyg",
   noVotes: "Inga röster än", save: "Spara till min lista", saved: "Sparat. Ta bort", savedTitles: "Sparade titlar", recent: "Fortsätt titta",
   emptySaved: "Du har inga sparade titlar. Öppna en titel och spara den.", emptyRecent: "Titlarna du tittar på visas här.",
+  busy: "Videoservern är upptagen. Försök igen om en stund.",
   noVideo: "Det här avsnittet har ingen video än.", testVideo: "Det här är en exempelvideo.", openService: "Titta på den officiella tjänsten",
   displayLanguage: "Språk", language: "Version", legal: "Juridisk information", contact: "Kontakt", report: "Rapportera ett problem",
   reportHelp: "Berätta om en video som inte fungerar, eller skicka en upphovsrättsanmälan.", kind: "Typ", broken: "En video fungerar inte",

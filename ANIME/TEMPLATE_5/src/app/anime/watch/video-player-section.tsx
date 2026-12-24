@@ -18,7 +18,7 @@ import { LogoLoader } from "@/kit/logo-loader";
 import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
-import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure } from "@/kit/watch-source";
+import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure, useEmbedTurn } from "@/kit/watch-source";
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
@@ -57,6 +57,8 @@ const VideoPlayerSection = () => {
   const [needDirectFor, setNeedDirectFor] = useState("");
   const [failed, setFailed] = useState<string[]>([]);
   const [embedReady, setEmbedReady] = useState("");
+  const [busyFor, setBusyFor] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [startedFor, setStartedFor] = useState("");
   const [preferredFor, setPreferredFor] = useState("");
 
@@ -70,6 +72,7 @@ const VideoPlayerSection = () => {
     setServer(0);
     setFailed([]);
     setEmbedReady("");
+    setAttempt(0);
   }, [activeEpisodeId, audio]);
 
   // The episode IDs of the list are "watch/cms/{id}/sub/{n}": the switch asks the same episode in the chosen audio.
@@ -80,7 +83,8 @@ const VideoPlayerSection = () => {
   const direct = useGetEpisodeData(watchId, language, needDirect, true);
   const episodeData = direct.data ?? initial.data;
   const isLoadingData = initial.isLoading;
-  const isError = initial.isError || direct.isError;
+  const busy = !!watchId && busyFor === watchId; // the embed was refused: it can play later
+  const isError = initial.isError || (direct.isError && !busy);
   const currentEpNumber =
     allEpisodesData?.episodes?.find((e) => e.episodeId === activeEpisodeId)?.number || Number(epParam) || 1;
 
@@ -133,14 +137,19 @@ const VideoPlayerSection = () => {
 
   // An embed that does not even load in EMBED_TIMEOUT_MS is dead: the next server. Only once the player is shown
   // (no timer while the Play gate or the video ad is on screen: the iframe is not mounted yet).
-  const embedShown = startedFor === watchId;
+  // A browser opens one embed in 20 seconds (useEmbedTurn): before its turn, the loading logo.
+  const embedUrl = startedFor === watchId && active?.kind === "embed" ? active.url : "";
+  const embedShown = useEmbedTurn(embedUrl, attempt);
   useEffect(() => {
     if (!embedShown || !active || active.kind !== "embed" || embedReady === active.key) return;
     const timer = setTimeout(() => fail(active.key), EMBED_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [embedShown, active, embedReady, fail]);
   // An embed that loads but has no video ("No stream found"): the next server, then the direct streams.
-  useEmbedFailure(embedShown && active?.kind === "embed" ? active.url : "", () => fail(active?.key ?? ""));
+  const embedCovered = useEmbedFailure(embedShown ? embedUrl : "", (refused) => {
+    if (refused) setBusyFor(watchId);
+    fail(active?.key ?? "");
+  });
 
   const languages = useMemo(
     () =>
@@ -148,6 +157,18 @@ const VideoPlayerSection = () => {
     [episodeData],
   );
   const serverList = choices.map((s, i) => ({ serverId: i + 1, serverName: s.server }));
+
+  // Every server failed and the direct streams are answered: nothing is left to load.
+  const nothingLeft = needDirect && !direct.isLoading && choices.every((choice) => failed.includes(choice.key));
+  /** The embeds again (they were refused), in 20 seconds. The direct streams that failed stay out. */
+  const retry = useCallback(() => {
+    setAttempt((old) => old + 1);
+    setFailed((old) => old.filter((key) => !key.startsWith("embed:")));
+    setEmbedReady("");
+    setServer(0);
+  }, []);
+  const retriesAlone = nothingLeft && busy && attempt === 0; // the first time without a click: the visitor sees the logo
+  useEffect(() => { if (retriesAlone) retry(); }, [retriesAlone, retry]);
 
   function chooseAudio(value: "sub" | "dub") {
     setAudio(value);
@@ -169,8 +190,6 @@ const VideoPlayerSection = () => {
   const poster = anime?.anime?.info?.poster || "";
   const title = anime?.anime?.info?.name || t.watch;
   const waiting = needDirect && direct.isLoading;
-  // Every server failed and the direct streams are answered: nothing is left to load.
-  const nothingLeft = needDirect && !direct.isLoading && choices.every((choice) => failed.includes(choice.key));
 
   let screen: React.ReactNode;
   if (!episodeData || isError || (!chosen && !waiting)) {
@@ -191,11 +210,12 @@ const VideoPlayerSection = () => {
   } else {
     // The stage stays mounted in PreRoll (the ad plays once, not again while the direct streams load).
     let content: React.ReactNode;
-    if (active?.kind === "embed") {
+    if (active?.kind === "embed" && embedShown) {
       content = (
         <div className={`${frame} relative w-full h-full`} data-ad-click="video">
           <EmbedFrame key={active.key} src={active.url} title={title} allow={EMBED_ALLOW} allowFullScreen
             referrerPolicy="origin" onLoad={() => setEmbedReady(active.key)} className="absolute inset-0 size-full border-0" />
+          {embedCovered && <div className="absolute inset-0 bg-black"><LogoLoader size="cover" /></div>}
         </div>
       );
     } else if (active?.kind === "video" && episodeData.sources[active.index]) {
@@ -221,12 +241,13 @@ const VideoPlayerSection = () => {
           />
         </div>
       );
-    } else if (nothingLeft) {
+    } else if (nothingLeft && !retriesAlone) {
       content = (
-        <div className={`${frame} grid place-items-center p-6 text-center`}>
-          <div className="flex flex-col items-center gap-3 max-w-md">
-            <AlertCircle className="h-8 w-8 text-[var(--brand)]" aria-hidden />
-            <p className="font-semibold">{t.noVideo}</p>
+        <div className={`${frame} grid place-items-center p-3 text-center sm:p-6`}>
+          <div className="flex flex-col items-center gap-2 max-w-md sm:gap-3">
+            <AlertCircle className={`h-8 w-8 text-[var(--brand)] ${busy ? "hidden sm:block" : ""}`} aria-hidden />
+            <p role="status" className="text-sm font-semibold sm:text-base">{busy ? t.busy : t.noVideo}</p>
+            {busy && <button type="button" onClick={retry} className="kit-button">{t.retry}</button>}
             <Link href={episodeData.cmsId ? `/report?title=${episodeData.cmsId}` : "/report"} className="text-sm underline text-white/75">{t.report}</Link>
           </div>
         </div>

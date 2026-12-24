@@ -28,42 +28,128 @@ export const EMBED_ALLOW = "autoplay; fullscreen; encrypted-media; picture-in-pi
 export const EMBED_TIMEOUT_MS = 10_000;
 /** A player that started (after its own Play button) and does not play in this time has no stream. */
 export const EMBED_SILENT_MS = 15_000;
+/** A player that starts this many times without EMBED_PLAYED_S seconds of video is in a loop: its video server refuses. */
+export const EMBED_MAX_STARTS = 4;
+export const EMBED_PLAYED_S = 5;
+/** One browser (all its tabs) opens EMBED_OPENS embeds in EMBED_WINDOW_MS: AniSrc refuses the videos of a connection that
+ *  opens several at once. The next ones wait for their turn behind the loading logo. */
+export const EMBED_OPENS = 1;
+export const EMBED_WINDOW_MS = 20_000;
+
+type Turn = { key: string; at: number };
+const TURNS = "embedTurns";
+
+function readTurns(now: number): Turn[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(TURNS) || "[]");
+    return (Array.isArray(list) ? (list as Turn[]) : []).filter((turn) => typeof turn?.key === "string"
+      && turn.at > now - EMBED_WINDOW_MS && turn.at < now + EMBED_WINDOW_MS * 50); // the clock of the computer can change
+  } catch {
+    return [];
+  }
+}
+
+function writeTurns(list: Turn[]) {
+  try { localStorage.setItem(TURNS, JSON.stringify(list)); } catch { /* no storage: no limit */ }
+}
+
+/** The time when this embed can open. The same embed again in its window (a reload of the page) keeps its turn.
+ *  later: it was refused, wait at least one window. */
+export function takeTurn(key: string, later = false, now = Date.now()): number {
+  const list = readTurns(now);
+  const mine = list.find((turn) => turn.key === key);
+  if (mine) return mine.at;
+  const before = list[list.length - EMBED_OPENS];
+  const at = Math.max(later ? now + EMBED_WINDOW_MS : now, before ? before.at + EMBED_WINDOW_MS : 0);
+  writeTurns([...list, { key, at }].sort((a, b) => a.at - b.at));
+  return at;
+}
+
+/** The visitor left before the turn: the next episode takes it. */
+export function releaseTurn(key: string, now = Date.now()) {
+  const list = readTurns(now);
+  if (list.some((turn) => turn.key === key && turn.at > now)) writeTurns(list.filter((turn) => turn.key !== key));
+}
+
+/** true when the embed can be on the screen (its turn came). url: "" = no embed. attempt: 1, 2... = again after a refusal. */
+export function useEmbedTurn(url: string, attempt = 0): boolean {
+  const key = url && `${url}#${attempt}`;
+  const [open, setOpen] = useState("");
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const take = () => {
+      if (live) timer = setTimeout(() => setOpen(key), Math.max(0, takeTurn(key, attempt > 0) - Date.now()));
+    };
+    const release = () => releaseTurn(key);
+    // The lock: two tabs that open at the same moment do not take the same turn.
+    if (navigator.locks) void navigator.locks.request(TURNS, take);
+    else take();
+    window.addEventListener("pagehide", release);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", release);
+      release();
+    };
+  }, [key, attempt]);
+  return !!key && open === key;
+}
 
 /** The messages of an embed that loads but has no video (its page answers 200, so onLoad is not enough). AniSrc sends:
  *  MEDIA_NOT_FOUND = no such title. Its last player starts with PLAYER_UI then PLAYER_LOADER, and sends PLAYER_EVENT when
  *  it plays; its "No stream found" screen sends nothing. Before PLAYER_UI the embed waits for the visitor (no timer).
+ *  When its video servers refuse (seen: several videos started from one connection, or a change between sub and dub), its
+ *  last player loads itself again, without end after a first picture. Each start sends PLAYER_LOADER: EMBED_MAX_STARTS
+ *  starts without progress = failed, with busy = true (the same video can play later). onCover(true) from the second start:
+ *  the owner shows the loading logo over it; onCover(false) when it really plays, or when a captcha needs the visitor.
  *  An embed that sends none of these messages is never failed here. */
-export function embedWatcher(onFail: () => void, silentMs = EMBED_SILENT_MS) {
+export function embedWatcher(onFail: (busy: boolean) => void, silentMs = EMBED_SILENT_MS,
+  onCover: (covered: boolean) => void = () => {}) {
   let started = false;
+  let starts = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = () => { clearTimeout(timer); timer = undefined; };
-  const wait = () => { stop(); timer = setTimeout(onFail, silentMs); };
+  const wait = () => { stop(); timer = setTimeout(() => onFail(false), silentMs); };
   return {
     stop,
     message(data: unknown) {
-      const { type, on } = (data && typeof data === "object" ? data : {}) as { type?: unknown; on?: unknown };
-      if (type === "MEDIA_NOT_FOUND") { stop(); onFail(); }
+      const { type, on, data: info } = (data && typeof data === "object" ? data : {}) as
+        { type?: unknown; on?: unknown; data?: { player_progress?: unknown } | null };
+      if (type === "MEDIA_NOT_FOUND") { stop(); onFail(false); }
       else if (type === "PLAYER_UI") started = true;
-      else if (type === "PLAYER_LOADER") { if (started) wait(); }
-      else if (type === "PLAYER_EVENT") stop();
-      else if (type === "VS_EXPIRED") { stop(); started = false; } // the embed loads again, with its Play button
-      else if (type === "CST_KEYS" && on && timer) wait(); // a captcha is on the screen: the visitor needs time
+      else if (type === "PLAYER_LOADER") {
+        if (!started) return;
+        starts += 1;
+        if (starts > 1) onCover(true);
+        if (starts >= EMBED_MAX_STARTS) { stop(); onFail(true); } else wait();
+      }
+      else if (type === "PLAYER_EVENT") {
+        stop();
+        if (Number(info?.player_progress) >= EMBED_PLAYED_S) { starts = 0; onCover(false); }
+      }
+      else if (type === "VS_EXPIRED") { stop(); started = false; starts = 0; onCover(false); } // the embed loads again, with its Play button
+      else if (type === "CST_KEYS" && on) { onCover(false); if (timer) wait(); } // a captcha is on the screen: the visitor needs time
     },
   };
 }
 
-/** Calls onFail when the embed on the screen says or shows that it has no video. url: "" = no embed on the screen. */
-export function useEmbedFailure(url: string, onFail: () => void) {
+/** Calls onFail when the embed on the screen says or shows that it has no video. url: "" = no embed on the screen.
+ *  Returns true while the embed starts again and again: show the loading logo over it. */
+export function useEmbedFailure(url: string, onFail: (busy: boolean) => void): boolean {
+  const [coveredUrl, setCoveredUrl] = useState("");
   const failRef = useRef(onFail);
   useEffect(() => { failRef.current = onFail; });
   useEffect(() => {
     if (!url) return;
     const { origin } = new URL(url);
-    const watcher = embedWatcher(() => failRef.current());
+    const watcher = embedWatcher((busy) => failRef.current(busy), EMBED_SILENT_MS, (covered) => setCoveredUrl(covered ? url : ""));
     const listen = (event: MessageEvent) => { if (event.origin === origin) watcher.message(event.data); };
     window.addEventListener("message", listen);
-    return () => { window.removeEventListener("message", listen); watcher.stop(); };
+    return () => { window.removeEventListener("message", listen); watcher.stop(); setCoveredUrl(""); };
   }, [url]);
+  return !!url && coveredUrl === url;
 }
 
 type RawAnswer = { embeds?: unknown; streams?: unknown; trace?: { note?: unknown }[] };
