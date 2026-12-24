@@ -48,6 +48,8 @@ Video routes — `Authorization: Bearer <PROVIDER_KEY>`:
 
 - **Embeds** are local URL builders: instant, no network. The browser tries them first (iframe) and asks the same route
   with `direct=1` only when all of them failed.
+- **Anime embeds**: the anime servers first, then the servers of `movie_finder` for the TMDB title of the same name and year
+  (season 1 or a film, `TMDB_KEY`). Our direct streams stay last.
 - **Direct streams** (the finder side) run only with `direct=1`: signed `/proxy` links through the Cloudflare Worker.
   Answers are kept `CACHE_SECONDS` (default 600) in memory. A failing extractor still answers `200` with the embeds
   and an error line in `trace`.
@@ -73,7 +75,7 @@ Errors: `400` bad id/imdb; `403` wrong/missing key; `404` unknown path; `405` wr
 | `CACHE_DIR` / `CACHE_MAX_MB` | `/data/cache` / `8000` | disk cache of the manga pictures (and `state.json`) |
 | `COOKIE_MAX_AGE` / `HARVEST_COOLDOWN` | `1500` s / `8` s | clearance lifetime / pause after a failed harvest |
 | `MANGA_PROXY` | – | optional residential proxy for the browser and the fetcher |
-| `TMDB_KEY` | – | TMDB token (the one of the TMDB API link in the CMS): the servers of the adult anime titles; without it there are none |
+| `TMDB_KEY` | – | TMDB token (the one of the TMDB API link in the CMS): the movie servers of the anime and adult anime titles; without it there are none |
 | `HENTAI_PROVIDER_TIMEOUT_MS` | `14000` | time limit of each adult anime source (then it is a trace line) |
 | `REDIS_URL` | — | optional: keeps the anime cache and the manga clearance state across restarts |
 | `PORT` | `8792` | listen port |

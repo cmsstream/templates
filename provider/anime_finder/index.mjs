@@ -1,5 +1,6 @@
 // The anime finder module of the provider: one episode of an AniList title → embeds + direct streams.
 //   embeds: embeds.mjs (AniSrc, then MegaPlay and VidNest when they have the episode: one short check, remembered)
+//   then the servers of the movie websites for the same title on TMDB (movie-servers.mjs)
 //   direct streams: sources/ (the in-process anime site providers and extractors):
 //     /episodes/{anilistId} → the providers that have the episode → the first ones that answer (3 at the same time).
 //     The streams are normalized like the movie streams (url, type, server, quality, language, headers, subtitles,
@@ -8,8 +9,11 @@
 // is asked once.
 import animeSources from "./sources/index.js";
 import { buildAnimeEmbeds, embedCheckPage, embedHasEpisode } from "./embeds.mjs";
+import { findMovieTitle, movieServers } from "./movie-servers.mjs";
 
 const MAX_PROVIDERS = 3;
+const MOVIE_TITLE_SECONDS = 24 * 3600;
+const MOVIE_WAIT_MS = 4000;
 const message = (error) => (error instanceof Error ? error.message : String(error));
 const embedTrace = (count) => ({ provider: "embeds", step: "embed", status: "ok", ms: 0, note: `${count} embed(s)` });
 const none = () => ({ start: 0, end: 0 });
@@ -93,8 +97,12 @@ function mergeEmbeds(...lists) {
  * engine: the anime sources ({ fetch(request, env) → Response }), sources/index.js by default (a fake in the tests).
  * cacheSeconds: how long a direct answer stays in memory.
  * fetchPage: reads the page of an embed for its check (a fake in the tests).
+ * tmdbKey: the TMDB token (TMDB_KEY); without it there are no movie servers. movieTitle: a fake in the tests.
  */
-export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, log = () => {}, fetchPage = fetch } = {}) {
+export function createAnimeFinder({
+  engine = animeSources, cacheSeconds = 600, log = () => {}, fetchPage = fetch, tmdbKey = "",
+  movieTitle = (anilistId) => findMovieTitle(anilistId, { key: tmdbKey }),
+} = {}) {
   const cache = new Map();
   const inflight = new Map();
 
@@ -108,14 +116,14 @@ export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, l
     return response.json();
   }
 
-  async function remembered(cacheKey, work) {
+  async function remembered(cacheKey, work, seconds = cacheSeconds) {
     const saved = cache.get(cacheKey);
     if (saved && saved.until > Date.now()) return saved.answer;
     if (inflight.has(cacheKey)) return inflight.get(cacheKey);
     const run = (async () => {
       const answer = await work();
       if (cache.size > 500) cache.clear();
-      cache.set(cacheKey, { until: Date.now() + cacheSeconds * 1000, answer });
+      cache.set(cacheKey, { until: Date.now() + seconds * 1000, answer });
       return answer;
     })().finally(() => inflight.delete(cacheKey));
     inflight.set(cacheKey, run);
@@ -215,9 +223,21 @@ export function createAnimeFinder({ engine = animeSources, cacheSeconds = 600, l
     return checked.filter(Boolean);
   }
 
+  /** The movie servers of the episode. A slow answer is ready for the next question; an error is not remembered. */
+  async function moviesFor({ anilistId, episode }) {
+    if (!tmdbKey) return [];
+    let timer;
+    const found = await Promise.race([
+      remembered(`tmdb:${anilistId}`, () => movieTitle(anilistId), MOVIE_TITLE_SECONDS),
+      new Promise((done) => { timer = setTimeout(done, MOVIE_WAIT_MS, null); }),
+    ]).catch((error) => { log(`anime_finder tmdb ${anilistId} → error: ${message(error)}`); return null; })
+      .finally(() => clearTimeout(timer));
+    return movieServers(found, episode);
+  }
+
   /** question: { kind: "anime", anilistId, episode, audio: "sub" | "dub" }. */
   async function answer(question, { direct = false } = {}) {
-    const embeds = await embedsFor(question);
+    const embeds = (await Promise.all([embedsFor(question), moviesFor(question)])).flat();
     const summary = embedTrace(embeds.length);
     const base = { status: "ok", kind: "anime", cmsId: question.anilistId, audio: question.audio };
     if (!direct) {

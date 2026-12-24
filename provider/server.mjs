@@ -177,6 +177,7 @@ if (isMain) {
     key,
     mangaKey: process.env.MANGA_MEDIA_KEY || process.env.MEDIA_KEY || key,
     cacheSeconds: Number(process.env.CACHE_SECONDS || 600),
+    anime: { tmdbKey: process.env.TMDB_KEY || "" },
     adult: { sourceTimeoutMs: Number(process.env.HENTAI_PROVIDER_TIMEOUT_MS || 14_000), tmdbKey: process.env.TMDB_KEY || "" },
     manga: {
       apiBase: process.env.MANGA_API_BASE || "https://mangadot.net",

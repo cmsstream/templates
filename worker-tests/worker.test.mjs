@@ -75,6 +75,7 @@ beforeEach(() => {
       const { variables } = JSON.parse(init.body);
       if (variables.id === 21) return Response.json({ data: { Media: ONE_PIECE } });
       if (variables.id === 5) return Response.json({ data: { Media: { ...ONE_PIECE, id: 5, nextAiringEpisode: null, episodes: 0 } } });
+      if ([113425, 110270, 666].includes(variables.id)) return Response.json({ data: { Media: { ...ONE_PIECE, id: variables.id, isAdult: true } } });
       if (variables.page) return Response.json({ data: { Page: { media: [ONE_PIECE, { id: 999, title: { romaji: "Hidden" } }] } } });
       return Response.json({ data: { Media: null } });
     }
@@ -136,6 +137,11 @@ test("a title page: text, episodes as links, JSON-LD; hidden title 410; no episo
   assert.match(await hidden.text(), /<meta name="robots" content="noindex"\/>/);
   assert.match(await (await get("/anime/5")).text(), /content="noindex"/);
   assert.equal((await get("/anime/777")).status, 404); // AniList has no such title
+});
+
+test("Redo of Healer and Interspecies Reviewers are normal titles; another 18+ title stays 404", async () => {
+  for (const id of [113425, 110270]) assert.equal((await get(`/anime/${id}`)).status, 200);
+  assert.equal((await get("/anime/666")).status, 404);
 });
 
 test("an anime website with a catalog key (MyAnimeList): the title and episode pages still open", async () => {

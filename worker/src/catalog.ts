@@ -11,6 +11,9 @@ export type Title = {
   nextAiringEpisode?: { episode: number } | null; isAdult?: boolean;
 };
 
+/** 18+ on AniList, but shown as normal titles on the anime websites (the same list as src/lib/normal-titles.ts of ANIME). */
+export const NORMAL_TITLES = [113425, 110270]; // Redo of Healer, Interspecies Reviewers
+
 export type Cache = {
   match(key: string): Promise<Response | undefined>; put(key: string, value: Response): Promise<void>;
   old?(key: string): Promise<Response | undefined>; // with Redis (redis.ts): an old answer, when the catalog does not answer

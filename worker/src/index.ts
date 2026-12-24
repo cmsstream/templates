@@ -12,7 +12,7 @@
 //                       text and links of the page (Google reads them first, then the app starts)
 import type { Site } from "../../kit/cms";
 import { blogResponse, indexNowProof, isBlog } from "./blog";
-import { cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
+import { NORMAL_TITLES, cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
 import { handleCatalog, handleMangaProvider, handleMedia, type Relay } from "./keyed";
 import { isMovies, movieLinks, moviesPage } from "./movies";
 import { hasTitles, titlePaths, titlesPage } from "./titles";
@@ -128,7 +128,7 @@ async function pageInfo(site: Site, url: URL, cache: Cache, ask?: typeof fetch, 
     if (hiddenTitle(site, id)) return 410;
     const title = await titleOf(id, cache, ask);
     if (title === undefined) return otherPage(site, path, false); // no catalog now: the browser loads the title
-    if (!title || (title.isAdult && site.age_group !== "18")) return 404;
+    if (!title || (title.isAdult && site.age_group !== "18" && !NORMAL_TITLES.includes(title.id))) return 404;
     return titlePage(site, title);
   }
   if (path === "/anime/watch") {

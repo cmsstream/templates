@@ -1,4 +1,5 @@
 import { malEpisodes } from "@/lib/mal";
+import { NORMAL_TITLES, withNormalTitles } from "@/lib/normal-titles";
 import { redisGet, redisSet } from "@/lib/redis";
 import { sourceEpisodes } from "@/lib/source-episodes";
 import type { Site } from "@/kit/cms";
@@ -220,7 +221,7 @@ export function normalizeMediaList(raw: any): MediaList {
     genres: Array.isArray(raw?.genres) ? raw.genres : [],
     source: raw?.source || null,
     countryOfOrigin: raw?.countryOfOrigin || "JP",
-    isAdult: Boolean(raw?.isAdult),
+    isAdult: Boolean(raw?.isAdult) && !NORMAL_TITLES.includes(Number(raw?.id)),
     studios: {
       nodes: Array.isArray(raw?.studios?.nodes) ? raw.studios.nodes : [],
     },
@@ -258,6 +259,7 @@ export async function fetchMediaPage(options: {
       $genre_in: [String]
       $tag_in: [String]
       $search: String
+      $normal: [Int]
     ) {
       Page(page: $page, perPage: $perPage) {
         pageInfo {
@@ -281,6 +283,37 @@ export async function fetchMediaPage(options: {
           ...MediaListFields
         }
       }
+      order: Page(page: $page, perPage: $perPage) {
+        media(
+          type: ANIME
+          sort: $sort
+          status: $status
+          season: $season
+          seasonYear: $seasonYear
+          format: $format
+          genre_in: $genre_in
+          tag_in: $tag_in
+          search: $search
+        ) {
+          id
+        }
+      }
+      normal: Page(page: 1, perPage: 5) {
+        media(
+          type: ANIME
+          id_in: $normal
+          sort: $sort
+          status: $status
+          season: $season
+          seasonYear: $seasonYear
+          format: $format
+          genre_in: $genre_in
+          tag_in: $tag_in
+          search: $search
+        ) {
+          ...MediaListFields
+        }
+      }
     }
   `;
 
@@ -288,6 +321,7 @@ export async function fetchMediaPage(options: {
     page,
     perPage,
     sort: options.sort?.length ? options.sort : ["POPULARITY_DESC"],
+    normal: NORMAL_TITLES,
   };
   if (options.status) variables.status = options.status;
   if (options.season) variables.season = options.season;
@@ -299,9 +333,10 @@ export async function fetchMediaPage(options: {
 
   const data = await anilistQuery(query, variables);
   const pageInfo = data?.Page?.pageInfo || {};
-  const media = (data?.Page?.media || [])
-    .map(normalizeMediaList)
-    .filter((m: MediaList) => !m.isAdult);
+  const listOf = (raw: any): MediaList[] =>
+    (raw?.media || []).map(normalizeMediaList).filter((m: MediaList) => !m.isAdult);
+  const order = (data?.order?.media || []).map((m: any) => Number(m?.id));
+  const media = withNormalTitles(listOf(data?.Page), listOf(data?.normal), order);
 
   return {
     page: pageInfo.currentPage || page,
