@@ -71,4 +71,6 @@ export const ru: Words = {
   reviews: "Отзывы",
   readOnAniList: "Читать на AniList",
   home: "Главная",
+  share: "Поделиться", copyLink: "Скопировать ссылку", linkCopied: "Ссылка скопирована", copiedFor: "Ссылка скопирована. Вставьте её в {network}.",
+  openNetwork: "Открыть {network}", copyByHand: "Браузер не скопировал ссылку. Выделите её здесь и скопируйте:",
 };

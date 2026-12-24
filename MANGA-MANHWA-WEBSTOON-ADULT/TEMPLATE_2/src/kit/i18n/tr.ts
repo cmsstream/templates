@@ -71,4 +71,6 @@ export const tr: Words = {
   reviews: "İncelemeler",
   readOnAniList: "AniList'te oku",
   home: "Ana sayfa",
+  share: "Paylaş", copyLink: "Bağlantıyı kopyala", linkCopied: "Bağlantı kopyalandı", copiedFor: "Bağlantı kopyalandı. {network} içine yapıştırın.",
+  openNetwork: "{network} uygulamasını aç", copyByHand: "Tarayıcınız bağlantıyı kopyalamadı. Buradan seçip kopyalayın:",
 };

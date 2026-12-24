@@ -12,6 +12,8 @@ import { Down } from "@/components/lib/state";
 import { Toolbar } from "@/components/lib/toolbar";
 import { Reader } from "@/components/reader/reader";
 import type { Site } from "@/kit/cms";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { formatDate } from "@/lib/format";
 import { fill, href, one, type SP } from "@/lib/params";
 import { siteWords } from "@/lib/site-words";
@@ -92,6 +94,7 @@ export function UnitView({ site, id, unit, found, sp }: { site: Site; id: string
             <div className="lb-actions">
               <Link href={`${own}?read=1`} className="lb-btn" data-primary><BookOpen size={16} aria-hidden="true" />{w.read}</Link>
               <SaveButton item={{ id: title.id, title: title.name, poster: title.cover }} label={w.save} savedLabel={w.saved} />
+              <ShareMenu t={shareWords(t)} title={heading} className="lb-btn" />
               <Link href={reportHref} className="lb-btn"><Flag size={16} aria-hidden="true" /><span className="lb-btn-text">{w.reportShort}</span></Link>
             </div>
             {data.text && <Fold text={data.text} more={t.showMore} less={w.showLess} />}

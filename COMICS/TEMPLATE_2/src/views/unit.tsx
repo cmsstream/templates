@@ -6,6 +6,8 @@ import { HistoryMark } from "@/components/history-mark";
 import { Reader } from "@/components/reader";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { dateText } from "@/lib/format";
 import { myWords } from "@/lib/words";
 
@@ -46,9 +48,12 @@ export function UnitView({ site, id, unit, data }: { site: Site; id: string; uni
         <Link href={`/title/${id}`} className="inline-flex min-h-11 items-center gap-1 rounded-full pe-3 text-sm font-semibold hover:underline">
           <ChevronLeft size={18} className="rtl:rotate-180" aria-hidden="true" /><span className="truncate" title={title.name} dir="auto">{title.name}</span>
         </Link>
-        <Link href={`/report?title=${title.catalogId}&catalog=${title.catalog}`} className="inline-flex min-h-9 items-center gap-1.5 px-2 text-sm text-muted-foreground hover:underline">
-          <Flag size={14} aria-hidden="true" />{t.report}
-        </Link>
+        <span className="flex flex-wrap items-center gap-2">
+          <ShareMenu t={shareWords(t)} title={heading} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold hover:bg-secondary" />
+          <Link href={`/report?title=${title.catalogId}&catalog=${title.catalog}`} className="inline-flex min-h-9 items-center gap-1.5 px-2 text-sm text-muted-foreground hover:underline">
+            <Flag size={14} aria-hidden="true" />{t.report}
+          </Link>
+        </span>
       </nav>
       <h1 className="mb-4 text-2xl font-extrabold md:text-3xl" dir="auto">{heading}{row.name ? <span className="block text-base font-semibold text-muted-foreground" dir="auto">{row.name}</span> : null}</h1>
       <Reader pages={[]} titleId={id} current={unit} prev={prev} next={next} cover={cover} label={heading}

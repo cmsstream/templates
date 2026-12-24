@@ -11,6 +11,8 @@ import { WideToggle } from "@/components/wide-toggle";
 import { number, scoreText } from "@/lib/format";
 import { hrefOf } from "@/lib/params";
 import { enumWord, fill } from "@/lib/words";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 
 /** The watch layout: player, episode strip, facts and description on the left; the series on the right; similar titles below. */
 export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; labels: Labels }) {
@@ -98,6 +100,7 @@ export function Watch({ title, unit, labels }: { title: Details; unit?: Unit; la
           </ul>
           <div className="flex flex-wrap items-center gap-2">
             <SaveButton variant="pill" item={{ id: title.id, title: title.name, poster: title.cover }} />
+            <ShareMenu t={shareWords(t)} title={unit ? `${title.name} - ${t.episode} ${unit.number}` : title.name} className={control} />
           </div>
           {title.tags.length + title.genres.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label={t.genres}>

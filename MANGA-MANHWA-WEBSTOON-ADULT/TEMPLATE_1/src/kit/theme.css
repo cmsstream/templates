@@ -78,6 +78,58 @@
 .kit-language-item img { height: 0.75rem; width: 1.125rem; flex-shrink: 0; border-radius: 2px; object-fit: cover; }
 .kit-language-check { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--brand, #fff); }
 
+/* The share button and its list (share-menu.tsx). The list is a popover: it is placed on the screen, not in its parent.
+   ".kit-share" first: the rules of a template for the buttons around it do not change the list. */
+.kit-share { display: inline-flex; flex-shrink: 0; max-width: 100%; }
+.kit-share > button { flex: 1 1 auto; cursor: pointer; }
+.kit-share-face { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.kit-share-face svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+.kit-share .kit-share-menu {
+  position: fixed; inset: auto; z-index: 90; box-sizing: border-box; margin: 0; padding: 0.375rem;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.125rem;
+  width: 20rem; max-width: calc(100vw - 1rem); height: auto; max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 0.875rem; border: 1px solid var(--kit-border); background: var(--kit-surface); color: var(--kit-text);
+  box-shadow: 0 18px 45px rgb(0 0 0 / 0.45);
+  font-family: var(--font-body, inherit); font-size: 0.875rem; font-weight: 600; font-style: normal; line-height: 1.3;
+  text-align: start; text-transform: none; letter-spacing: normal; white-space: normal;
+}
+.kit-share .kit-share-item {
+  display: flex; align-items: center; gap: 0.625rem; box-sizing: border-box; min-width: 0; min-height: 2.75rem; padding: 0.375rem 0.5rem;
+  border: 0; border-radius: 0.625rem; background: transparent; color: inherit; opacity: 1; cursor: pointer;
+  font: inherit; text-align: start; text-decoration: none;
+}
+.kit-share .kit-share-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.kit-share .kit-share-item:hover { background: var(--kit-surface-2); }
+.kit-share .kit-share-menu :is(a, button, input):focus-visible { outline: 2px solid var(--kit-text); outline-offset: -2px; }
+.kit-share .kit-share-copy { grid-column: 1 / -1; }
+.kit-share .kit-share-tile {
+  display: inline-grid; place-items: center; width: 1.875rem; height: 1.875rem; flex-shrink: 0; border-radius: 0.5rem;
+  background: var(--network, var(--kit-surface-2)); color: #ffffff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.kit-share .kit-share-tile svg { display: block; width: 1.125rem; height: 1.125rem; }
+.kit-share .kit-share-tile[data-network="copy"] { color: inherit; box-shadow: none; }
+.kit-share .kit-share-tile[data-network="done"] { --network: var(--brand); color: var(--brand-ink); box-shadow: none; }
+/* The own colors of the networks. */
+.kit-share .kit-share-tile[data-network="whatsapp"] { --network: #25d366; }
+.kit-share .kit-share-tile[data-network="facebook"] { --network: #0866ff; }
+.kit-share .kit-share-tile[data-network="x"], .kit-share .kit-share-tile[data-network="tiktok"] { --network: #000000; }
+.kit-share .kit-share-tile[data-network="telegram"] { --network: #26a5e4; }
+.kit-share .kit-share-tile[data-network="reddit"] { --network: #ff4500; }
+.kit-share .kit-share-tile[data-network="pinterest"] { --network: #bd081c; }
+.kit-share .kit-share-tile[data-network="instagram"] { --network: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af); }
+.kit-share .kit-share-tile[data-network="youtube"] { --network: #ff0000; }
+.kit-share .kit-share-tile[data-network="discord"] { --network: #5865f2; }
+.kit-share .kit-share-note { grid-column: 1 / -1; padding: 0.5rem 0.5rem 0.25rem; font-weight: 500; }
+.kit-share .kit-share-note:empty, .kit-share .kit-share-note:has(> .sr-only) { padding: 0; }
+.kit-share .kit-share-field {
+  grid-column: 1 / -1; box-sizing: border-box; width: auto; min-width: 0; min-height: 2.75rem; margin: 0.25rem 0.5rem; padding: 0 0.75rem;
+  border: 1px solid var(--kit-muted); border-radius: 0.5rem; background: var(--kit-bg); color: var(--kit-text); font: inherit; font-size: 1rem;
+}
+.kit-share .kit-share-open {
+  grid-column: 1 / -1; display: inline-flex; align-items: center; justify-self: start; min-height: 2.75rem; padding: 0 0.5rem;
+  color: inherit; text-decoration: underline; text-underline-offset: 0.2em; border-radius: 0.625rem;
+}
+
 /* ADR-002 styles (styles.ts): only when the website has a style (<html data-style>). A website without a style keeps
    its look. Templates use these variables for cards, buttons and titles: --kit-radius, --kit-border-width,
    --kit-border-color, --kit-shadow, --kit-blur, --font-heading, --font-body, --heading-*, --kit-motion. */

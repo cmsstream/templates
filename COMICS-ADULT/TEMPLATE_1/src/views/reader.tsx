@@ -6,6 +6,8 @@ import { Stage } from "@/components/cf/stage";
 import { Track } from "@/components/cf/track";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { fmtDate, issueNumber } from "@/lib/cf";
 import { myWords } from "@/lib/words";
 
@@ -58,6 +60,7 @@ export function ReaderView({ site, id, unit, data }: { site: Site; id: string; u
         <p className="cf-label"><Link href={base} title={series.name} dir="auto">{series.name}</Link></p>
         <h1 dir="auto">{heading}</h1>
         {date && <time dateTime={one.date} className="cf-muted">{date}</time>}
+        <ShareMenu t={shareWords(t)} title={`${series.name} ${heading}`} className="cf-btn cf-btn-quiet" />
       </header>
 
       <ReaderNav hrefs={hrefs} options={options} current={unit} base={base} keys />

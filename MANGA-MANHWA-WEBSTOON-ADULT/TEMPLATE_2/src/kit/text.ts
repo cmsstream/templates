@@ -72,6 +72,8 @@ const en = {
   reviews: "Reviews",
   readOnAniList: "Read on AniList",
   home: "Home",
+  share: "Share", copyLink: "Copy link", linkCopied: "Link copied", copiedFor: "The link is copied. Paste it in {network}.",
+  openNetwork: "Open {network}", copyByHand: "Your browser did not copy the link. Select it here and copy it:",
 };
 export type Words = typeof en;
 const fr: Words = {
@@ -145,6 +147,8 @@ const fr: Words = {
   reviews: "Critiques",
   readOnAniList: "Lire sur AniList",
   home: "Accueil",
+  share: "Partager", copyLink: "Copier le lien", linkCopied: "Lien copié", copiedFor: "Le lien est copié. Collez-le dans {network}.",
+  openNetwork: "Ouvrir {network}", copyByHand: "Votre navigateur n'a pas copié le lien. Sélectionnez-le ici et copiez-le :",
 };
 const ar: Words = {
   search: "بحث", searchFor: "ابحث عن عنوان", find: "ابحث", popular: "الأكثر شعبية الآن", results: "نتائج البحث عن",
@@ -217,6 +221,8 @@ const ar: Words = {
   reviews: "المراجعات",
   readOnAniList: "اقرأ على AniList",
   home: "الرئيسية",
+  share: "مشاركة", copyLink: "نسخ الرابط", linkCopied: "تم نسخ الرابط", copiedFor: "تم نسخ الرابط. الصقه في {network}.",
+  openNetwork: "فتح {network}", copyByHand: "لم ينسخ المتصفح الرابط. حدّده هنا وانسخه:",
 };
 import { de } from "./i18n/de";
 import { nl } from "./i18n/nl";

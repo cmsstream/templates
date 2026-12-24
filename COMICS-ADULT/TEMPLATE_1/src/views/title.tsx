@@ -7,6 +7,8 @@ import { SeriesRow } from "@/components/cf/series-row";
 import { Track } from "@/components/cf/track";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { fmtDate, fmtNumber, href, issueNumber } from "@/lib/cf";
 import { myWords } from "@/lib/words";
 
@@ -62,6 +64,7 @@ export function TitleView({ site, id, data, pictures }: { site: Site; id: string
             {first && <Link href={`${to}/${first.id}`} className="cf-btn cf-btn-primary"><StepBack size={18} className="rtl:rotate-180" aria-hidden />{w.firstIssue}</Link>}
             {last && last.id !== first?.id && <Link href={`${to}/${last.id}`} className="cf-btn">{w.newestIssue}<StepForward size={18} className="rtl:rotate-180" aria-hidden /></Link>}
             <SaveButton id={title.id} title={title.name} poster={title.cover} />
+            <ShareMenu t={shareWords(t)} title={title.name} className="cf-btn" />
             <Link href={`/report?title=${title.catalogId}&catalog=${title.catalog}`} className="cf-btn cf-btn-quiet"><Flag size={16} aria-hidden />{t.report}</Link>
           </div>
           {title.text ? <p className="cf-bubble" dir="auto">{title.text}</p> : null}

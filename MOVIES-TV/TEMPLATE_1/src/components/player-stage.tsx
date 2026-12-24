@@ -10,6 +10,7 @@ import { EmbedFrame, useBuffering } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
 import { EMBED_ALLOW, useWatchSource } from "@/kit/watch-source";
+import { ShareMenu } from "@/kit/share-menu";
 
 type Props = {
   workers: string[]; streamPath: string; poster?: string; title: string; subtitle: string; backHref: string; reportHref: string;
@@ -152,6 +153,7 @@ export function PlayerStage({ workers, streamPath, poster = "", title, subtitle,
         )}
         <SourceMenu choices={choices} value={chosen} onChange={choose} label={t.server} placement="up" />
         <span className="ms-auto flex items-center gap-1">
+          <ShareMenu t={t} title={subtitle ? `${title} - ${subtitle}` : title} className={bar} compact />
           <Link href={reportHref} prefetch={false} className={bar} aria-label={t.report} title={t.report}><Flag className="size-5" aria-hidden="true" /></Link>
           <button type="button" aria-label={m.fullscreen} title={m.fullscreen} className={bar}
             onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen?.())}>

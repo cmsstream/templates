@@ -8,6 +8,8 @@ import { Track } from "@/components/track";
 import { WatchPlayer } from "@/components/watch-player";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { line, minutesText } from "@/lib/format";
 import { myWords } from "@/lib/words";
 
@@ -70,6 +72,7 @@ export function WatchView({ data, language, episode, workers = [] }: {
             {next && <Link href={link(next)} className="mag-link">{t.nextShort} <ArrowRight size={14} aria-hidden="true" className="rtl:rotate-180" /></Link>}
             <span style={{ marginInlineStart: "auto", display: "flex", gap: "1.5rem", flexWrap: "wrap" }}>
               <FavButton id={title.id} title={title.name} poster={title.cover} />
+              <ShareMenu t={shareWords(t)} title={unit ? `${title.name} - ${t.episode} ${unit.number}` : title.name} className="mag-link mag-small-caps" />
               <Link href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${title.catalog}`} className="mag-link mag-small-caps">{t.report}</Link>
             </span>
           </div>

@@ -5,6 +5,8 @@ import { ReaderStage, type ReaderPage } from "@/components/eh/reader-stage";
 import { Track } from "@/components/eh/track";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { myWords } from "@/lib/words";
 
 /** The title of the chapter. "down": the catalog does not answer. null: unknown or hidden title. */
@@ -66,6 +68,7 @@ export function ReaderView({ site, id, unit, data: title, pages }: { site: Site;
         {nav("bottom")}
       </div>
       <p className="eh-crumb">
+        <ShareMenu t={shareWords(t)} title={`${title.name} - ${m.chapterWord} ${current.number}`} className="eh-btn" />{" "}
         <Link className="eh-linkish" prefetch={false} href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}>{m.reportTitle}</Link>
       </p>
     </div>

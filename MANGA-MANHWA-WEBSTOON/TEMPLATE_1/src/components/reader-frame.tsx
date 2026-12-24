@@ -6,6 +6,7 @@ import Link from "@/components/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, List, SlidersHorizontal, X } from "lucide-react";
 import { useSite } from "@/components/site-context";
 import { myWords } from "@/lib/words";
+import { ShareMenu } from "@/kit/share-menu";
 
 export type EpisodeLink = { href: string; label: string; current: boolean };
 type Width = "narrow" | "wide" | "full";
@@ -76,6 +77,7 @@ export function ReaderFrame({ titleName, titleHref, number, prev, next, episodes
           </div>
           {nav(prev, w.prevEpisode, <ChevronLeft size={22} className="rtl:rotate-180" aria-hidden="true" />)}
           {nav(next, w.nextEpisode, <ChevronRight size={22} className="rtl:rotate-180" aria-hidden="true" />)}
+          <ShareMenu t={t} title={`${titleName} - ${w.episodeN.replace("{n}", number)}`} className={icon} compact />
           <button type="button" className={icon} aria-label={w.allEpisodes} title={w.allEpisodes} onClick={() => drawer.current?.showModal()}><List size={20} aria-hidden="true" /></button>
           <div className="relative">
             <button type="button" className={icon} aria-label={w.readerSettings} title={w.readerSettings} aria-expanded={settings} aria-controls="reader-settings" onClick={() => setSettings((s) => !s)}>

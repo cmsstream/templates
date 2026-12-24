@@ -71,4 +71,6 @@ export const fi: Words = {
   reviews: "Arvostelut",
   readOnAniList: "Lue AniListissä",
   home: "Etusivu",
+  share: "Jaa", copyLink: "Kopioi linkki", linkCopied: "Linkki kopioitu", copiedFor: "Linkki on kopioitu. Liitä se palveluun {network}.",
+  openNetwork: "Avaa {network}", copyByHand: "Selain ei kopioinut linkkiä. Valitse se tästä ja kopioi se:",
 };

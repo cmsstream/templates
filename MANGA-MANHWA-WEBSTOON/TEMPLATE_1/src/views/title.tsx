@@ -2,6 +2,8 @@ import Link from "@/components/link";
 import { CatalogDown, details, pathOf, type Details, type Title } from "@/catalog";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { Container, Down, Empty, Pager, SectionHead } from "@/components/parts";
 import { FavoriteButton } from "@/components/favorite-button";
 import { HistoryTracker } from "@/components/history-tracker";
@@ -93,6 +95,8 @@ export function TitleView({ site, title, order, page: pageNumber }: { site: Site
               {first ? <Link href={unitPath(title.id, first)} data-ad-click="episode" className="kit-button !h-12 min-w-0 flex-1 !rounded-full text-center">{w.readFirst}</Link>
                 : <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-secondary px-4 text-sm font-bold text-muted-foreground">{t.noEpisodes}</span>}
               <FavoriteButton id={title.id} title={title.name} poster={title.cover} />
+              <ShareMenu t={shareWords(t)} title={title.name} compact
+                className="inline-grid size-12 shrink-0 place-items-center rounded-full border border-border bg-background hover:bg-secondary focus-visible:outline-2 focus-visible:outline-[var(--brand)]" />
             </div>
             <ResumeButton id={title.id} units={title.units.map((u) => u.id)} />
             {title.text && (

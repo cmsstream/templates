@@ -128,3 +128,4 @@ main { flex: 1; }
 .bk-prose hr { border: 0; border-top: 1px solid var(--kit-border); margin: 2.5rem 0; }
 .bk-prose > :last-child { margin-bottom: 0; }
 #bk-ad:empty { display: none; }
+.bk-page .bk-share { max-width: var(--bk-measure); margin: 2rem auto 0; }

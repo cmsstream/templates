@@ -71,4 +71,6 @@ export const nb: Words = {
   reviews: "Anmeldelser",
   readOnAniList: "Les på AniList",
   home: "Hjem",
+  share: "Del", copyLink: "Kopier lenken", linkCopied: "Lenken er kopiert", copiedFor: "Lenken er kopiert. Lim den inn i {network}.",
+  openNetwork: "Åpne {network}", copyByHand: "Nettleseren kopierte ikke lenken. Merk den her og kopier den:",
 };

@@ -8,6 +8,8 @@ import { Still } from "@/components/still";
 import { Track } from "@/components/track";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { day, line, minutesText } from "@/lib/format";
 import { myWords } from "@/lib/words";
 
@@ -79,6 +81,7 @@ export function TitleView({ data, language }: { data: TitleData; language: strin
           <Credits title={title} genreIds={genreIds} t={t} w={w} language={language} />
           <p style={{ marginTop: "1.5rem", display: "flex", flexDirection: "column", gap: "0.35rem", alignItems: "flex-start" }}>
             <FavButton id={title.id} title={title.name} poster={title.cover} />
+            <ShareMenu t={shareWords(t)} title={title.name} className="mag-link mag-small-caps" />
             <Link href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${title.catalog}`} className="mag-link mag-small-caps">{t.report}</Link>
           </p>
         </aside>

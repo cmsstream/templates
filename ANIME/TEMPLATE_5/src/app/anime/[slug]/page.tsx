@@ -32,6 +32,7 @@ import Loading from "@/app/loading";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
 import type { Words } from "@/kit/text";
+import { ShareMenu } from "@/kit/share-menu";
 
 const selectOptionsFor = (t: Words): ISelectOptions[] => [
   {
@@ -145,6 +146,8 @@ const Page = () => {
               <Heart className="h-5 w-5" fill={isFavorite(favoriteId) ? "var(--brand)" : "none"}
                 stroke={isFavorite(favoriteId) ? "var(--brand)" : "currentColor"} aria-hidden />
             </button>
+            <ShareMenu t={t} title={info.name} compact
+              className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border hover:bg-secondary" />
           </div>
           <div className="max-w-[68ch] leading-relaxed text-[var(--kit-text)]/85">{parse(info.description || "")}</div>
           <dl className="max-w-[68ch] divide-y divide-border border-y border-border text-sm">

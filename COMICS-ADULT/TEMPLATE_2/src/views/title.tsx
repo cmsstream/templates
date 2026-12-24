@@ -13,6 +13,8 @@ import { Shelf } from "@/components/lib/shelf";
 import { Down } from "@/components/lib/state";
 import { Toolbar } from "@/components/lib/toolbar";
 import type { Site } from "@/kit/cms";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { formatDate, formatNumber } from "@/lib/format";
 import { fill, href, one, type SP } from "@/lib/params";
 import { siteWords } from "@/lib/site-words";
@@ -79,6 +81,7 @@ export function TitleView({ site, id, title, sp }: { site: Site; id: string; tit
             <div className="lb-actions">
               {units[0] && <Link href={`${own}?read=first`} className="lb-btn" data-primary><BookOpen size={16} aria-hidden="true" />{w.readFirst}</Link>}
               <SaveButton item={item} label={w.save} savedLabel={w.saved} />
+              <ShareMenu t={shareWords(t)} title={title.name} className="lb-btn" />
               <Link href={href("/report", { title: title.catalogId, catalog: title.catalog })} className="lb-btn"><Flag size={16} aria-hidden="true" /><span className="lb-btn-text">{w.reportShort}</span></Link>
             </div>
             {title.text && <Fold text={title.text} more={t.showMore} less={w.showLess} />}

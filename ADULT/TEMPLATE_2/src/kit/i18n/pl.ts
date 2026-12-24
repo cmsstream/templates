@@ -71,4 +71,6 @@ export const pl: Words = {
   reviews: "Recenzje",
   readOnAniList: "Czytaj na AniList",
   home: "Strona główna",
+  share: "Udostępnij", copyLink: "Kopiuj link", linkCopied: "Skopiowano link", copiedFor: "Link jest skopiowany. Wklej go w {network}.",
+  openNetwork: "Otwórz {network}", copyByHand: "Przeglądarka nie skopiowała linku. Zaznacz go tutaj i skopiuj:",
 };

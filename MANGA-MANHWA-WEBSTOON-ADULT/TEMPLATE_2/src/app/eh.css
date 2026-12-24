@@ -44,6 +44,7 @@
 .eh-box-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; justify-content: space-between; padding: 0.4rem 0.75rem; background: var(--eh-head); border-block-end: 1px solid var(--eh-line); }
 .eh-box-head h2 { margin: 0; font-size: 0.9rem; }
 .eh-crumb { margin: 0; }
+.eh-crumb .kit-share { margin-inline-end: 0.5rem; }
 .eh-crumb a, .eh-linkish { color: var(--eh-link); text-decoration: underline; display: inline-flex; align-items: center; min-block-size: 1.5rem; }
 .eh-empty { display: grid; gap: 0.6rem; justify-items: start; }
 .eh-empty p { margin: 0; }

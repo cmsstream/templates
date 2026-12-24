@@ -32,6 +32,7 @@ import Loading from "@/app/loading";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
 import type { Words } from "@/kit/text";
+import { ShareMenu } from "@/kit/share-menu";
 
 const selectOptionsFor = (t: Words): ISelectOptions[] => [
   {
@@ -131,7 +132,7 @@ const Page = () => {
             className="w-[160px] shrink-0 sm:w-[200px] lg:w-full" />
           <div className="flex flex-col gap-3">
             <WatchButton />
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {auth && (
                 <Select placeholder={t.addToList} value={selected || normalizeStatus(bookmarks?.[0]?.status)}
                   options={SelectOptions} onChange={handleSelect} placeholderIcon={Heart} />
@@ -147,6 +148,8 @@ const Page = () => {
                 <Heart className="h-5 w-5" fill={isFavorite(favoriteId) ? "var(--brand)" : "none"}
                   stroke={isFavorite(favoriteId) ? "var(--brand)" : "currentColor"} aria-hidden />
               </button>
+              <ShareMenu t={t} title={info.name} compact
+                className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border hover:bg-secondary" />
             </div>
             <WatchTrailer videoHref={info.promotionalVideos[0]?.source} />
           </div>

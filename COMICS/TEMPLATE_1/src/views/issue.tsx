@@ -7,6 +7,8 @@ import { ReaderStage } from "@/components/reader-stage";
 import { Track } from "@/components/track";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { dateText, href, issueSort, searchOf } from "@/lib/format";
 import { fill, myWords, roleWord } from "@/lib/words";
 
@@ -75,6 +77,7 @@ export function IssueView({ site, id, unit, data, read }: { site: Site; id: stri
           <div className="cx-big-cover"><Cover src={found.image} alt={label} eager width={440} height={660} /></div>
           <div className="mt-5 flex max-w-[22rem] flex-wrap gap-3">
             <Link href={href(here, { read: 1 })} className="cx-btn"><BookOpen size={18} aria-hidden="true" />{w.readNow}</Link>
+            <ShareMenu t={shareWords(t)} title={label} className="cx-btn cx-btn-ghost" />
             <Link href={`/report?title=${series.catalogId}&catalog=${series.catalog}`} className="cx-btn cx-btn-ghost"><Flag size={16} aria-hidden="true" />{t.report}</Link>
           </div>
         </div>

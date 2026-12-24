@@ -8,6 +8,8 @@ import { Mini, unitPath } from "@/components/post";
 import { Track } from "@/components/track";
 import { Crumbs, Fold, Notice } from "@/components/ui";
 import type { Site } from "@/kit/cms";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { ctxOf } from "@/lib/ctx";
 import { loadTitle } from "@/views/title";
 
@@ -48,6 +50,7 @@ export function EpisodeView({ site, id, unit, data }: { site: Site; id: string; 
         {bar(before, w.previousEpisode, "start")}
         <a className="cb-btn cb-ghost" href={`${pathOf(title)}#episodes`}><List size={16} aria-hidden="true" />{t.backToTitle}</a>
         {bar(after, w.nextEpisode, "end")}
+        <ShareMenu t={shareWords(t)} title={`${title.name} - ${label}`} className="cb-btn cb-ghost" />
       </PlayerStage>
       <section aria-labelledby="oth-h">
         <h2 className="cb-h2" id="oth-h">{w.otherEpisodes}</h2>

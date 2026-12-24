@@ -8,6 +8,7 @@ import { ReaderStage, type ReaderPage } from "@/components/reader-stage";
 import { useSite } from "@/components/site-context";
 import { useReaderSettings, type ReaderSettings } from "@/lib/reader-settings";
 import { fill, myWords } from "@/lib/words";
+import { ShareMenu } from "@/kit/share-menu";
 
 export type ReaderUnit = { id: string; number: string; name: string };
 type Props = {
@@ -90,6 +91,7 @@ export function Reader({ titleName, titlePath, reportHref, units, index, pages, 
           <h1 className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base" title={`${titleName} - ${chapterLabel}`}>
             {titleName} <span className="font-normal text-muted-foreground">· {chapterLabel}</span>
           </h1>
+          <ShareMenu t={t} title={`${titleName} - ${chapterLabel}`} className="icon-btn" compact />
           <button type="button" className="icon-btn" aria-label={w.chapterList} title={w.chapterList} aria-haspopup="dialog" onClick={() => listDialog.current?.showModal()}><List size={18} aria-hidden="true" /></button>
           <button type="button" className="icon-btn" aria-label={w.settings} title={w.settings} aria-haspopup="dialog" onClick={() => settingsDialog.current?.showModal()}><Settings size={18} aria-hidden="true" /></button>
           <div className="order-last w-full sm:order-none sm:w-auto">{nav}</div>

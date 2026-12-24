@@ -8,6 +8,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Eye, EyeOff, PanelRight, X } from
 import { useSite } from "@/components/site-context";
 import { ReaderStage, type Direction, type Fit, type PageStyle, type ReaderSettings } from "@/components/reader-stage";
 import { myWords } from "@/lib/words";
+import { ShareMenu } from "@/kit/share-menu";
 
 const KEY = "dex:reader";
 const DEFAULTS: ReaderSettings = { style: "single", fit: "width", dir: "ltr", hideHeader: false };
@@ -92,6 +93,7 @@ export function Reader({ id, title, chapter, chapterNumber, chapterName, chapter
           </div>
           <button type="button" className="dex-icon-btn" onClick={() => open(prev)} disabled={!prev} aria-label={w.prevChapter} title={w.prevChapter}><ChevronLeft size={17} className="rtl:rotate-180" /></button>
           <button type="button" className="dex-icon-btn" onClick={() => open(next)} disabled={!next} aria-label={w.nextChapter} title={w.nextChapter}><ChevronRight size={17} className="rtl:rotate-180" /></button>
+          <ShareMenu t={t} title={`${title} - ${w.chShort} ${shown}`} className="dex-icon-btn" compact />
           <button type="button" className="dex-icon-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="reader-menu" aria-label={w.readerMenu} title={w.readerMenu}><PanelRight size={17} /></button>
         </header>
       )}
@@ -101,6 +103,7 @@ export function Reader({ id, title, chapter, chapterNumber, chapterName, chapter
             <div className="flex justify-end gap-1 p-1">
               <h1 className="sr-only" dir="auto">{title}</h1>
               <Link href={`/title/${id}`} className="dex-icon-btn" aria-label={w.backToTitle}><ArrowLeft size={17} className="rtl:rotate-180" /></Link>
+              <ShareMenu t={t} title={`${title} - ${w.chShort} ${shown}`} className="dex-icon-btn" compact />
               <button type="button" className="dex-icon-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="reader-menu" aria-label={w.readerMenu}><PanelRight size={17} /></button>
             </div>
           )}

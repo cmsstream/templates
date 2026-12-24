@@ -10,6 +10,8 @@ import { authorsOf } from "@/components/title-views";
 import { CountryTag, Cover, formats, StatusDot, Stats, TagLink } from "@/components/ui";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { enumWord, fill, myWords } from "@/lib/words";
 
 /** The title, or null (unknown), or "down" (the catalog does not answer). */
@@ -67,6 +69,7 @@ export function TitleView({ site, title, tab: rawTab, order, jsonLd }: { site: S
           <div className="col-span-2 mt-3 flex min-w-0 flex-col gap-2.5 sm:col-span-1 sm:mt-2">
             <div className="flex flex-wrap items-center gap-2">
               <FavoriteButton id={title.id} title={title.name} poster={title.cover} />
+              <ShareMenu t={shareWords(t)} title={title.name} className="dex-btn !min-h-10" />
               {first && <Link href={`${base}/${encodeURIComponent(first.id)}`} data-ad-click="episode" className="dex-btn !min-h-10" data-primary><BookOpen size={15} aria-hidden="true" />{w.startReading}</Link>}
               <Link href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`} className="dex-btn !min-h-10" title={t.report}><Flag size={14} aria-hidden="true" /><span className="hidden sm:inline">{t.report}</span></Link>
             </div>

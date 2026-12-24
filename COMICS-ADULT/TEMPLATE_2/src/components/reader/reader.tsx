@@ -10,6 +10,7 @@ import { fill } from "@/lib/params";
 import type { MyWords } from "@/lib/words";
 import { BACKGROUNDS, DIRECTIONS, LAYOUTS, SCALES, useReaderSettings, type ReaderSettings } from "./settings";
 import { Stage } from "./stage";
+import { ShareMenu } from "@/kit/share-menu";
 
 export type ReaderProps = {
   w: MyWords; series: string; label: string; backHref: string; reportHref: string;
@@ -112,6 +113,7 @@ export function Reader({ w, series, label, backHref, reportHref, prevHref, nextH
       <header className="lb-rbar lb-rbar-top kit-on-media">
         <Link href={backHref} className="lb-ib" aria-label={w.backToIssue} title={w.backToIssue}><ArrowLeft size={20} aria-hidden="true" className="rtl:rotate-180" /></Link>
         <h1 className="lb-rtitle" dir="auto" title={`${series} ${label}`}><span>{series}</span> <small dir="auto">{label}</small></h1>
+        <ShareMenu t={t} title={`${series} ${label}`} className="lb-ib" compact />
         <button type="button" className="lb-ib" onClick={() => thumbsDialog.current?.showModal()} aria-label={w.thumbnails} title={w.thumbnails}><Grid3x3 size={20} aria-hidden="true" /></button>
         <button type="button" className="lb-ib" onClick={() => settingsDialog.current?.showModal()} aria-label={w.settings} title={w.settings}><Settings size={20} aria-hidden="true" /></button>
         <button type="button" className="lb-ib lb-hide-small" onClick={() => helpDialog.current?.showModal()} aria-label={w.keyboardHelp} title={w.keyboardHelp}><Keyboard size={20} aria-hidden="true" /></button>

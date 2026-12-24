@@ -71,4 +71,6 @@ export const nl: Words = {
   reviews: "Recensies",
   readOnAniList: "Lezen op AniList",
   home: "Home",
+  share: "Delen", copyLink: "Link kopiëren", linkCopied: "Link gekopieerd", copiedFor: "De link is gekopieerd. Plak hem in {network}.",
+  openNetwork: "{network} openen", copyByHand: "Je browser heeft de link niet gekopieerd. Selecteer hem hier en kopieer hem:",
 };

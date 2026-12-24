@@ -13,6 +13,8 @@ import { TitleCard } from "@/components/title-card";
 import { AdPlace } from "@/kit/ads";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { dateText, issuesText } from "@/lib/format";
 import { myWords } from "@/lib/words";
 
@@ -76,6 +78,8 @@ export function TitleView({ site, id, title }: { site: Site; id: string; title: 
               </Link>
             )}
             <SaveButton id={title.id} name={title.name} cover={title.cover} />
+            <ShareMenu t={shareWords(t)} title={title.name}
+              className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-border px-5 font-bold hover:bg-secondary" />
           </div>
           {facts.length > 0 && (
             <dl className="gc-panel mt-4 divide-y divide-border text-sm">

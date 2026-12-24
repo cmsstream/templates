@@ -4,6 +4,7 @@ import { Flag, Heart, Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSite } from "@/components/site-context";
 import { useFavorites } from "@/kit/favorites";
+import { ShareMenu } from "@/kit/share-menu";
 import { useHistory } from "@/lib/history";
 import { myWords } from "@/lib/words";
 
@@ -29,6 +30,7 @@ export function TitleActions({ id, name, poster, path, reportHref }: { id: strin
       <button type="button" aria-pressed={saved} onClick={() => toggle({ id, title: name, poster })}>
         <Heart size={14} aria-hidden fill={saved ? "currentColor" : "none"} />{saved ? t.removeFavorite : t.addFavorite}
       </button>
+      <ShareMenu t={t} title={name} className="" />
       <button type="button" onClick={copy}><Link2 size={14} aria-hidden />{w.copyLink}</button>
       <a href={reportHref}><Flag size={14} aria-hidden />{t.report}</a>
       <span role="status" className="xv-meta" style={{ alignSelf: "center" }}>{copied ? w.copied : ""}</span>

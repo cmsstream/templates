@@ -71,4 +71,6 @@ export const da: Words = {
   reviews: "Anmeldelser",
   readOnAniList: "Læs på AniList",
   home: "Forside",
+  share: "Del", copyLink: "Kopiér link", linkCopied: "Linket er kopieret", copiedFor: "Linket er kopieret. Indsæt det i {network}.",
+  openNetwork: "Åbn {network}", copyByHand: "Din browser kopierede ikke linket. Markér det her, og kopiér det:",
 };

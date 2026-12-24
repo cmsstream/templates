@@ -5,6 +5,8 @@ import { SaveButton } from "@/components/save-button";
 import { TrackTitle } from "@/components/track-title";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { authorsOf, countryName, dateText, numberText, part, searchHref, statusText } from "@/lib/format";
 import { fill, myWords } from "@/lib/words";
 
@@ -48,6 +50,7 @@ export function TitleView({ site, title }: { site: Site; title: Details }) {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {first && <Link href={unitPath(first.id)} className="btn btn-main">{w.read}</Link>}
             <SaveButton id={title.id} title={title.name} poster={title.cover} />
+            <ShareMenu t={shareWords(t)} title={title.name} className="btn" />
             <Link href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`} className="link-quiet ms-auto inline-flex min-h-8 items-center text-sm underline underline-offset-2">{t.report}</Link>
           </div>
           <dl className="m-0 mt-4 border-t border-border pt-2">

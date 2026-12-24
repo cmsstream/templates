@@ -9,6 +9,8 @@ import { Track } from "@/components/eh/track";
 import type { Site } from "@/kit/cms";
 import { titleJsonLd } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { authorsOf, countryLabel, formatDate, formatNumber, groupMap, groupTags, href, kindLabel, statusLabel } from "@/lib/gallery";
 import { myWords } from "@/lib/words";
 
@@ -98,6 +100,7 @@ export function TitleView({ site, id, data, cp, co, jsonLd }: {
               {title.popularity !== null && <Row k={t.users}>{formatNumber(title.popularity, site.language)}</Row>}
               {factRows.map((f) => <Row key={f.key} k={f.key}>{f.value}</Row>)}
               <Row k={t.favorites}><FavButton id={title.id} title={title.name} poster={title.cover} /></Row>
+              <Row k={t.share}><ShareMenu t={shareWords(t)} title={title.name} className="eh-btn" /></Row>
               <tr><td colSpan={2}>
                 <Link className="eh-linkish" prefetch={false} href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}>
                   {m.reportTitle}

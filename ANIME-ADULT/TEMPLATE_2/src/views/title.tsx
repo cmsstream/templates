@@ -8,6 +8,8 @@ import { Mini, unitPath } from "@/components/post";
 import { Track } from "@/components/track";
 import { Crumbs, Fold, genreHref, Notice, Poster } from "@/components/ui";
 import type { Site } from "@/kit/cms";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { ctxOf } from "@/lib/ctx";
 import { monthLabel, numberText, scoreText } from "@/lib/format";
 import { href } from "@/lib/params";
@@ -96,6 +98,7 @@ export function TitleView({ site, id, data, all, extra }: {
             <a className="cb-btn" href={unitPath(title, title.units[0].number)} data-ad-click="episode"><Play size={16} aria-hidden="true" />{t.startWatching}</a>
           )}
           <FavButton id={title.id} title={title.name} poster={title.cover} />
+          <ShareMenu t={shareWords(t)} title={title.name} className="cb-btn cb-ghost" />
           <a className="cb-btn cb-ghost" href={`/report?title=${encodeURIComponent(title.catalogId)}&catalog=${encodeURIComponent(title.catalog)}`}>
             <Flag size={16} aria-hidden="true" />{t.report}
           </a>

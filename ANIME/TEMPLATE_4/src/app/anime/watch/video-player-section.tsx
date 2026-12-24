@@ -19,6 +19,7 @@ import { EmbedFrame } from "@/kit/player-loading";
 import { PreRoll } from "@/kit/pre-roll";
 import { SourceMenu } from "@/kit/source-menu";
 import { EMBED_ALLOW, EMBED_TIMEOUT_MS, useEmbedFailure, useEmbedTurn } from "@/kit/watch-source";
+import { ShareMenu } from "@/kit/share-menu";
 
 const frame =
   "kit-on-media relative w-full aspect-video max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-border"; // always black: white text (kit rule)
@@ -301,13 +302,17 @@ const VideoPlayerSection = () => {
             </div>
           )}
         </div>
-        {chosen?.kind === "video" && (
-          <label className="flex flex-row items-center gap-2 text-sm shrink-0">
-            <Switch checked={autoSkip} id="auto-skip"
-              onCheckedChange={(value) => { setAutoSkip(value); localStorage.setItem("autoSkip", JSON.stringify(value)); }} />
-            {t.autoSkip}
-          </label>
-        )}
+        <div className="flex flex-wrap items-center gap-4 shrink-0">
+          {chosen?.kind === "video" && (
+            <label className="flex flex-row items-center gap-2 text-sm shrink-0">
+              <Switch checked={autoSkip} id="auto-skip"
+                onCheckedChange={(value) => { setAutoSkip(value); localStorage.setItem("autoSkip", JSON.stringify(value)); }} />
+              {t.autoSkip}
+            </label>
+          )}
+          <ShareMenu t={t} title={`${title} - ${t.episode} ${currentEpNumber}`}
+            className="inline-flex min-h-11 items-center rounded-lg bg-secondary/80 px-4 text-sm font-bold hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]" />
+        </div>
       </div>
 
       {nextAiring && nextAiring.timeUntilAiring > 0 && (

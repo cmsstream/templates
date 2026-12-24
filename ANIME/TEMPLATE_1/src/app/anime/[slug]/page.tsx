@@ -34,6 +34,7 @@ import Loading from "@/app/loading";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
 import type { Words } from "@/kit/text";
+import { ShareMenu } from "@/kit/share-menu";
 
 const selectOptionsFor = (t: Words): ISelectOptions[] => [
   {
@@ -148,7 +149,7 @@ const Page = () => {
             <h1 className="md:text-5xl text-2xl md:font-black font-extrabold z-[9]">
               {anime.anime.info.name}
             </h1>
-            <div className="flex items-center gap-5">
+            <div className="flex flex-wrap items-center gap-5">
               <WatchButton />
               {auth && (
                 <Select
@@ -170,6 +171,8 @@ const Page = () => {
                 <Heart className="h-5 w-5" fill={isFavorite(String(anime.anime.info.id)) ? "var(--brand)" : "none"}
                   stroke={isFavorite(String(anime.anime.info.id)) ? "var(--brand)" : "currentColor"} aria-hidden />
               </button>
+              <ShareMenu t={t} title={anime.anime.info.name} compact
+                className="inline-grid place-items-center h-11 w-11 shrink-0 rounded-full border border-border hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand)]" />
             </div>
           </div>
         </div>

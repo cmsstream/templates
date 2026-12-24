@@ -8,6 +8,8 @@ import { Shelf } from "@/components/shelf";
 import { Track } from "@/components/track";
 import type { Site } from "@/kit/cms";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { href, issueSort, numberText } from "@/lib/format";
 import { fill, myWords, roleWord } from "@/lib/words";
 
@@ -57,6 +59,7 @@ export function TitleView({ site, id, data, params }: { site: Site; id: string; 
               <div className="flex flex-wrap gap-3">
                 {first && <Link href={`/title/${title.id}/${first.id}?read=1`} className="cx-btn"><BookOpen size={18} aria-hidden="true" />{w.readNow}</Link>}
                 <FavButton id={title.id} title={title.name} poster={title.cover} />
+                <ShareMenu t={shareWords(t)} title={title.name} className="cx-btn cx-btn-ghost" />
                 <Link href={`/report?title=${title.catalogId}&catalog=${title.catalog}`} className="cx-btn cx-btn-ghost"><Flag size={16} aria-hidden="true" />{t.report}</Link>
               </div>
               {credits.length > 0 && (

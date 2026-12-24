@@ -71,4 +71,6 @@ export const sv: Words = {
   reviews: "Recensioner",
   readOnAniList: "Läs på AniList",
   home: "Hem",
+  share: "Dela", copyLink: "Kopiera länken", linkCopied: "Länken är kopierad", copiedFor: "Länken är kopierad. Klistra in den i {network}.",
+  openNetwork: "Öppna {network}", copyByHand: "Webbläsaren kopierade inte länken. Markera den här och kopiera den:",
 };

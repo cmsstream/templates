@@ -5,6 +5,8 @@ import { EpisodeList } from "@/components/episodes";
 import { HistoryMark } from "@/components/history-mark";
 import { ListButton } from "@/components/list-button";
 import { wordsFor } from "@/kit/text";
+import { shareWords } from "@/kit/share";
+import { ShareMenu } from "@/kit/share-menu";
 import { countryName, dateText, duration } from "@/lib/format";
 import { fact } from "@/lib/tiles";
 import { fill, myWords } from "@/lib/words";
@@ -62,6 +64,8 @@ export function TitleView({ title, language, modal, season, units }: Props) {
               <Play className="size-5 fill-current" aria-hidden="true" />{m.play}
             </Link>
             <ListButton id={title.id} name={title.name} poster={title.cover || title.banner} variant="media" />
+            <ShareMenu t={shareWords(t)} title={title.name} compact
+              className="inline-grid size-11 shrink-0 place-items-center rounded-full border-2 border-white/60 bg-black/40 text-white backdrop-blur hover:border-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white" />
             {title.trailer && (
               <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(title.trailer)}`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center gap-2 rounded-[calc(var(--kit-radius)*0.5)] bg-white/25 px-4 text-sm font-semibold text-white backdrop-blur hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white">
