@@ -39,6 +39,7 @@ const searchAnime = async (params: SearchAnimeParams): Promise<IAnimeSearch> => 
         dub: m.episodes || 0,
       },
       type: m.format as any,
+      year: m.seasonYear,
     })),
     totalPages: totalPages > 0 ? totalPages : 1,
     hasNextPage: data.hasNextPage,

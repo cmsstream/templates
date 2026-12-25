@@ -226,6 +226,7 @@ const SearchResults = () => {
             <AnimeCard
               title={anime.name}
               format={anime.type}
+              year={anime.year}
               poster={anime.poster}
               href={`${ROUTES.ANIME_DETAILS}/${anime.id}`}
               className="self-center justify-self-center"

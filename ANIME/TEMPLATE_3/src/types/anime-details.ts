@@ -104,6 +104,7 @@ export interface RelatedAnime {
   poster: string;
   episodes: Episodes3;
   type: string;
+  year?: number | null;
 }
 
 export interface Episodes3 {
@@ -118,6 +119,7 @@ export interface RecommendedAnime {
   poster: string;
   duration: string;
   type: string;
+  year?: number | null;
   rating?: string;
   episodes: Episodes4;
 }

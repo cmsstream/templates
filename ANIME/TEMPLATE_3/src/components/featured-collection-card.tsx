@@ -31,6 +31,7 @@ const FeaturedCollectionCard = (props: Props) => {
               key={item.id || index}
               title={title}
               format={item.format}
+              year={item.seasonYear}
               score={item.averageScore}
               className={classNames[index]}
               poster={poster}

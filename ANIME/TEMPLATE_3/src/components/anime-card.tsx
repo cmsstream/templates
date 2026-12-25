@@ -45,7 +45,7 @@ const AnimeCard = ({ displayDetails = true, variant = "sm", ...props }: Props) =
         className="h-full w-full object-cover" />
       {props.format && (
         <span className="absolute right-2 top-2 rounded-full bg-[var(--brand)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-ink)]">
-          {props.format}
+          {props.format === "TV" && props.year ? `TV ${props.year}` : props.format}
         </span>
       )}
       {props.watchDetail && (

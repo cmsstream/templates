@@ -47,6 +47,7 @@ const AnimeSections = ({
               <AnimeCard
                 title={title}
                 format={anime.format}
+                year={anime.seasonYear}
                 score={anime.averageScore}
                 poster={poster}
                 className="self-center justify-self-center"

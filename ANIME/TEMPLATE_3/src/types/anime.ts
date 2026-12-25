@@ -34,6 +34,7 @@ export interface IAnime {
   poster: string;
   episodes: Episodes;
   type?: Type;
+  year?: number | null;
   rank?: number;
 }
 

@@ -49,6 +49,7 @@ const getAnimeDetails = async (animeId: string): Promise<IAnimeDetails> => {
         poster: rMedia.coverImage?.extraLarge || rMedia.coverImage?.large || "",
         duration: `${rMedia.episodes || 0} eps`,
         type: rMedia.format || "TV",
+        year: rMedia.startDate?.year,
         episodes: {
           sub: rMedia.episodes || 0,
           dub: rMedia.episodes || 0,
@@ -73,6 +74,7 @@ const getAnimeDetails = async (animeId: string): Promise<IAnimeDetails> => {
         poster: rNode.coverImage?.extraLarge || rNode.coverImage?.large || "",
         duration: `${rNode.episodes || 0} eps`,
         type: rNode.format || edge.relationType || "TV",
+        year: rNode.startDate?.year,
         episodes: {
           sub: rNode.episodes || 0,
           dub: rNode.episodes || 0,

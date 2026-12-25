@@ -57,6 +57,7 @@ const AnimeCarousel = (props: Props) => {
                   key={idx}
                   title={ani.name}
                   format={ani.type}
+                  year={ani.year}
                   href={`${ROUTES.ANIME_DETAILS}/${ani.id}`}
                   poster={ani.poster}
                   className="self-center justify-self-center min-w-[12rem]"

@@ -43,6 +43,7 @@ const LatestEpisodesAnime = ({ loading: initialLoading }: Props) => {
               <AnimeCard
                 title={title}
                 format={anime.format}
+                year={anime.seasonYear}
                 score={anime.averageScore}
                 episodes={epNum}
                 poster={poster}
