@@ -74,4 +74,6 @@ export const tr: Words = {
   openNetwork: "{network} uygulamasını aç", copyByHand: "Tarayıcınız bağlantıyı kopyalamadı. Buradan seçip kopyalayın:",
   installApp: "Uygulamayı yükle", installShare: "Tarayıcınızın Paylaş düğmesine dokunun. Safari'de ••• menüsünde olabilir.",
   installAdd: "“Ana Ekrana Ekle”yi seçin.",
+  installOnPhone: "Telefonunuza indirin", installNow: "İndir", installMenu: "Tarayıcınızın menüsünü açın (⋮ veya ≡).",
+  installMenuAdd: "“Uygulamayı yükle” veya “Ana ekrana ekle”yi seçin.",
 };

@@ -21,11 +21,12 @@ const way = (userAgent, { touch = 5, installed = false, offered = false } = {}) 
 
 test("the button: the dialog of the browser, the steps on the iPhone and the iPad, else nothing", () => {
   assert.equal(way(ANDROID, { offered: true }), "prompt");
-  assert.equal(way(ANDROID), ""); // the browser does not offer it
-  assert.equal(way(IPHONE), "steps");
-  assert.equal(way(MAC), "steps"); // an iPad
+  assert.equal(way(ANDROID), "android"); // the browser does not offer it yet: the steps
+  assert.equal(way(IPHONE), "apple");
+  assert.equal(way(MAC), "apple"); // an iPad
   assert.equal(way(MAC, { touch: 0 }), ""); // a Mac
   assert.equal(way(`${IPHONE} Instagram 390.0`), ""); // no home screen in there
+  assert.equal(way(ANDROID.replace("; K)", "; Pixel 8; wv)")), "");
 });
 
 test("never in the installed app", () => {
@@ -50,6 +51,7 @@ test("a template with a manifest has the script, the button and the icons", () =
     found++;
     assert.match(readFileSync(layout, "utf8"), /INSTALL_SCRIPT \}\}/);
     assert.match(readFileSync(join(folder, "src/components/navbar.tsx"), "utf8"), /<InstallButton /);
+    assert.match(readFileSync(join(folder, "src/components/site-shell.tsx"), "utf8"), /<InstallNotice /);
     const icons = readdirSync(join(folder, "public/app-icons"));
     const logos = icons.filter((f) => /-\d\d-192\.png$/.test(f)).map((f) => f.replace("-192.png", ""));
     assert.ok(logos.length >= 10);

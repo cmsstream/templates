@@ -19,6 +19,8 @@ export function manifest(site: Site, has: boolean) {
     name: site.name, short_name: site.name, description: site.description,
     lang: site.language, dir: site.language === "ar" ? "rtl" : "ltr",
     theme_color: site.color, background_color: site.theme?.background || (site.dark ? "#0b0b0f" : "#ffffff"),
+    // The browser of an Android phone can tell the page that this app is installed (kit/install-button.tsx).
+    related_applications: [{ platform: "webapp", url: `https://${site.host}${MANIFEST}` }],
     icons: has && icon ? [png("192", 192, "any"), png("512", 512, "any"), png("full-512", 512, "maskable")]
       : site.icon_url ? [{ src: site.icon_url, sizes: "any" }] : [],
   };

@@ -75,6 +75,8 @@ const en = {
   openNetwork: "Open {network}", copyByHand: "Your browser did not copy the link. Select it here and copy it:",
   installApp: "Install app", installShare: "Tap the Share button of your browser. In Safari it can be in the ••• menu.",
   installAdd: "Choose “Add to Home Screen”.",
+  installOnPhone: "Download on your phone", installNow: "Download", installMenu: "Open the menu of your browser (⋮ or ≡).",
+  installMenuAdd: "Choose “Install app” or “Add to Home screen”.",
 };
 export type Words = typeof en;
 const fr: Words = {
@@ -151,6 +153,8 @@ const fr: Words = {
   openNetwork: "Ouvrir {network}", copyByHand: "Votre navigateur n'a pas copié le lien. Sélectionnez-le ici et copiez-le :",
   installApp: "Installer l'application", installShare: "Touchez le bouton Partager de votre navigateur. Dans Safari, il peut être dans le menu •••.",
   installAdd: "Choisissez « Sur l'écran d'accueil ».",
+  installOnPhone: "Télécharger sur votre téléphone", installNow: "Télécharger", installMenu: "Ouvrez le menu de votre navigateur (⋮ ou ≡).",
+  installMenuAdd: "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
 };
 const ar: Words = {
   search: "بحث", searchFor: "ابحث عن عنوان", find: "ابحث", popular: "الأكثر شعبية الآن", results: "نتائج البحث عن",
@@ -226,6 +230,8 @@ const ar: Words = {
   openNetwork: "فتح {network}", copyByHand: "لم ينسخ المتصفح الرابط. حدّده هنا وانسخه:",
   installApp: "تثبيت التطبيق", installShare: "اضغط على زر المشاركة في المتصفح. في Safari قد يكون في قائمة •••.",
   installAdd: "اختر «إضافة إلى الشاشة الرئيسية».",
+  installOnPhone: "حمّل التطبيق على هاتفك", installNow: "تحميل", installMenu: "افتح قائمة المتصفح (⋮ أو ≡).",
+  installMenuAdd: "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
 };
 import { de } from "./i18n/de";
 import { nl } from "./i18n/nl";

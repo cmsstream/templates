@@ -74,4 +74,6 @@ export const fi: Words = {
   openNetwork: "Avaa {network}", copyByHand: "Selain ei kopioinut linkkiä. Valitse se tästä ja kopioi se:",
   installApp: "Asenna sovellus", installShare: "Napauta selaimen jakopainiketta. Safarissa se voi olla •••-valikossa.",
   installAdd: "Valitse ”Lisää Koti-valikkoon”.",
+  installOnPhone: "Lataa puhelimeesi", installNow: "Lataa", installMenu: "Avaa selaimen valikko (⋮ tai ≡).",
+  installMenuAdd: "Valitse ”Asenna sovellus” tai ”Lisää aloitusnäytölle”.",
 };

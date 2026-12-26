@@ -74,4 +74,6 @@ export const nl: Words = {
   openNetwork: "{network} openen", copyByHand: "Je browser heeft de link niet gekopieerd. Selecteer hem hier en kopieer hem:",
   installApp: "App installeren", installShare: "Tik op de deelknop van je browser. In Safari kan die in het menu ••• staan.",
   installAdd: "Kies ‘Zet op beginscherm’.",
+  installOnPhone: "Download op je telefoon", installNow: "Download", installMenu: "Open het menu van je browser (⋮ of ≡).",
+  installMenuAdd: "Kies ‘App installeren’ of ‘Toevoegen aan startscherm’.",
 };

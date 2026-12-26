@@ -74,4 +74,6 @@ export const sv: Words = {
   openNetwork: "Öppna {network}", copyByHand: "Webbläsaren kopierade inte länken. Markera den här och kopiera den:",
   installApp: "Installera appen", installShare: "Tryck på Dela-knappen i webbläsaren. I Safari kan den finnas i menyn •••.",
   installAdd: "Välj ”Lägg till på hemskärmen”.",
+  installOnPhone: "Ladda ner till mobilen", installNow: "Ladda ner", installMenu: "Öppna webbläsarens meny (⋮ eller ≡).",
+  installMenuAdd: "Välj ”Installera app” eller ”Lägg till på startskärmen”.",
 };

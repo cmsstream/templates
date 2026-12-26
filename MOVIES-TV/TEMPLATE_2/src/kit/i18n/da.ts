@@ -74,4 +74,6 @@ export const da: Words = {
   openNetwork: "Åbn {network}", copyByHand: "Din browser kopierede ikke linket. Markér det her, og kopiér det:",
   installApp: "Installer appen", installShare: "Tryk på Del-knappen i din browser. I Safari kan den være i menuen •••.",
   installAdd: "Vælg “Føj til hjemmeskærm”.",
+  installOnPhone: "Hent på din telefon", installNow: "Hent", installMenu: "Åbn menuen i din browser (⋮ eller ≡).",
+  installMenuAdd: "Vælg “Installer app” eller “Føj til startskærm”.",
 };

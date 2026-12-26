@@ -74,4 +74,6 @@ export const pt: Words = {
   openNetwork: "Abrir {network}", copyByHand: "O teu navegador não copiou a ligação. Seleciona-a aqui e copia-a:",
   installApp: "Instalar a app", installShare: "Toca no botão Partilhar do teu navegador. No Safari pode estar no menu •••.",
   installAdd: "Escolhe “Adicionar ao ecrã principal”.",
+  installOnPhone: "Transferir para o telemóvel", installNow: "Transferir", installMenu: "Abre o menu do teu navegador (⋮ ou ≡).",
+  installMenuAdd: "Escolhe “Instalar app” ou “Adicionar ao ecrã principal”.",
 };

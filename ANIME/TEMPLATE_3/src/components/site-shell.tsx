@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AdPlace, ClickAds, PageScripts } from "@/kit/ads";
 import { AgeGate } from "@/kit/age-gate";
 import type { Site } from "@/kit/cms";
+import { InstallNotice } from "@/kit/install-button";
 import { mainIsDark } from "@/kit/seo";
 import { wordsFor } from "@/kit/text";
 import { SiteProvider } from "@/components/site-context";
@@ -26,6 +27,7 @@ export function SiteShell({ site, children }: { site: Site; children: React.Reac
             {children}
             <AdPlace label={t.ad} ads={site.ads} place="footer" className="kit-ads px-4" />
             <Footer site={site} t={t} />
+            <InstallNotice t={t} logo={site.logo_url || site.icon_url} className="[--kit-install-bottom:4rem] md:[--kit-install-bottom:0rem]" />
           </SiteProvider>
         </QueryProvider>
       </ThemeProvider>

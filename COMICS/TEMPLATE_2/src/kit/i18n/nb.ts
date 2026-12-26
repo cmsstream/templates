@@ -74,4 +74,6 @@ export const nb: Words = {
   openNetwork: "Åpne {network}", copyByHand: "Nettleseren kopierte ikke lenken. Merk den her og kopier den:",
   installApp: "Installer appen", installShare: "Trykk på Del-knappen i nettleseren. I Safari kan den være i menyen •••.",
   installAdd: "Velg «Legg til på Hjem-skjerm».",
+  installOnPhone: "Last ned på telefonen", installNow: "Last ned", installMenu: "Åpne menyen i nettleseren (⋮ eller ≡).",
+  installMenuAdd: "Velg «Installer app» eller «Legg til på startsiden».",
 };
