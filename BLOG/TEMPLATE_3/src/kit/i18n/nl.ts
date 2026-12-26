@@ -72,4 +72,6 @@ export const nl: Words = {
   home: "Home",
   share: "Delen", copyLink: "Link kopiëren", linkCopied: "Link gekopieerd", copiedFor: "De link is gekopieerd. Plak hem in {network}.",
   openNetwork: "{network} openen", copyByHand: "Je browser heeft de link niet gekopieerd. Selecteer hem hier en kopieer hem:",
+  installApp: "App installeren", installShare: "Tik op de deelknop van je browser. In Safari kan die in het menu ••• staan.",
+  installAdd: "Kies ‘Zet op beginscherm’.",
 };

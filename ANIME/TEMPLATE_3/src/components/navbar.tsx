@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import React from "react";
 
 import SearchBar from "./search-bar";
+import { InstallButton } from "@/kit/install-button";
 import { LanguageMenu } from "@/kit/language-menu";
 import { ModeToggle } from "@/kit/mode";
 import { Flag, Home, ListVideo, Search } from "lucide-react";
@@ -40,7 +41,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-[100] px-3 pt-3 sm:px-6">
+      <header className="fixed inset-x-0 top-0 z-[100] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
         <div
           className={cn(
             "mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-full border border-border px-3 transition-colors duration-300 sm:px-4",
@@ -78,13 +79,14 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-0">
             <div className="hidden w-64 lg:block">
               <SearchBar />
             </div>
             <Link href={ROUTES.SEARCH} onClick={toTop} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary lg:hidden">
               <Search className="h-5 w-5" aria-hidden />
             </Link>
+            <InstallButton t={t} />
             <LanguageMenu t={t} />
             <ModeToggle t={t} mainIsDark={mainIsDark} />
           </div>

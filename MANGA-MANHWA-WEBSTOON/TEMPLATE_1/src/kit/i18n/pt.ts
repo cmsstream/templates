@@ -72,4 +72,6 @@ export const pt: Words = {
   home: "Início",
   share: "Partilhar", copyLink: "Copiar ligação", linkCopied: "Ligação copiada", copiedFor: "A ligação está copiada. Cola-a em {network}.",
   openNetwork: "Abrir {network}", copyByHand: "O teu navegador não copiou a ligação. Seleciona-a aqui e copia-a:",
+  installApp: "Instalar a app", installShare: "Toca no botão Partilhar do teu navegador. No Safari pode estar no menu •••.",
+  installAdd: "Escolhe “Adicionar ao ecrã principal”.",
 };

@@ -5,12 +5,14 @@
 //   /_catalog/<format>  the catalogs of the API links (TMDB, Comic Vine, ...): the Worker adds the key (keyed.ts)
 //   /<never_block>/...  the ads for the visitors with an ad blocker who accepted them (neverblock.ts)
 //   /robots.txt, /sitemap.xml   for this domain
+//   /manifest.webmanifest       the website as an app on the home screen (app.ts)
 //   /anime/<id>         the one page of all titles (/anime/_); /title/<id> for the other templates (movies.ts,
 //                       titles.ts)
 //   blogs               all the pages (blog.ts)
 //   HTML pages          the settings of the website (window.__SITE__), its style on <html>, the SEO tags and the main
 //                       text and links of the page (Google reads them first, then the app starts)
 import type { Site } from "../../kit/cms";
+import { MANIFEST, iconPath, manifest } from "./app";
 import { blogResponse, indexNowProof, isBlog } from "./blog";
 import { NORMAL_TITLES, cachedAniList, CATALOG_SECONDS, popular, titleOf, type Cache } from "./catalog";
 import { handleCatalog, handleMangaProvider, handleMedia, type Relay } from "./keyed";
@@ -182,7 +184,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   // Files of the app (JavaScript, CSS, fonts, images, data files): the same for all websites.
   // The Anime templates can have a catalog too (MyAnimeList), but their pages are /anime/..., not /title/...
   const asset = env.CATALOGS && !path.startsWith("/anime/") ? keyedAssetPath(path) : assetPath(path);
-  if (asset.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(asset) && !asset.endsWith(".html") && path !== "/robots.txt" && path !== "/sitemap.xml") {
+  if (asset.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(asset) && !asset.endsWith(".html") && path !== "/robots.txt" && path !== "/sitemap.xml" && path !== MANIFEST) {
     const file = new URL(asset, url);
     file.search = "";
     return env.ASSETS.fetch(new Request(file.toString(), request));
@@ -199,6 +201,11 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   if (site.never_block && path.startsWith(`/${site.never_block}/`)) return neverBlock(request, url, site, env.CMS_WORKER_KEY, cache);
 
   if (path === "/robots.txt") return text(robotsTxt(site), "text/plain; charset=utf-8", SITE_SECONDS);
+  if (path === MANIFEST) {
+    const icon = iconPath(site);
+    const has = !!icon && (await env.ASSETS.fetch(new URL(`${icon}-192.png`, url).toString())).status === 200;
+    return text(JSON.stringify(manifest(site, has)), "application/manifest+json; charset=utf-8", SITE_SECONDS);
+  }
   if (isBlog(site)) return blogResponse(site, url, env.CMS_URL, cache, ctx, () => env.ASSETS.fetch(new URL("/", url).toString()));
   if (path === "/sitemap.xml") {
     const titles = site.search?.api === "anilist" && !hasTitles(site)

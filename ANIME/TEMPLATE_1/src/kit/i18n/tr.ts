@@ -72,4 +72,6 @@ export const tr: Words = {
   home: "Ana sayfa",
   share: "Paylaş", copyLink: "Bağlantıyı kopyala", linkCopied: "Bağlantı kopyalandı", copiedFor: "Bağlantı kopyalandı. {network} içine yapıştırın.",
   openNetwork: "{network} uygulamasını aç", copyByHand: "Tarayıcınız bağlantıyı kopyalamadı. Buradan seçip kopyalayın:",
+  installApp: "Uygulamayı yükle", installShare: "Tarayıcınızın Paylaş düğmesine dokunun. Safari'de ••• menüsünde olabilir.",
+  installAdd: "“Ana Ekrana Ekle”yi seçin.",
 };

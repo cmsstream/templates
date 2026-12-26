@@ -72,4 +72,6 @@ export const fi: Words = {
   home: "Etusivu",
   share: "Jaa", copyLink: "Kopioi linkki", linkCopied: "Linkki kopioitu", copiedFor: "Linkki on kopioitu. Liitä se palveluun {network}.",
   openNetwork: "Avaa {network}", copyByHand: "Selain ei kopioinut linkkiä. Valitse se tästä ja kopioi se:",
+  installApp: "Asenna sovellus", installShare: "Napauta selaimen jakopainiketta. Safarissa se voi olla •••-valikossa.",
+  installAdd: "Valitse ”Lisää Koti-valikkoon”.",
 };

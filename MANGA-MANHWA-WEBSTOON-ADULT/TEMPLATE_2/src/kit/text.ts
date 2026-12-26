@@ -73,6 +73,8 @@ const en = {
   home: "Home",
   share: "Share", copyLink: "Copy link", linkCopied: "Link copied", copiedFor: "The link is copied. Paste it in {network}.",
   openNetwork: "Open {network}", copyByHand: "Your browser did not copy the link. Select it here and copy it:",
+  installApp: "Install app", installShare: "Tap the Share button of your browser. In Safari it can be in the ••• menu.",
+  installAdd: "Choose “Add to Home Screen”.",
 };
 export type Words = typeof en;
 const fr: Words = {
@@ -147,6 +149,8 @@ const fr: Words = {
   home: "Accueil",
   share: "Partager", copyLink: "Copier le lien", linkCopied: "Lien copié", copiedFor: "Le lien est copié. Collez-le dans {network}.",
   openNetwork: "Ouvrir {network}", copyByHand: "Votre navigateur n'a pas copié le lien. Sélectionnez-le ici et copiez-le :",
+  installApp: "Installer l'application", installShare: "Touchez le bouton Partager de votre navigateur. Dans Safari, il peut être dans le menu •••.",
+  installAdd: "Choisissez « Sur l'écran d'accueil ».",
 };
 const ar: Words = {
   search: "بحث", searchFor: "ابحث عن عنوان", find: "ابحث", popular: "الأكثر شعبية الآن", results: "نتائج البحث عن",
@@ -220,6 +224,8 @@ const ar: Words = {
   home: "الرئيسية",
   share: "مشاركة", copyLink: "نسخ الرابط", linkCopied: "تم نسخ الرابط", copiedFor: "تم نسخ الرابط. الصقه في {network}.",
   openNetwork: "فتح {network}", copyByHand: "لم ينسخ المتصفح الرابط. حدّده هنا وانسخه:",
+  installApp: "تثبيت التطبيق", installShare: "اضغط على زر المشاركة في المتصفح. في Safari قد يكون في قائمة •••.",
+  installAdd: "اختر «إضافة إلى الشاشة الرئيسية».",
 };
 import { de } from "./i18n/de";
 import { nl } from "./i18n/nl";

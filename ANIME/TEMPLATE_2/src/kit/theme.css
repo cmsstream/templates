@@ -58,6 +58,23 @@
 .kit-mode:hover { background: var(--kit-surface-2); }
 .kit-mode:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
+/* "Install app" on the iPhone: the steps (install-button.tsx). */
+.kit-install {
+  margin: auto; padding: 0; width: 22rem; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto;
+  border: 1px solid var(--kit-border); border-radius: 1rem; background: var(--kit-surface); color: var(--kit-text);
+}
+.kit-install::backdrop { background: rgb(0 0 0 / 0.7); }
+.kit-install-box { display: grid; gap: 1rem; padding: 1.25rem; font-size: 1rem; line-height: 1.45; text-align: start; }
+.kit-install h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.kit-install ol { display: grid; gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
+.kit-install li { display: flex; align-items: flex-start; gap: 0.75rem; }
+.kit-install li svg { flex-shrink: 0; width: 1.5rem; height: 1.5rem; color: var(--brand); }
+.kit-install li span { min-width: 0; overflow-wrap: anywhere; }
+.kit-install button {
+  min-height: 2.75rem; border: 0; border-radius: 0.75rem; background: var(--brand); color: var(--brand-ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+.kit-install button:focus-visible { outline: 3px solid var(--kit-text); outline-offset: 2px; }
+
 /* The language list: flag + name in its own language + a check on the current one. */
 .kit-language { position: relative; flex-shrink: 0; display: inline-flex; }
 .kit-language-menu {

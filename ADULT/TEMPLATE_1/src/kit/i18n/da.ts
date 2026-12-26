@@ -72,4 +72,6 @@ export const da: Words = {
   home: "Forside",
   share: "Del", copyLink: "Kopiér link", linkCopied: "Linket er kopieret", copiedFor: "Linket er kopieret. Indsæt det i {network}.",
   openNetwork: "Åbn {network}", copyByHand: "Din browser kopierede ikke linket. Markér det her, og kopiér det:",
+  installApp: "Installer appen", installShare: "Tryk på Del-knappen i din browser. I Safari kan den være i menuen •••.",
+  installAdd: "Vælg “Føj til hjemmeskærm”.",
 };

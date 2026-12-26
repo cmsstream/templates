@@ -5,7 +5,7 @@ import { SocialLinks } from "@/kit/social-links";
 import type { Words } from "@/kit/text";
 
 const Footer = ({ site, t }: { site: Site; t: Words }) => (
-  <footer className="mt-10 w-full bg-card px-4 pb-24 pt-6 text-sm text-muted-foreground md:pb-6">
+  <footer className="mt-10 w-full bg-card px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 text-sm text-muted-foreground md:pb-6">
     <div className="mx-auto flex max-w-[1600px] flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-between">
       <p className="font-semibold text-foreground">&copy; {new Date().getFullYear()} {site.name}</p>
       <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label={t.legal}>

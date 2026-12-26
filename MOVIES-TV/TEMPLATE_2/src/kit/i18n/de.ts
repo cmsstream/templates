@@ -72,4 +72,6 @@ export const de: Words = {
   home: "Startseite",
   share: "Teilen", copyLink: "Link kopieren", linkCopied: "Link kopiert", copiedFor: "Der Link ist kopiert. Füge ihn in {network} ein.",
   openNetwork: "{network} öffnen", copyByHand: "Dein Browser hat den Link nicht kopiert. Markiere ihn hier und kopiere ihn:",
+  installApp: "App installieren", installShare: "Tippe auf die Teilen-Taste deines Browsers. In Safari kann sie im Menü ••• sein.",
+  installAdd: "Wähle „Zum Home-Bildschirm“.",
 };

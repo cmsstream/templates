@@ -72,4 +72,6 @@ export const es: Words = {
   home: "Inicio",
   share: "Compartir", copyLink: "Copiar enlace", linkCopied: "Enlace copiado", copiedFor: "El enlace está copiado. Pégalo en {network}.",
   openNetwork: "Abrir {network}", copyByHand: "Tu navegador no copió el enlace. Selecciónalo aquí y cópialo:",
+  installApp: "Instalar la app", installShare: "Toca el botón Compartir de tu navegador. En Safari puede estar en el menú •••.",
+  installAdd: "Elige «Añadir a pantalla de inicio».",
 };

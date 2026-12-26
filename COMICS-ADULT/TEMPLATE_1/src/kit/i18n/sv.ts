@@ -72,4 +72,6 @@ export const sv: Words = {
   home: "Hem",
   share: "Dela", copyLink: "Kopiera länken", linkCopied: "Länken är kopierad", copiedFor: "Länken är kopierad. Klistra in den i {network}.",
   openNetwork: "Öppna {network}", copyByHand: "Webbläsaren kopierade inte länken. Markera den här och kopiera den:",
+  installApp: "Installera appen", installShare: "Tryck på Dela-knappen i webbläsaren. I Safari kan den finnas i menyn •••.",
+  installAdd: "Välj ”Lägg till på hemskärmen”.",
 };

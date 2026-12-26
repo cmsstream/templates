@@ -3,6 +3,7 @@
 import type { Site } from "../../kit/cms";
 import { styleAttributes, themeStyle } from "../../kit/seo";
 import { wordsFor } from "../../kit/text";
+import { appTags } from "./app";
 import { nameOf, plain, type Title } from "./catalog";
 
 export type PageInfo = {
@@ -35,6 +36,7 @@ export function writePage(html: string, site: Site, page: PageInfo): string {
     page.noindex ? `<meta name="robots" content="noindex"/>` : "",
     `<meta name="theme-color" content="${escape(site.color)}"/>`,
     site.icon_url ? `<link rel="icon" href="${escape(site.icon_url)}"/>` : "",
+    ...(html.includes('rel="manifest"') ? appTags(site, escape) : []),
     `<meta property="og:site_name" content="${escape(site.name)}"/>`,
     `<meta property="og:title" content="${escape(page.title)}"/>`,
     `<meta property="og:description" content="${escape(page.description)}"/>`,

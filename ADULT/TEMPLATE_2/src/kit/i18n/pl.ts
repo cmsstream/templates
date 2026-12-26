@@ -72,4 +72,6 @@ export const pl: Words = {
   home: "Strona główna",
   share: "Udostępnij", copyLink: "Kopiuj link", linkCopied: "Skopiowano link", copiedFor: "Link jest skopiowany. Wklej go w {network}.",
   openNetwork: "Otwórz {network}", copyByHand: "Przeglądarka nie skopiowała linku. Zaznacz go tutaj i skopiuj:",
+  installApp: "Zainstaluj aplikację", installShare: "Dotknij przycisku Udostępnij w przeglądarce. W Safari może być w menu •••.",
+  installAdd: "Wybierz „Do ekranu początkowego”.",
 };

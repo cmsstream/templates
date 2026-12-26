@@ -281,3 +281,34 @@ test("NeverBlock: the ads of this website come from its own domain, signed, only
   sites["anime.example"] = { ...SITE, never_block: "" };
   cache.saved?.clear?.();
 });
+
+test("the website as an app: its manifest, the PNG icons of its logo, the tags of the iPhone only with a manifest link", async () => {
+  const get = async (path) => worker.handle(new Request(`https://anime.example${path}`), env, ctx, cache);
+  const icon_url = "https://logos.example/anime/anime-10.svg";
+  sites["anime.example"] = { ...SITE, icon_url, theme: { background: "#0b0b0f" } };
+  // A template without the PNG files: the logo as it is.
+  let answer = await get("/manifest.webmanifest");
+  assert.equal(answer.status, 200);
+  assert.match(answer.headers.get("Content-Type"), /^application\/manifest\+json/);
+  let app = await answer.json();
+  assert.deepEqual(app.icons, [{ src: icon_url, sizes: "any" }]);
+  assert.deepEqual([app.name, app.display, app.start_url, app.lang, app.theme_color, app.background_color],
+    ["Anime Ex", "standalone", "/", "de", "#e9376b", "#0b0b0f"]);
+  assert.doesNotMatch(await (await get("/search")).text(), /apple-/); // no manifest link: the page stays the same
+
+  ASSET_FILES["/app-icons/anime-10-192.png"] = "png";
+  const search = ASSET_FILES["/search.html"];
+  ASSET_FILES["/search.html"] = search.replace("</head>", '<link rel="manifest" href="/manifest.webmanifest"/></head>');
+  try {
+    app = await (await get("/manifest.webmanifest")).json();
+    assert.deepEqual(app.icons.map((i) => [i.src, i.sizes, i.purpose]), [
+      ["/app-icons/anime-10-192.png", "192x192", "any"], ["/app-icons/anime-10-512.png", "512x512", "any"],
+      ["/app-icons/anime-10-full-512.png", "512x512", "maskable"]]);
+    const html = await (await get("/search?q=x")).text();
+    assert.match(html, /<link rel="apple-touch-icon" href="\/app-icons\/anime-10-full-180\.png"\/>/);
+    assert.match(html, /apple-mobile-web-app-title" content="Anime Ex"/);
+  } finally {
+    delete ASSET_FILES["/app-icons/anime-10-192.png"];
+    ASSET_FILES["/search.html"] = search;
+  }
+});
