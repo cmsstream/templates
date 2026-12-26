@@ -24,6 +24,7 @@ const config = {
   compatibility_date: "2026-12-01",
   workers_dev: false, // only the domains of the websites (CMS routes)
   vars: { CMS_URL: process.env.CMS_URL },
+  define: { BUILD: JSON.stringify(String(Date.now())) }, // each build has its own saved pages (src/version.ts)
   assets: {
     directory: resolve(folder, "out"),
     binding: "ASSETS",

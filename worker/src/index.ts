@@ -20,6 +20,7 @@ import { isMovies, movieLinks, moviesPage } from "./movies";
 import { hasTitles, titlePaths, titlesPage } from "./titles";
 import { neverBlock } from "./neverblock";
 import { sharedCache } from "./redis";
+import { forBrowser, pageKey } from "./version";
 import { episodePage, homePage, otherPage, robotsTxt, sitemapXml, titlePage, writePage, type PageInfo } from "./page";
 
 export type Env = {
@@ -218,9 +219,9 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
   }
 
   // An HTML page: from the cache of this domain and address, or written now.
-  const key = `https://pages.cache/${url.host}${url.pathname}${url.search}`;
+  const key = pageKey(url);
   const saved = await cache.match(key);
-  if (saved) return saved;
+  if (saved) return forBrowser(saved);
   const info = await pageInfo(site, url, cache, aniListVia(env), env.CATALOGS, mangaRelayOf(env));
   let page = typeof info === "number" ? null : await env.ASSETS.fetch(new URL(asset, url).toString());
   // An address that the app does not have: the 404 page of the app, with status 404.
@@ -238,7 +239,7 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
     },
   });
   if (status === 200) ctx.waitUntil(cache.put(key, response.clone()));
-  return response;
+  return forBrowser(response);
 }
 
 export default { fetch: (request: Request, env: Env, ctx: Context) => handle(request, env, ctx) };

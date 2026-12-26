@@ -10,6 +10,7 @@
 import type { Site } from "../../kit/cms";
 import { wordsFor } from "../../kit/text";
 import { blogWords, blogWordsFor } from "./blog-words";
+import { forBrowser, pageKey } from "./version";
 import { postMarkup } from "./blog-code";
 import { lookOf, type Look } from "./blog-looks";
 import { day, dayOf, kitWord, word, type Blog, type Post, type Summary } from "./blog-parts";
@@ -177,11 +178,11 @@ function sitemap(site: Site, blog: Blog) {
 /** All the addresses of a blog. shell: the exported page of the template (its app), the same for all. */
 export async function blogResponse(site: Site, url: URL, cms: string, cache: SharedCache, ctx: Context, shell: () => Promise<Response>): Promise<Response> {
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  const key = `https://pages.cache/${url.host}${url.pathname}${url.search}`;
+  const key = pageKey(url);
   const preview = path.match(/^\/_preview\/([\w:.-]{10,200})$/)?.[1];
   if (!preview) {
     const saved = await cache.match(key);
-    if (saved) return saved;
+    if (saved) return forBrowser(saved);
   }
   const frame = await (await shell()).text(), look = lookOf(frame);
   let page: PageInfo | null = null, status = 200, blog: Blog;
@@ -217,5 +218,5 @@ export async function blogResponse(site: Site, url: URL, cms: string, cache: Sha
     },
   });
   if (status === 200 && !preview) ctx.waitUntil(cache.put(key, response.clone()));
-  return response;
+  return preview ? response : forBrowser(response);
 }

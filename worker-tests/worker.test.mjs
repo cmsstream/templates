@@ -312,3 +312,25 @@ test("the website as an app: its manifest, the PNG icons of its logo, the tags o
     ASSET_FILES["/search.html"] = search;
   }
 });
+
+test("after a publish: no saved page of the old build, and the browser asks for the page each time", async () => {
+  const shell = ASSET_FILES["/index.html"];
+  const files = (html) => html.match(/\/_next\/static\/\w+\.js/)[0];
+  try {
+    globalThis.BUILD = "one";
+    const first = await get("/");
+    assert.equal(first.headers.get("Cache-Control"), "no-cache");
+    assert.equal(files(await first.text()), "/_next/static/app.js");
+    globalThis.BUILD = "two"; // the new build has other files
+    ASSET_FILES["/index.html"] = shell.replace("/_next/static/app.js", "/_next/static/new.js");
+    assert.equal(files(await (await get("/")).text()), "/_next/static/new.js");
+    const before = calls.length, asked = ASSETS.asked.length;
+    const again = await get("/"); // the new page is saved too
+    assert.equal(files(await again.text()), "/_next/static/new.js");
+    assert.equal(again.headers.get("Cache-Control"), "no-cache");
+    assert.deepEqual([calls.length, ASSETS.asked.length], [before, asked]);
+  } finally {
+    delete globalThis.BUILD;
+    ASSET_FILES["/index.html"] = shell;
+  }
+});

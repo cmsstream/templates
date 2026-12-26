@@ -59,7 +59,8 @@ jobs:
           name=$(node -e "console.log(require('./'+process.argv[1]+'/template.json').worker)" "${{ matrix.template }}")
           rm -rf pkg && mkdir -p pkg/assets
           cp -r "${{ matrix.template }}/out/." pkg/assets/
-          npx --yes esbuild@0.25.0 worker/src/index.ts --bundle --format=esm --platform=neutral --outfile=pkg/worker.js
+          npx --yes esbuild@0.25.0 worker/src/index.ts --bundle --format=esm --platform=neutral \
+            --define:BUILD="\"$GITHUB_SHA\"" --outfile=pkg/worker.js
           cat > pkg/config.json <<'JSON'
           {"compatibility_date": "2026-12-01",
            "assets": {"html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": ["/*", "!/_next/*"]}}
