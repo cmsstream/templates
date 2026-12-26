@@ -111,6 +111,22 @@ export function assetPath(path: string): string {
   });
 }
 
+/** The names that a file of the Anime templates can have. GitHub (Linux) builds the data files with flat names
+ *  (__next.a.b.__PAGE__.txt), Windows with folders (__next.a/b/__PAGE__.txt). The flat name is first: it is the one online.
+ *  $ is %24, or Cloudflare answers with a redirect. */
+export function assetPaths(path: string): string[] {
+  const folders = assetPath(path);
+  if (!folders.includes("/__next.")) return [folders];
+  const title = path.match(/^\/anime\/(?!watch\/|_\/)[^/]+(\/.*)$/);
+  const flat = title ? `/anime/_${title[1]}` : path;
+  try {
+    const names = [flat, folders].map((name) => name.split("/").map((part) => encodeURIComponent(decodeURIComponent(part))).join("/"));
+    return [...new Set(names)];
+  } catch {
+    return [folders];
+  }
+}
+
 const noIndex = (path: string) => NO_INDEX.some((p) => path === p || path.startsWith(`${p}/`));
 const isTitlePath = (path: string) => /^\/anime\/(?!watch(?:\/|$)|_(?:\/|$))[^/]+\/?$/.test(path);
 const titleId = (path: string) => Number(path.match(/(\d+)\/?$/)?.[1]);
@@ -184,11 +200,17 @@ export async function handle(request: Request, env: Env, ctx: Context, local: Ca
 
   // Files of the app (JavaScript, CSS, fonts, images, data files): the same for all websites.
   // The Anime templates can have a catalog too (MyAnimeList), but their pages are /anime/..., not /title/...
-  const asset = env.CATALOGS && !path.startsWith("/anime/") ? keyedAssetPath(path) : assetPath(path);
+  const keyed = !!env.CATALOGS && !path.startsWith("/anime/");
+  const asset = keyed ? keyedAssetPath(path) : assetPath(path);
   if (asset.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(asset) && !asset.endsWith(".html") && path !== "/robots.txt" && path !== "/sitemap.xml" && path !== MANIFEST) {
-    const file = new URL(asset, url);
-    file.search = "";
-    return env.ASSETS.fetch(new Request(file.toString(), request));
+    let answer: Response | undefined;
+    for (const name of keyed ? [asset] : assetPaths(path)) {
+      const file = new URL(name, url);
+      file.search = "";
+      answer = await env.ASSETS.fetch(new Request(file.toString(), request));
+      if (answer.status !== 404) break;
+    }
+    return answer!;
   }
 
   let site: Site | null;

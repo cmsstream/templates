@@ -9,7 +9,7 @@ The CMS sends the domain of each website of the template to this Worker (Cloudfl
 | `/anime/<id>` | The page `/anime/_` (one page for all titles). Hidden title: 410. |
 | `/title/<id>`, `/title/<id>/<unit>` | The templates with a catalog of the API links: one exported page for all titles (`/title/_`, `/title/_/_`; the same for `/genre/<x>`, `/channel/<x>`, ...: `keyedAssetPath`). Hidden title: 410. SEO data: `movies.ts`, `titles.ts`. |
 | `/_next/*` | Directly from the assets (not through the Worker: free). |
-| `__next.*.txt` | The data files of the app (dots → folders). |
+| `__next.*.txt` | The data files of the app. GitHub builds flat names (`__next.a.b.txt`), Windows builds folders (`__next.a/b.txt`): the Anime templates open both (`assetPaths`). |
 | `/<never_block>/...` | NeverBlock of ExoClick (`neverblock.ts`): banners, native ads, popunders and the video ad domain, for the visitors with an ad blocker who accepted the ads. The CMS gives each website its own path. |
 | `/robots.txt`, `/sitemap.xml` | For each domain. |
 | `/api/country` | The country of the visitor (ads). |

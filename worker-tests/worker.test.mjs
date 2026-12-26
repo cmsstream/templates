@@ -172,6 +172,28 @@ test("files of the app come from the assets, without the settings", async () => 
   assert.ok(!calls.some((u) => u.includes("cms.example")));
 });
 
+test("the data files of the app open with the names of a GitHub build and of a Windows build", async () => {
+  const page = "/anime/21/__next.anime.$d$slug.__PAGE__.txt", watch = "/anime/watch/__next.anime.watch.__PAGE__.txt";
+  const flat = "/anime/_/__next.anime.%24d%24slug.__PAGE__.txt", folders = "/anime/_/__next.anime/%24d%24slug/__PAGE__.txt";
+  assert.deepEqual(worker.assetPaths(page), [flat, folders]);
+  assert.deepEqual(worker.assetPaths(page.replaceAll("$", "%24")), [flat, folders]);
+  assert.deepEqual(worker.assetPaths("/anime/21/__next._tree.txt"), ["/anime/_/__next._tree.txt"]);
+  assert.deepEqual(worker.assetPaths("/anime/21.txt"), [worker.assetPath("/anime/21.txt")]);
+  assert.equal((await get(page)).status, 404); // in no build
+  try {
+    ASSET_FILES[folders] = "title, Windows";
+    assert.equal(await (await get(page)).text(), "title, Windows");
+    ASSET_FILES[flat] = "title, GitHub";
+    ASSET_FILES[watch] = "watch, GitHub";
+    ASSETS.asked = [];
+    assert.equal(await (await get(page)).text(), "title, GitHub");
+    assert.equal(await (await get(watch)).text(), "watch, GitHub");
+    assert.deepEqual(ASSETS.asked, [flat, watch]); // one request for each file online
+  } finally {
+    for (const name of [flat, folders, watch]) delete ASSET_FILES[name];
+  }
+});
+
 test("robots.txt and sitemap.xml of each domain; hidden titles stay out", async () => {
   const robots = await (await get("/robots.txt")).text();
   assert.match(robots, /Sitemap: https:\/\/anime\.example\/sitemap\.xml/);
