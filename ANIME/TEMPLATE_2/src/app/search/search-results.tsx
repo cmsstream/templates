@@ -6,6 +6,7 @@ import { useSite } from "@/components/site-context";
 import React from "react";
 import { ROUTES } from "@/constants/routes";
 import AnimeCard from "@/components/anime-card";
+import SearchBar from "@/components/search-bar";
 
 import BlurFade from "@/components/ui/blur-fade";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,6 +38,12 @@ const SearchResults = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const displayPhrase = params.q.replace(/^"+|"+$/g, "").trim();
+
+  // Phones and tablets: the filters are higher than the screen. After a search, go to the results below them.
+  const resultsTitle = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (displayPhrase && window.matchMedia("(max-width: 1023px)").matches) resultsTitle.current?.scrollIntoView();
+  }, [displayPhrase]);
 
   const { data: searchResults, isLoading } = useGetSearchAnimeResults(params);
 
@@ -123,6 +130,8 @@ const SearchResults = () => {
 
   return (
     <div className="flex flex-col gap-10 mt-28 lg:mt-36 pb-20 min-h-[75vh]">
+      {/* Below lg the bar at the top has only a search button: the field is here. */}
+      <SearchBar className="z-20 -mb-4 lg:hidden" filterButton={false} />
       <div className="bg-secondary/50 backdrop-blur-md border border-border rounded-lg p-5 flex flex-col gap-5">
         <p className="text-lg font-semibold">{t.filters}</p>
         <div className="flex flex-wrap gap-3">
@@ -209,7 +218,7 @@ const SearchResults = () => {
           </Button>
         </div>
       </div>
-      <div className="text-2xl font-semibold">
+      <div ref={resultsTitle} className="scroll-mt-24 text-2xl font-semibold">
         {displayPhrase === "" ? (
           t.filterResults
         ) : (

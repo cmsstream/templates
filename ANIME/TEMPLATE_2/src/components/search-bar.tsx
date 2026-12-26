@@ -16,9 +16,12 @@ import Tooltip from "./common/tooltip";
 const SearchBar = ({
   className,
   onAnimeClick,
+  filterButton = true,
 }: {
   className?: string;
   onAnimeClick?: () => void;
+  /** The button that opens the filters: not on the search page, the filters are already there. */
+  filterButton?: boolean;
 }) => {
   const { t } = useSite();
   const [searchValue, setSearchValue] = useState<string>("");
@@ -69,14 +72,14 @@ const SearchBar = ({
     <div ref={containerRef} className={cn(["relative w-full min-h-fit", className])}>
       <SearchIcon suppressHydrationWarning className="absolute inset-y-0 left-2 m-auto h-4 w-4" />
       <Input
-        className="w-full h-10 pl-8 text-foreground border-border"
+        className="w-full h-10 pl-8 text-base text-foreground border-border lg:text-sm"
         placeholder={t.searchPlaceholder}
         onChange={(e) => setSearchValue(e.target.value)}
         onFocus={() => setIsFocused(true)}
         value={searchValue}
         onKeyDown={handleKeyDown}
       />
-      <Button
+      {filterButton && <Button
         variant="secondary"
         className="absolute text-foreground right-2 top-1/2 -translate-y-1/2 h-2/3"
         onClick={() => {
@@ -86,7 +89,7 @@ const SearchBar = ({
         <Tooltip side="bottom" content={t.filter}>
           <SlidersHorizontal suppressHydrationWarning className="h-4 w-4" />
         </Tooltip>
-      </Button>
+      </Button>}
       {isFocused && searchValue && (
         <div
           className="absolute w-full max-h-[40vh] hidden lg:flex overflow-y-auto flex-col gap-5 px-5 py-5 bg-secondary top-[110%] rounded-md z-50 shadow-2xl border border-border"

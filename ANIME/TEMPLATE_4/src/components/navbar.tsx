@@ -28,6 +28,9 @@ const Mark = ({ name, logo, size }: { name: string; logo: string; size: string }
     </span>
   );
 
+/** The search field is at the top of the search page: also when that page is already open and scrolled. */
+const toTop = () => window.scrollTo(0, 0);
+
 const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
   const { t } = useSite();
   const pathname = usePathname() || "/";
@@ -51,6 +54,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             <Link
               key={href}
               href={href}
+              onClick={href === ROUTES.SEARCH ? toTop : undefined}
               prefetch={href === "/me" || href === "/report" ? false : undefined}
               aria-current={isActive(pathname, href) ? "page" : undefined}
               className={cn(
@@ -88,7 +92,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
                 <Link
                   key={href}
                   href={href}
-                  onClick={() => setOpen(false)}
+                  onClick={() => { setOpen(false); if (href === ROUTES.SEARCH) toTop(); }}
                   prefetch={href === "/me" || href === "/report" ? false : undefined}
                   aria-current={isActive(pathname, href) ? "page" : undefined}
                   className={cn("flex items-center gap-4 border-b border-border py-4 text-2xl font-bold",
@@ -105,7 +109,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
           <span className="truncate">{name}</span>
         </Link>
         <div className="ml-auto flex items-center gap-1">
-          <Link href={ROUTES.SEARCH} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-[var(--kit-radius)] hover:bg-secondary">
+          <Link href={ROUTES.SEARCH} onClick={toTop} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-[var(--kit-radius)] hover:bg-secondary">
             <Search className="h-5 w-5" aria-hidden />
           </Link>
           <LanguageMenu t={t} />

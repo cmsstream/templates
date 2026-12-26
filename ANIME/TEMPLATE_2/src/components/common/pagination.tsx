@@ -26,7 +26,7 @@ function Pagination({
 }: Props) {
   return (
     <PaginationShad className="mt-10">
-      <PaginationContent>
+      <PaginationContent className="flex-wrap justify-center">
         <PaginationItem onClick={handlePreviousPage}>
           <PaginationPrevious href="#" />
         </PaginationItem>
