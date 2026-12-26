@@ -29,6 +29,9 @@ const useItems = (listLabel: string) => {
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
+/** The search field is at the top of the search page: also when that page is already open and scrolled. */
+const toTop = () => window.scrollTo(0, 0);
+
 const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
   const { t } = useSite();
   const pathname = usePathname() || "/";
@@ -79,7 +82,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             <div className="hidden w-64 lg:block">
               <SearchBar />
             </div>
-            <Link href={ROUTES.SEARCH} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary lg:hidden">
+            <Link href={ROUTES.SEARCH} onClick={toTop} aria-label={t.search} className="grid h-10 w-10 place-items-center rounded-full hover:bg-secondary lg:hidden">
               <Search className="h-5 w-5" aria-hidden />
             </Link>
             <LanguageMenu t={t} />
@@ -98,6 +101,7 @@ const NavBar = ({ name, logo, listLabel, mainIsDark }: NavProps) => {
             <li key={href}>
               <Link
                 href={href}
+                onClick={href === ROUTES.SEARCH ? toTop : undefined}
                 prefetch={href === "/me" || href === "/report" ? false : undefined}
                 aria-current={isActive(pathname, href) ? "page" : undefined}
                 className={cn(
